@@ -17,13 +17,12 @@ import sys
 from warnings import filterwarnings
 
 from django.utils import timezone
-from environs import Env
+from environs import env
 from loguru import logger
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
-env = Env()
 env.read_env()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -40,7 +39,7 @@ class DeployEnvironment(StrEnum):
 
 
 DEPLOY_ENVIRONMENT = env.enum(
-    "DEPLOY_ENVIRONMENT", DeployEnvironment.LOCAL, type=DeployEnvironment, ignore_case=True
+    "DEPLOY_ENVIRONMENT", DeployEnvironment.LOCAL, enum=DeployEnvironment, by_value=True
 )
 
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
@@ -437,13 +436,13 @@ META_OG_IMAGE_PREHUNT = env("META_OG_IMAGE_PREHUNT", META_OG_IMAGE)
 
 ## Hunt state
 
-HUNT_IS_LIVE_DATETIME = env.datetime("HUNT_IS_LIVE_DATETIME", default=timezone.now().isoformat())
+HUNT_IS_LIVE_DATETIME = env.datetime("HUNT_IS_LIVE_DATETIME", default=timezone.now())
 if HUNT_IS_LIVE_DATETIME.tzinfo is None:
     HUNT_IS_LIVE_DATETIME = HUNT_IS_LIVE_DATETIME.replace(tzinfo=datetime.timezone.utc)
 
 HUNT_IS_ENDED_DATETIME = env.datetime(
     "HUNT_IS_ENDED_DATETIME",
-    default=(HUNT_IS_LIVE_DATETIME + timezone.timedelta(days=31)).isoformat(),
+    default=HUNT_IS_LIVE_DATETIME + timezone.timedelta(days=31),
 )
 if HUNT_IS_ENDED_DATETIME.tzinfo is None:
     HUNT_IS_ENDED_DATETIME = HUNT_IS_ENDED_DATETIME.replace(tzinfo=datetime.timezone.utc)

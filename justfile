@@ -30,7 +30,7 @@ delete-migrations: drop-db
 
 # Collect static files
 collectstatic:
-    python manage.py collectstatic --noinput
+    uv run manage.py collectstatic --noinput
 
 # Sync requirements in current virtual environment
 requirements:
@@ -58,7 +58,7 @@ format:
 
 # Run tests
 test verbosity="-v" file_or_dir="":
-    DEPLOY_ENVIRONMENT=test pytest {{verbosity}} {{file_or_dir}}
+    DEPLOY_ENVIRONMENT=test uv run pytest {{verbosity}} {{file_or_dir}}
 
 coverage:
     DEPLOY_ENVIRONMENT=test coverage run -m pytest
@@ -66,14 +66,14 @@ coverage:
     coverage html
 
 createsuperuser:
-    python manage.py createsuperuser --noinput
+    uv run manage.py createsuperuser --noinput
 
 demo-data:
-    python manage.py create_demo_data
+    uv run manage.py create_demo_data
 
 # Locust load testing - browsing
 locust-browsing:
-    locust -f scripts/locustfile.py --tags browsing
+    uv run locust -f scripts/locustfile.py --tags browsing
 
 # Locust load testing - solving
 locust-solving:
