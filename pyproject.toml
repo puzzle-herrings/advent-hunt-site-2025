@@ -1,19 +1,71 @@
+[project]
+name = "advent-hunt-site-2025"
+version = "0"
+description = "Advent Hunt 2025 web server"
+readme = "README.md"
+requires-python = "~=3.13.0"
+dependencies = [
+  "crispy-bulma",
+  "django",
+  "django-admin-action-forms",
+  "django-allauth",
+  "django-anymail[mailgun]",
+  "django-crispy-forms",
+  "django-debug-toolbar",
+  "django-no-queryset-admin-actions",
+  "django-robots>=4.0.0",
+  "django-solo",
+  "environs[django]",
+  "gunicorn",
+  "logtail-python",
+  "loguru",
+  "markdown",
+  "psycopg2-binary",
+  "redis[hiredis]",
+  # "uvicorn",
+  "sentry-sdk[django]",
+  "whitenoise[brotli]",
+]
+
+[dependency-groups]
+dev = [
+  { include-group = "demo" },
+  "beautifulsoup4",
+  "cloudpathlib[s3]",
+  "coverage",
+  "djlint",
+  "ipython",
+  "locust",
+  "metadata_parser",
+  "pytest-django",
+  "ruff",
+  "typer",
+  "xxhash",
+]
+demo = [
+  "factory-boy",
+  "faker",
+  "tqdm",
+]
+
+## TOOLS
+
 [tool.ruff]
 line-length = 99
 src = ["project/**/*.py", "huntsite/**/*.py", "scripts/**/*.py"]
 extend-exclude = [
-    "manage.py",
-    "project/asgi.py",
-    "project/wsgi.py",
-    "**/migrations/**/*",
-    "**/apps.py",
+  "manage.py",
+  "project/asgi.py",
+  "project/wsgi.py",
+  "**/migrations/**/*",
+  "**/apps.py",
 ]
 
 [tool.ruff.lint]
 select = [
-    "E", # Pyflakes
-    "F", # Pycodestyle
-    "I", # isort
+  "E", # Pyflakes
+  "F", # Pycodestyle
+  "I", # isort
 ]
 unfixable = ["F"]
 

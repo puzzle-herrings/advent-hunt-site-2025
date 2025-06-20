@@ -2,6 +2,10 @@
 help:
   just --list
 
+# Sync requirements
+sync:
+    uv sync
+
 # Run the development server
 run:
     python manage.py runserver
