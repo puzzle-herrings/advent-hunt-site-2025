@@ -1,11 +1,11 @@
 name: deploy
 
 on:
-  workflow_run:
-    workflows: [tests]
-    types:
-      - completed
-    branches: [main]
+  # workflow_run:
+  #   workflows: [tests]
+  #   types:
+  #     - completed
+  #   branches: [main]
   workflow_dispatch:
 
 concurrency: deploy
