@@ -9,8 +9,8 @@ from django.views.decorators.http import require_POST
 from loguru import logger
 
 from huntsite.puzzles.models import Guess, Puzzle, Solve
-from huntsite.tester_utils import forms, session_handlers
-from huntsite.tester_utils.models import OrganizerDashboardPermission
+from huntsite.testsolving import forms, session_handlers
+from huntsite.testsolving.models import OrganizerDashboardPermission
 
 
 @login_required

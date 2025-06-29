@@ -25,7 +25,7 @@ urlpatterns = (
         path("", include("huntsite.content.urls")),
         path("", include("huntsite.teams.urls")),
         path("puzzles/", include("huntsite.puzzles.urls")),
-        path("testing/", include("huntsite.tester_utils.urls")),
+        path("testing/", include("huntsite.testsolving.urls")),
         path("health/", views.health, name="health"),
         path("500/", views.server_error, name="server_error"),
         robots_urlpattern(),
