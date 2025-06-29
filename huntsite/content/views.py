@@ -3,8 +3,8 @@ from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
 
 from huntsite.content import models
-from huntsite.puzzles import models as puzzle_models
 from huntsite.core.utils import HuntState, get_hunt_state, is_wrapup_available
+from huntsite.puzzles import models as puzzle_models
 
 
 @require_safe

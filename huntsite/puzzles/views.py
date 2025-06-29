@@ -12,11 +12,11 @@ from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_http_methods, require_safe
 from loguru import logger
 
+from huntsite.core.utils import HuntState, get_hunt_state
 from huntsite.puzzles.forms import GuessForm
 from huntsite.puzzles.models import GuessEvaluation, Puzzle
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
-from huntsite.core.utils import HuntState, get_hunt_state
 
 
 @require_safe
