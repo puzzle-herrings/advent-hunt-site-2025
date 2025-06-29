@@ -8,15 +8,15 @@ sync:
 
 # Run the development server
 run:
-    python manage.py runserver
+    uv run manage.py runserver
 
 # Make migrations
 makemigrations:
-    python manage.py makemigrations
+    uv run manage.py makemigrations
 
 # Make migrations and run them
 migrate: makemigrations
-    python manage.py migrate
+    uv run manage.py migrate
 
 # Drop the development sqlite database
 drop-db:
@@ -32,38 +32,28 @@ delete-migrations: drop-db
 collectstatic:
     uv run manage.py collectstatic --noinput
 
-# Sync requirements in current virtual environment
-requirements:
-    uv pip sync requirements/dev.txt
-
-# Create requirements lockfile
-compile-requirements:
-    uv pip compile requirements/deploy.in -o requirements/deploy.txt
-    uv pip compile requirements/demo.in -o requirements/demo.txt
-    uv pip compile requirements/dev.in -o requirements/dev.txt
-
 # Lint the project
 lint:
-    ruff format --check
-    ruff check
-    djlint templates --check
-    djlint templates --lint
+    uv run ruff format --check
+    uv run ruff check
+    uv run djlint templates --check
+    uv run djlint templates --lint
 
 
 # Autoformat the project
 format:
-    ruff format
-    ruff check --fix
-    djlint templates --reformat
+    uv run ruff format
+    uv run ruff check --fix
+    uv run djlint templates --reformat
 
 # Run tests
 test verbosity="-v" file_or_dir="":
     DEPLOY_ENVIRONMENT=test uv run pytest {{verbosity}} {{file_or_dir}}
 
 coverage:
-    DEPLOY_ENVIRONMENT=test coverage run -m pytest
-    coverage report -m
-    coverage html
+    DEPLOY_ENVIRONMENT=test uv run coverage run -m pytest
+    uv run coverage report -m
+    uv run coverage html
 
 createsuperuser:
     uv run manage.py createsuperuser --noinput
@@ -77,4 +67,4 @@ locust-browsing:
 
 # Locust load testing - solving
 locust-solving:
-    locust -f scripts/locustfile.py --tags solving
+    uv run locust -f scripts/locustfile.py --tags solving
