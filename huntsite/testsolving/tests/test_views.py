@@ -6,8 +6,8 @@ import pytest
 
 from huntsite.puzzles.factories import PuzzleFactory
 from huntsite.teams.factories import UserFactory
-from huntsite.tester_utils.factories import OrganizerDashboardPermissionFactory
-from huntsite.tester_utils.session_handlers import (
+from huntsite.testsolving.factories import OrganizerDashboardPermissionFactory
+from huntsite.testsolving.session_handlers import (
     TIME_TRAVEL_SESSION_VAR,
     read_time_travel_session_var,
 )

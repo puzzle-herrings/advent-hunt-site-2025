@@ -106,7 +106,7 @@ INSTALLED_APPS = [
     "huntsite.content",
     "huntsite.puzzles",
     "huntsite.teams",
-    "huntsite.tester_utils",
+    "huntsite.testsolving",
 ]
 
 MIDDLEWARE = [
@@ -146,7 +146,7 @@ TEMPLATES = [
                 "huntsite.context_processors.meta",
                 "huntsite.context_processors.canonical",
                 "huntsite.context_processors.hunt_state",
-                "huntsite.tester_utils.context_processors.time_travel",
+                "huntsite.testsolving.context_processors.time_travel",
                 "huntsite.context_processors.announcement_message",
                 "huntsite.context_processors.discord_server_link",
             ],

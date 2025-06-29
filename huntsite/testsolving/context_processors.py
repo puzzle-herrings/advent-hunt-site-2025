@@ -1,5 +1,5 @@
-from huntsite.tester_utils.forms import TimeTravelForm
-from huntsite.tester_utils.session_handlers import read_time_travel_session_var
+from huntsite.testsolving.forms import TimeTravelForm
+from huntsite.testsolving.session_handlers import read_time_travel_session_var
 
 
 def time_travel(request):

@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from huntsite.admin import UneditableAsReadOnlyAdminMixin
-import huntsite.tester_utils.models as models
+import huntsite.testsolving.models as models
 
 
 @admin.register(models.OrganizerDashboardPermission)
