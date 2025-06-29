@@ -16,7 +16,7 @@ from huntsite.puzzles.forms import GuessForm
 from huntsite.puzzles.models import GuessEvaluation, Puzzle
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
-from huntsite.utils import HuntState, get_hunt_state
+from huntsite.core.utils import HuntState, get_hunt_state
 
 
 @require_safe

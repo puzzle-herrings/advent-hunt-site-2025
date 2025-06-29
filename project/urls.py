@@ -4,8 +4,8 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path, re_path
 
-from huntsite.sitemaps import StaticViewSitemap
-import huntsite.views as views
+from huntsite.core.sitemaps import StaticViewSitemap
+import huntsite.core.views as views
 
 sitemaps = {
     "static": StaticViewSitemap,

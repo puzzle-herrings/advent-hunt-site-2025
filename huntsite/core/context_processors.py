@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 
-from huntsite.utils import HuntState, get_hunt_state, is_wrapup_available
+from huntsite.core.utils import HuntState, get_hunt_state, is_wrapup_available
 
 
 def canonical(request):

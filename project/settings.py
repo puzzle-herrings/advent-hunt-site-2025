@@ -102,8 +102,9 @@ INSTALLED_APPS = [
     "robots",
     "solo",
     # Local apps
-    "huntsite",
     "huntsite.content",
+    "huntsite.core",
+    "huntsite.dev",
     "huntsite.puzzles",
     "huntsite.teams",
     "huntsite.testsolving",
@@ -124,7 +125,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "debug_toolbar.middleware.DebugToolbarMiddleware",
     # Custom middleware
-    "huntsite.logging.logging_middleware",
+    "huntsite.core.logging.logging_middleware",
 ]
 
 ROOT_URLCONF = "project.urls"
@@ -143,12 +144,12 @@ TEMPLATES = [
                 # allauth
                 "django.template.context_processors.request",
                 # Local custom context processors
-                "huntsite.context_processors.meta",
-                "huntsite.context_processors.canonical",
-                "huntsite.context_processors.hunt_state",
+                "huntsite.core.context_processors.meta",
+                "huntsite.core.context_processors.canonical",
+                "huntsite.core.context_processors.hunt_state",
                 "huntsite.testsolving.context_processors.time_travel",
-                "huntsite.context_processors.announcement_message",
-                "huntsite.context_processors.discord_server_link",
+                "huntsite.core.context_processors.announcement_message",
+                "huntsite.core.context_processors.discord_server_link",
             ],
         },
     },
@@ -164,7 +165,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {
         "console": {
-            "class": "huntsite.logging.InterceptHandler",
+            "class": "huntsite.core.logging.InterceptHandler",
         },
     },
     "loggers": {

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from huntsite.admin import UneditableAsReadOnlyAdminMixin
+from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
 import huntsite.testsolving.models as models
 
 

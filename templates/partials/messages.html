@@ -1,4 +1,4 @@
-{% load common_extras %}
+{% load custom_tags %}
 {% if messages %}
   {% for message in messages %}
     <div class="notification {% if message.tags %} {% with message.tags|split as tags %} {% for tag in tags %}is-{{ tag }}{% endfor %} {% endwith %} {% endif %}">

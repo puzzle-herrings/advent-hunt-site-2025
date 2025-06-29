@@ -7,7 +7,7 @@ from django.utils.safestring import mark_safe
 from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
-from huntsite.admin import UneditableAsReadOnlyAdminMixin
+from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
 from huntsite.teams.forms import SendEmailAdminForm
 import huntsite.teams.models as models
 from huntsite.teams.services import (

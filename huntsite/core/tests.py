@@ -10,7 +10,7 @@ from huntsite.puzzles.factories import MetapuzzleInfoFactory, PuzzleFactory
 from huntsite.puzzles.services import guess_submit
 from huntsite.teams.factories import UserFactory
 from huntsite.teams.models import AnonymousUser
-from huntsite.utils import HuntState, get_hunt_state
+from huntsite.core.utils import HuntState, get_hunt_state
 
 pytestmark = pytest.mark.django_db
 
