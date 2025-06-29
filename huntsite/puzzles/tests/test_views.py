@@ -119,7 +119,7 @@ def test_puzzle_detail_no_answer_keep_going_in_source(client):
     puzzle = PuzzleFactory(
         answer="SECRET",
         available_at=timezone.now() - timezone.timedelta(days=1),
-        keep_going_answers=["INTERMEDIATE A" "INTERMEDIATE B"],
+        keep_going_answers=["INTERMEDIATE A", "INTERMEDIATE B"],
     )
 
     user = UserFactory()

@@ -19,7 +19,7 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL: "sqlite:///db.sqlite3"
       META_TITLE: "Test Title"
       META_AUTHOR: "Test T. Author"
       META_DESCRIPTION: "Test description"
@@ -32,19 +32,11 @@ jobs:
 
       - uses: extractions/setup-just@v2
 
-      - name: Set up Python and uv
-        uses: drivendataorg/setup-python-uv-action@v1
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: packages
-          cache-dependency-path: >-
-            requirements/deploy.txt
-            requirements/demo.txt
-            requirements/dev.txt
-
-      - name: Install dependencies
-        run: |
-          uv pip install -r requirements/dev.txt
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
 
       - name: Lint project
         run: |
@@ -52,15 +44,15 @@ jobs:
 
       - name: Check for unmade migrations
         run: |
-          python manage.py makemigrations --check --dry-run
+          uv run manage.py makemigrations --check --dry-run
 
       - name: Migrate
         run: |
-          python manage.py migrate --noinput
+          uv run manage.py migrate --noinput
 
       - name: Collect static files
         run: |
-          python manage.py collectstatic --noinput
+          uv run manage.py collectstatic --noinput
 
       - name: Run tests
         run: |
