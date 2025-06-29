@@ -19,7 +19,7 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL: "sqlite:///db.sqlite3"
       META_TITLE: "Test Title"
       META_AUTHOR: "Test T. Author"
       META_DESCRIPTION: "Test description"
