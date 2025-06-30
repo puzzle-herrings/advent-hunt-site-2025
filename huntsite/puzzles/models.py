@@ -1,4 +1,5 @@
 import datetime
+import enum
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -104,10 +105,6 @@ class Puzzle(models.Model):
 
     answer = models.CharField(max_length=255)
     answer_normalized = models.CharField(max_length=255, editable=False)
-    keep_going_answers = models.JSONField(null=False, blank=True, default=list)
-    keep_going_answers_normalized = models.JSONField(
-        null=False, blank=True, default=list, editable=False
-    )
 
     pdf_url = models.URLField()
     solution_pdf_url = models.URLField(blank=True)
@@ -146,13 +143,26 @@ class Puzzle(models.Model):
 
     def clean(self):
         self.answer = clean_answer(self.answer)
-        self.keep_going_answers = [clean_answer(ans) for ans in self.keep_going_answers]
 
     def save(self, *args, **kwargs):
         self.answer_normalized = normalize_answer(self.answer)
-        self.keep_going_answers_normalized = [
-            normalize_answer(ans) for ans in self.keep_going_answers
-        ]
+        super().save(*args, **kwargs)
+
+
+class IntermediateAnswer(models.Model):
+    puzzle = models.ForeignKey(
+        Puzzle, on_delete=models.CASCADE, related_name="intermediate_answers"
+    )
+    answer = models.CharField(max_length=255)
+    answer_normalized = models.CharField(max_length=255, editable=False)
+    label = models.CharField(max_length=255, blank=True, help_text="Label shown in guesses table.")
+    message = models.TextField(blank=True, help_text="Message shown when this answer is guessed.")
+
+    def clean(self):
+        self.answer = clean_answer(self.answer)
+
+    def save(self, *args, **kwargs):
+        self.answer_normalized = normalize_answer(self.answer)
         super().save(*args, **kwargs)
 
 
@@ -251,7 +261,19 @@ class PuzzleAttributionsEntry(models.Model):
 class GuessEvaluation(models.TextChoices):
     CORRECT = "correct"
     INCORRECT = "incorrect"
-    KEEP_GOING = "keep_going"
+    INTERMEDIATE = "intermediate"
+
+    _DEFAULT_LABELS = enum.nonmember(
+        {
+            CORRECT: "Correct",
+            INCORRECT: "Incorrect",
+            INTERMEDIATE: "Intermediate answer",
+        }
+    )
+
+    @enum.property
+    def default_label(self):
+        return self._DEFAULT_LABELS[self]
 
 
 class Guess(models.Model):
@@ -260,6 +282,7 @@ class Guess(models.Model):
     text = models.CharField(max_length=255, editable=False)
     text_normalized = models.CharField(max_length=255, editable=False)
     evaluation = models.CharField(max_length=255, choices=GuessEvaluation, editable=False)
+    label = models.CharField(max_length=255, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -267,29 +290,15 @@ class Guess(models.Model):
     class Meta:
         verbose_name_plural = "Guesses"
 
-    @property
-    def display_evaluation(self):
-        match self.evaluation:
-            case GuessEvaluation.CORRECT:
-                return "Correct"
-            case GuessEvaluation.INCORRECT:
-                return "Incorrect"
-            case GuessEvaluation.KEEP_GOING:
-                return "Keep going!"
-
     def clean(self):
         self.text = clean_answer(self.text)
+        if not self.label:
+            self.label = GuessEvaluation(self.evaluation).default_label
 
-    def to_dict(self):
-        """Returns a dictionary representation of the Guess object that can be serialized as
-        JSON."""
-        return {
-            "team": self.user.team_name,
-            "puzzle": self.puzzle.title,
-            "text": self.text,
-            "evaluation": self.display_evaluation,
-            "timestamp": self.created_at.isoformat(),
-        }
+    @property
+    def timestamp(self) -> str:
+        """Returns the timestamp of when the guess was created."""
+        return self.created_at.isoformat()
 
     def __str__(self):
         return " - ".join(
@@ -297,7 +306,7 @@ class Guess(models.Model):
                 self.user.team_name,
                 self.puzzle.title,
                 self.text,
-                self.display_evaluation,
+                self.label,
             ]
         )
 

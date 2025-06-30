@@ -12,11 +12,14 @@
           <br>
           <strong><span class="mono spoiler scheme-background">{{ puzzle.answer }}</span></strong>
         </p>
-        {% if puzzle.keep_going_answers %}
+        {% if puzzle.intermediate_answers %}
           <p class="block">
-            Keep Going:
+            Intermediate answers:
             <br>
-            <strong><span class="mono spoiler scheme-background">{{ puzzle.keep_going_answers|join:'</span></strong><br><strong><span class="mono spoiler scheme-background">' }}</span></strong>
+            {% for ia in puzzle.intermediate_answers.all %}
+              <strong><span class="mono spoiler scheme-background">{{ ia.answer }}</span></strong>
+              {% if not forloop.last %}<br>{% endif %}
+            {% endfor %}
           </p>
         {% endif %}
       </div>
