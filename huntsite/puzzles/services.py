@@ -34,12 +34,18 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessEvaluation
         logger.trace("Guess was 'already_submitted'.")
         return ALREADY_SUBMITTED
 
-    if guess_text_normalized == puzzle.answer_normalized:
-        evaluation = GuessEvaluation.CORRECT
-    elif guess_text_normalized in puzzle.keep_going_answers_normalized:
-        evaluation = GuessEvaluation.KEEP_GOING
+    for intermediate_answer in puzzle.intermediate_answers.all():
+        if intermediate_answer.answer_normalized == guess_text_normalized:
+            evaluation = GuessEvaluation.INTERMEDIATE
+            label = intermediate_answer.label
+            break
     else:
-        evaluation = GuessEvaluation.INCORRECT
+        if puzzle.answer_normalized == guess_text_normalized:
+            evaluation = GuessEvaluation.CORRECT
+            label = ""
+        else:
+            evaluation = GuessEvaluation.INCORRECT
+            label = ""
 
     logger.trace("Guess was '{evaluation}'.", evaluation=evaluation)
 
@@ -49,6 +55,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessEvaluation
         text=guess_text,
         text_normalized=guess_text_normalized,
         evaluation=evaluation,
+        label=label,
     )
     guess.full_clean()
     guess.save()

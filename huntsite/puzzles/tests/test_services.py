@@ -66,7 +66,7 @@ def test_guess_submit_keep_going():
     going."""
     puzzle = PuzzleFactory(
         answer="SUPER SECRET ANSWER",
-        keep_going_answers=["KEEP GOING", "STAY THE COURSE"],
+        intermediate_answers=["KEEP GOING", "STAY THE COURSE"],
     )
     user = UserFactory()
 

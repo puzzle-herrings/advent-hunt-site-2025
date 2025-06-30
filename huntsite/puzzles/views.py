@@ -57,7 +57,7 @@ GUESS_EVALUATION_MESSAGES = {
     GuessEvaluation.CORRECT: "Correct! 🎉",
     GuessEvaluation.INCORRECT: "Incorrect.",
     puzzle_services.ALREADY_SUBMITTED: "You've already submitted that guess.",
-    GuessEvaluation.KEEP_GOING: "You got an intermediate phrase! Keep going for the final answer.",
+    GuessEvaluation.INTERMEDIATE: "You got an intermediate phrase! Keep going for the final answer.",
 }
 
 
@@ -166,7 +166,8 @@ def puzzle_detail_clientside(request, slug: str):
         answer_data = {
             "answer": base64.b64encode(puzzle.answer.encode()).decode(),
             "keep_goings": [
-                base64.b64encode(ans.encode()).decode() for ans in puzzle.keep_going_answers
+                base64.b64encode(ans.answer.encode()).decode()
+                for ans in puzzle.intermediate_answers.all()
             ],
         }
         context = {

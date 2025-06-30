@@ -62,11 +62,8 @@ class Command(BaseCommand):
                 )
 
             # Puzzle zero has some keep going answers
-            puzzles[0].keep_going_answers = [
-                puzzle_factories.answer_text_factory() for _ in range(7)
-            ]
-            puzzles[0].full_clean()
-            puzzles[0].save()
+            for _ in range(7):
+                puzzle_factories.IntermediateAnswerFactory(puzzle=puzzles[0])
 
             # Puzzle zero has some canned hints available
             puzzles[0].canned_hints_available_at = timezone.now() - timezone.timedelta(days=1)

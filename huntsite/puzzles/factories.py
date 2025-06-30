@@ -43,6 +43,31 @@ class PuzzleFactory(factory.django.DjangoModelFactory):
         factory_related_name="puzzle",
     )
 
+    @factory.post_generation
+    def intermediate_answers(self, create, extracted, **kwargs):
+        if not create:
+            return
+        if extracted:
+            for item in extracted:
+                if isinstance(item, dict):
+                    IntermediateAnswerFactory(puzzle=self, **item)
+                elif isinstance(item, str):
+                    IntermediateAnswerFactory(puzzle=self, answer=item)
+                elif isinstance(item, tuple):
+                    IntermediateAnswerFactory(puzzle=self, answer=item[0], label=item[1])
+                else:
+                    IntermediateAnswerFactory(puzzle=self, answer=item)
+
+
+class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "puzzles.IntermediateAnswer"
+
+    puzzle = factory.SubFactory(PuzzleFactory)
+    answer = factory.LazyFunction(answer_text_factory)
+    answer_normalized = factory.LazyAttribute(lambda obj: obj.answer.upper())
+    label = ""
+
 
 class MetapuzzleInfoFactory(factory.django.DjangoModelFactory):
     class Meta:

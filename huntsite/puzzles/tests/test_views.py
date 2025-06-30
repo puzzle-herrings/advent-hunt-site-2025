@@ -119,7 +119,7 @@ def test_puzzle_detail_no_answer_keep_going_in_source(client):
     puzzle = PuzzleFactory(
         answer="SECRET",
         available_at=timezone.now() - timezone.timedelta(days=1),
-        keep_going_answers=["INTERMEDIATE A", "INTERMEDIATE B"],
+        intermediate_answers=["INTERMEDIATE A", "INTERMEDIATE B"],
     )
 
     user = UserFactory()
@@ -366,7 +366,7 @@ def test_puzzle_guess_submit_keep_going(client):
     puzzle = PuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1),
         answer="FELIZ NAVIDAD",
-        keep_going_answers=["SNOWFLAKE", "JINGLE BELLS"],
+        intermediate_answers=["SNOWFLAKE", "JINGLE BELLS"],
     )
 
     user = UserFactory()

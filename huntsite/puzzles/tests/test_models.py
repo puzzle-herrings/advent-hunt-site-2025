@@ -5,7 +5,13 @@ from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import MetapuzzleInfoFactory, PuzzleFactory
-from huntsite.puzzles.models import AdventCalendarEntry, GuessEvaluation, MetapuzzleInfo, Puzzle
+from huntsite.puzzles.models import (
+    AdventCalendarEntry,
+    Guess,
+    GuessEvaluation,
+    MetapuzzleInfo,
+    Puzzle,
+)
 from huntsite.puzzles.services import guess_submit
 from huntsite.teams.factories import UserFactory
 from huntsite.teams.models import AnonymousUser
@@ -86,7 +92,8 @@ def test_puzzle_manager_with_solve_stats():
 
 
 def test_puzzle_manager_with_guess_stats():
-    puzzle = PuzzleFactory(answer="THE ANSWER", keep_going_answers=["KEEP GOING ANSWER"])
+    intermediate_answer = "KEEP GOING ANSWER"
+    puzzle = PuzzleFactory(answer="THE ANSWER", intermediate_answers=[intermediate_answer])
 
     users = [UserFactory() for _ in range(5)]
 
@@ -98,7 +105,7 @@ def test_puzzle_manager_with_guess_stats():
         guess_submit(puzzle, user, puzzle.answer + "WRONG WRONG")
     # 4 keep going guesses
     for user in users[:4]:
-        guess_submit(puzzle, user, puzzle.keep_going_answers[0])
+        guess_submit(puzzle, user, intermediate_answer)
     # 2 correct guesses
     for user in users[:2]:
         guess_submit(puzzle, user, puzzle.answer)
@@ -192,3 +199,38 @@ def test_puzzle_solve_stats_and_guess_stats():
     assert puzzles[2].id == puzzle3.id
     assert puzzles[2].num_solves == 1
     assert puzzles[2].num_guesses == 8
+
+
+def test_guess_default_label():
+    user = UserFactory()
+    puzzle = PuzzleFactory(answer="ANSWER")
+
+    # Returns a value
+    for evaluation in GuessEvaluation:
+        assert evaluation.default_label
+
+        guess = Guess(
+            user=user,
+            puzzle=puzzle,
+            text="ANSWER",
+            text_normalized="answer",
+            evaluation=evaluation,
+        )
+        guess.full_clean()
+        guess.save()
+        guess.refresh_from_db()
+
+        assert guess.label == evaluation.default_label
+
+    guess_with_custom_label = Guess(
+        user=user,
+        puzzle=puzzle,
+        text="ANSWER",
+        text_normalized="answer",
+        evaluation=GuessEvaluation.INTERMEDIATE,
+        label="Custom Intermediate Label",
+    )
+    guess_with_custom_label.full_clean()
+    guess_with_custom_label.save()
+    guess_with_custom_label.refresh_from_db()
+    assert guess_with_custom_label.label == "Custom Intermediate Label"
