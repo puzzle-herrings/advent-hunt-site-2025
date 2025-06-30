@@ -17,9 +17,8 @@
             Intermediate answers:
             <br>
             {% for ia in puzzle.intermediate_answers.all %}
-              <strong><span class="mono spoiler scheme-background">
-                {{ ia.answer }}
-              </span></strong>{% if not forloop.last %}<br>{% endif %}
+              <strong><span class="mono spoiler scheme-background">{{ ia.answer }}</span></strong>
+              {% if not forloop.last %}<br>{% endif %}
             {% endfor %}
           </p>
         {% endif %}
