@@ -46,7 +46,6 @@ class PuzzleAttributionsEntryInline(admin.TabularInline):
 
 @admin.register(models.Puzzle)
 class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    # form = PuzzleAdminForm
     inlines = (
         AdventCalendarEntryInline,
         IntermediateAnswerInline,
