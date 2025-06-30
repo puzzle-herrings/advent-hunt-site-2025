@@ -67,6 +67,7 @@ class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
     answer = factory.LazyFunction(answer_text_factory)
     answer_normalized = factory.LazyAttribute(lambda obj: obj.answer.upper())
     label = ""
+    message = ""
 
 
 class MetapuzzleInfoFactory(factory.django.DjangoModelFactory):

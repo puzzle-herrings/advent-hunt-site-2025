@@ -155,7 +155,8 @@ class IntermediateAnswer(models.Model):
     )
     answer = models.CharField(max_length=255)
     answer_normalized = models.CharField(max_length=255, editable=False)
-    label = models.TextField(blank=True)
+    label = models.CharField(max_length=255, blank=True, help_text="Label shown in guesses table.")
+    message = models.TextField(blank=True, help_text="Message shown when this answer is guessed.")
 
     def clean(self):
         self.answer = clean_answer(self.answer)

@@ -16,8 +16,16 @@ def guess_list_for_puzzle_and_user(puzzle: Puzzle, user: User) -> Iterable[Guess
     return Guess.objects.filter(puzzle=puzzle, user=user).order_by("-created_at")
 
 
+GUESS_RESPONSE_DEFAULT_MESSAGES = {
+    GuessEvaluation.CORRECT: "Correct! 🎉",
+    GuessEvaluation.INCORRECT: "Incorrect.",
+    GuessEvaluation.INTERMEDIATE: "You got an intermediate answer!",
+    ALREADY_SUBMITTED: "You've already submitted that guess.",
+}
+
+
 @transaction.atomic
-def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessEvaluation:
+def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEvaluation, str]:
     """Function to handle the submission of a guess to a puzzle."""
     logger.trace(
         "Team '{user.team_name}' submitted guess for puzzle {puzzle}: {guess}",
@@ -38,14 +46,18 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessEvaluation
         if intermediate_answer.answer_normalized == guess_text_normalized:
             evaluation = GuessEvaluation.INTERMEDIATE
             label = intermediate_answer.label
+            if intermediate_answer.message:
+                message = intermediate_answer.message
+            else:
+                message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
             break
     else:
         if puzzle.answer_normalized == guess_text_normalized:
             evaluation = GuessEvaluation.CORRECT
-            label = ""
         else:
             evaluation = GuessEvaluation.INCORRECT
-            label = ""
+        label = ""
+        message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
 
     logger.trace("Guess was '{evaluation}'.", evaluation=evaluation)
 
@@ -76,7 +88,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessEvaluation
 
             logger.info("Team {user.team_name} finished the hunt!", user=user)
 
-    return evaluation
+    return evaluation, message
 
 
 def solve_list_for_user(user: User) -> Iterable[Solve]:

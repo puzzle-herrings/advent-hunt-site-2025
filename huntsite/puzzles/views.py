@@ -53,14 +53,6 @@ def puzzle_list(request):
     return TemplateResponse(request, "puzzle_list.html", context)
 
 
-GUESS_EVALUATION_MESSAGES = {
-    GuessEvaluation.CORRECT: "Correct! 🎉",
-    GuessEvaluation.INCORRECT: "Incorrect.",
-    puzzle_services.ALREADY_SUBMITTED: "You've already submitted that guess.",
-    GuessEvaluation.INTERMEDIATE: "You got an intermediate phrase! Keep going for the final answer.",
-}
-
-
 @require_http_methods(["GET", "POST"])
 def puzzle_detail(request, slug: str):
     hunt_state = get_hunt_state(request)
@@ -109,8 +101,8 @@ def puzzle_detail_serverside(request, slug: str):
         form = GuessForm(request.POST, slug=slug)
         if form.is_valid():
             guess_text = form.cleaned_data["guess"]
-            evaluation = puzzle_services.guess_submit(puzzle, request.user, guess_text)
-            context["evaluation_message"] = GUESS_EVALUATION_MESSAGES[evaluation]
+            evaluation, message = puzzle_services.guess_submit(puzzle, request.user, guess_text)
+            context["evaluation_message"] = message
             # Check for story unlock
             if evaluation == GuessEvaluation.CORRECT and hasattr(puzzle, "storyentry"):
                 story_unlock_message = mark_safe(
