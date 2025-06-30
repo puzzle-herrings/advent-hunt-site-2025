@@ -9,6 +9,7 @@ from huntsite.puzzles.models import (
     AdventCalendarEntry,
     Guess,
     GuessEvaluation,
+    IntermediateAnswer,
     MetapuzzleInfo,
     Puzzle,
 )
@@ -139,6 +140,19 @@ def test_puzzle_is_available():
 
     assert puzzle_avail.is_available
     assert not puzzle_not_avail.is_available
+
+
+def test_intermediate_answer_create():
+    """Creating an intermediate answer should normalize the answer."""
+    puzzle = PuzzleFactory()
+    intermediate_answer = IntermediateAnswer(
+        puzzle=puzzle,
+        answer="INTERMEDIATE ANSWER",
+    )
+    intermediate_answer.full_clean()
+    intermediate_answer.save()
+    intermediate_answer.refresh_from_db()
+    assert intermediate_answer.answer_normalized == "INTERMEDIATEANSWER"
 
 
 def test_metapuzzle_info_final_uniqueness():

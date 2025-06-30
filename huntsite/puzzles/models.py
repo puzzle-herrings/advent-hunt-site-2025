@@ -267,7 +267,7 @@ class GuessEvaluation(models.TextChoices):
         {
             CORRECT: "Correct",
             INCORRECT: "Incorrect",
-            INTERMEDIATE: "Keep going!",
+            INTERMEDIATE: "Intermediate answer",
         }
     )
 

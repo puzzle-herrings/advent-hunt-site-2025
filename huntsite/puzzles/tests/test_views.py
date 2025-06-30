@@ -113,8 +113,8 @@ def test_puzzle_detail_no_answer_in_source(client):
     assert puzzle2.answer not in response.content.decode()
 
 
-def test_puzzle_detail_no_answer_keep_going_in_source(client):
-    """Puzzle detail should not include answer or keep goign answers in HTML source if not
+def test_puzzle_detail_no_intermediate_answer_in_source(client):
+    """Puzzle detail should not include answer or intermediate answers in HTML source if not
     solved."""
     puzzle = PuzzleFactory(
         answer="SECRET",
@@ -362,11 +362,15 @@ def test_puzzle_guess_submit(client):
     assert "Correct" in eval_message.text
 
 
-def test_puzzle_guess_submit_keep_going(client):
+def test_puzzle_guess_submit_intermediate_answer(client):
     puzzle = PuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1),
         answer="FELIZ NAVIDAD",
-        intermediate_answers=["SNOWFLAKE", "JINGLE BELLS"],
+        intermediate_answers=[
+            "SNOWFLAKE",
+            {"answer": "JINGLE BELLS", "label": "Jingle all the way"},
+            {"answer": "LET IT GO", "message": "Can't hold it back anymore."},
+        ],
     )
 
     user = UserFactory()
@@ -386,8 +390,8 @@ def test_puzzle_guess_submit_keep_going(client):
     eval_message = soup.find(id="evaluation-message")
     assert "Incorrect" in eval_message.text
 
-    # Keep going guess
-    response = client.post(puzzle.get_absolute_url(), data={"guess": "JINGLE BELLS"})
+    # Intermediate answer guess
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "SNOWFLAKE"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     assertTemplateUsed(response, "partials/puzzle_guess_list.html")
@@ -395,13 +399,13 @@ def test_puzzle_guess_submit_keep_going(client):
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
     assert len(guess_rows) == 2
-    assert "JINGLE BELLS" in guess_rows[0].text
-    assert "Keep going" in guess_rows[0].text
+    assert "SNOWFLAKE" in guess_rows[0].text
+    assert "Intermediate answer" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "intermediate" in eval_message.text
 
-    # Other keep going guess
-    response = client.post(puzzle.get_absolute_url(), data={"guess": "SNOWFLAKE"})
+    # Intermediate answer guess with override label
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "JINGLE BELLS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
     assertTemplateUsed(response, "partials/puzzle_guess_list.html")
@@ -409,13 +413,13 @@ def test_puzzle_guess_submit_keep_going(client):
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
     assert len(guess_rows) == 3
-    assert "SNOWFLAKE" in guess_rows[0].text
-    assert "Keep going" in guess_rows[0].text
+    assert "JINGLE BELLS" in guess_rows[0].text
+    assert "Jingle all the way" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "intermediate" in eval_message.text
 
-    # Correct answer
-    response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
+    # Intermediate answer guess with override message
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "LET IT GO"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 4
     assertTemplateUsed(response, "partials/puzzle_guess_list.html")
@@ -423,6 +427,20 @@ def test_puzzle_guess_submit_keep_going(client):
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
     assert len(guess_rows) == 4
+    assert "LET IT GO" in guess_rows[0].text
+    assert "Intermediate answer" in guess_rows[0].text
+    eval_message = soup.find(id="evaluation-message")
+    assert "Can't hold it back anymore" in eval_message.text
+
+    # Correct answer
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
+    assert response.status_code == 200
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 5
+    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    assertTemplateNotUsed(response, "puzzle_detail.html")
+    soup = BeautifulSoup(response.content, "html.parser")
+    guess_rows = soup.find_all("tr", class_="guess-list-row")
+    assert len(guess_rows) == 5
     assert "FELIZ NAVIDAD" in guess_rows[0].text
     assert "Correct" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")

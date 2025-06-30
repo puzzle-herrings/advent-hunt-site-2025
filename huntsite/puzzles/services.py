@@ -33,6 +33,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         puzzle=puzzle,
         guess=guess_text,
     )
+
     guess_text_normalized = normalize_answer(guess_text)
 
     # Check if guess already exists
@@ -40,7 +41,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         user=user, puzzle=puzzle, text_normalized=guess_text_normalized
     ).exists():
         logger.trace("Guess was 'already_submitted'.")
-        return ALREADY_SUBMITTED
+        return ALREADY_SUBMITTED, GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED]
 
     for intermediate_answer in puzzle.intermediate_answers.all():
         if intermediate_answer.answer_normalized == guess_text_normalized:
