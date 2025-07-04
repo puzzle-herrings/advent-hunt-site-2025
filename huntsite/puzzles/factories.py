@@ -25,7 +25,6 @@ def answer_text_factory() -> str:
     return " ".join(fake.word() for _ in range(nb)).upper()
 
 
-@factory.django.mute_signals(post_save)
 class PuzzleFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = "puzzles.Puzzle"
@@ -36,12 +35,6 @@ class PuzzleFactory(factory.django.DjangoModelFactory):
     answer = factory.LazyFunction(answer_text_factory)
     pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
     solution_pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
-    available_at = factory.LazyFunction(timezone.now)
-
-    calendar_entry = factory.RelatedFactory(
-        "huntsite.puzzles.factories.AdventCalendarEntryFactory",
-        factory_related_name="puzzle",
-    )
 
     @factory.post_generation
     def intermediate_answers(self, create, extracted, **kwargs):
@@ -70,13 +63,29 @@ class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
     message = ""
 
 
-class MetapuzzleInfoFactory(factory.django.DjangoModelFactory):
+class FeederInfoFactory(factory.django.DjangoModelFactory):
     class Meta:
-        model = "puzzles.MetapuzzleInfo"
+        model = "puzzles.FeederInfo"
+
+    puzzle = factory.SubFactory(PuzzleFactory)
+    calendar_day = factory.fuzzy.FuzzyInteger(1, 24)
+    available_at = factory.LazyFunction(timezone.now)
+
+
+class FeederPuzzleFactory(PuzzleFactory):
+    feeder_info = factory.RelatedFactory(FeederInfoFactory, "puzzle")
+
+
+class MetaInfoFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "puzzles.MetaInfo"
 
     puzzle = factory.SubFactory(PuzzleFactory)
     icon = factory.Faker("emoji")
-    is_final = False
+
+
+class MetaPuzzleFactory(PuzzleFactory):
+    meta_info = factory.RelatedFactory(MetaInfoFactory, "puzzle")
 
 
 class CannedHintFactory(factory.django.DjangoModelFactory):
@@ -128,11 +137,3 @@ class PuzzleAttributionsEntryFactory(factory.django.DjangoModelFactory):
 
     puzzle = factory.SubFactory(PuzzleFactory)
     content = factory.LazyFunction(attributions_entry_content_factory)
-
-
-@factory.django.mute_signals(post_save)
-class AdventCalendarEntryFactory(factory.django.DjangoModelFactory):
-    puzzle = factory.SubFactory("huntsite.puzzles.factories.PuzzleFactory", calendar_entry=None)
-
-    class Meta:
-        model = "puzzles.AdventCalendarEntry"

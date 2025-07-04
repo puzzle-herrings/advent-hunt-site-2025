@@ -48,16 +48,16 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         with transaction.atomic():
-            # Puzzles
-            logger.info("Creating puzzles...")
+            # Feeder puzzles
+            logger.info("Creating feeder puzzles...")
             puzzles = []
-            for i in trange(25):
+            for i in trange(24):
                 puzzles.append(
-                    puzzle_factories.PuzzleFactory(
-                        available_at=(
+                    puzzle_factories.FeederPuzzleFactory(
+                        feeder_info__available_at=(
                             timezone.now() - timezone.timedelta(days=1 + options["day_offset"] - i)
                         ),
-                        calendar_entry__day=i,
+                        feeder_info__calendar_day=i + 1,
                     )
                 )
 
@@ -96,9 +96,8 @@ class Command(BaseCommand):
             )
 
             # Puzzles for days 7, 14, and 23 are metas. Puzzle 24 is the final.
-            for day, icon in [(7, "🤶"), (14, "🦌"), (23, "🧸")]:
-                puzzle_factories.MetapuzzleInfoFactory(puzzle=puzzles[day], icon=icon)
-            puzzle_factories.MetapuzzleInfoFactory(puzzle=puzzles[24], icon="🎅", is_final=True)
+            for i, icon in enumerate(["🤶", "🦌", "🧸", "☃️"]):
+                puzzle_factories.MetaPuzzleFactory(meta_info__icon=icon, meta_info__order_by=i)
 
             # Test users
             logger.info("Creating test users...")
@@ -135,7 +134,7 @@ class Command(BaseCommand):
                     # This user has no progress, skip
                     continue
                 for puzzle in puzzles:
-                    if puzzle.available_at > timezone.now():
+                    if puzzle.feeder_info.available_at > timezone.now():
                         # Puzzle is not yet available
                         continue
                     if random.random() < PUZZLE_STARTED_PROP:
@@ -162,20 +161,6 @@ class Command(BaseCommand):
                 ]
             ):
                 content_factories.AboutEntryFactory(title=about_entry_title)
-
-            logger.info("Creating story content...")
-            for calendar_day, story_entry_title, is_final in tqdm(
-                [
-                    (7, "After helping Mrs. Claus...", False),
-                    (14, "After helping Rudolph...", False),
-                    (23, "After cleaning up the Toy Factory...", False),
-                    (24, "You've found Santa!", True),
-                ]
-            ):
-                related_puzzle = puzzles[calendar_day]
-                content_factories.StoryEntryFactory(
-                    title=story_entry_title, puzzle=related_puzzle, is_final=is_final
-                )
 
             logger.info("Creating attributions content...")
             content_factories.AttributionsEntryFactory(title="General")

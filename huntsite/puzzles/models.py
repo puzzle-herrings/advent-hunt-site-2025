@@ -18,12 +18,6 @@ from huntsite.puzzles.utils import clean_answer, normalize_answer
 class PuzzleQuerySet(models.QuerySet):
     """Custom QuerySet for the Puzzle model with some useful methods."""
 
-    def with_calendar_entry(self):
-        return self.select_related("calendar_entry")
-
-    def with_meta_info(self):
-        return self.select_related("meta_info")
-
     def with_canned_hints(self, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()
         return self.prefetch_related(
@@ -58,9 +52,6 @@ class PuzzleQuerySet(models.QuerySet):
     def with_attributions_entry(self):
         return self.select_related("attributions_entry")
 
-    def filter_available_at(self, dt: datetime.datetime):
-        return self.filter(available_at__lte=dt)
-
     def with_solve_stats(self):
         solves_count = (
             Solve.objects.filter(puzzle=models.OuterRef("pk"))
@@ -92,11 +83,13 @@ class PuzzleQuerySet(models.QuerySet):
         return self.annotate(**annotation)
 
 
-class AvailablePuzzleManager(models.Manager):
-    """Custom Manager for the Puzzle model that only returns puzzles that are available."""
+class FeederPuzzleQuerySet(PuzzleQuerySet):
+    def filter_available_at(self, dt: datetime.datetime):
+        return self.filter(available_at__lte=dt)
 
-    def get_queryset(self) -> models.QuerySet:
-        return super().get_queryset().filter_available_at(timezone.now())
+    def filter_available_now(self):
+        """Filter puzzles that are available at the current time."""
+        return self.filter_available_at(timezone.now())
 
 
 class Puzzle(models.Model):
@@ -109,15 +102,12 @@ class Puzzle(models.Model):
     pdf_url = models.URLField()
     solution_pdf_url = models.URLField(blank=True)
 
-    available_at = models.DateTimeField(default=timezone.now)
-
     canned_hints_available_at = models.DateTimeField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     objects = PuzzleQuerySet.as_manager()
-    available = AvailablePuzzleManager.from_queryset(PuzzleQuerySet)()
 
     class Meta:
         default_manager_name = "objects"
@@ -126,8 +116,12 @@ class Puzzle(models.Model):
         return self.title
 
     @property
-    def is_available(self):
-        return self.available_at <= timezone.now()
+    def order_by(self):
+        """Return the order by value for sorting across puzzle types."""
+        if self.feeder_info:
+            return self.feeder_info.calendar_day
+        elif self.meta_info:
+            return 100 + self.meta_info.order_by
 
     @property
     def is_hints_available(self):
@@ -166,18 +160,108 @@ class IntermediateAnswer(models.Model):
         super().save(*args, **kwargs)
 
 
-class MetapuzzleInfo(models.Model):
-    puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="meta_info")
-    icon = models.CharField(max_length=255, blank=False)
-    is_final = models.BooleanField(default=False)
+PUZZLE_TYPE_INFO_MODELS = []
+
+
+def puzzle_type_info(cls):
+    """Register the model class as a puzzle type info model."""
+    PUZZLE_TYPE_INFO_MODELS.append(cls)
+    return cls
+
+
+class BasePuzzleTypeInfo(models.Model):
+    """Base class for puzzle type info models."""
+
+    puzzle: models.OneToOneField
 
     class Meta:
-        verbose_name_plural = "Metapuzzle Info"
+        abstract = True
 
     def clean(self):
-        if self.is_final:
-            if MetapuzzleInfo.objects.filter(is_final=True).exclude(pk=self.pk).exists():
-                raise ValidationError("There can only be one final metapuzzle.")
+        super().clean()
+        for model in PUZZLE_TYPE_INFO_MODELS:
+            if model is self.__class__:
+                continue
+            if model.objects.filter(puzzle=self.puzzle).exists():
+                raise ValidationError(
+                    {"puzzle": f"This puzzle already has a {model._meta.verbose_name}."}
+                )
+
+
+@puzzle_type_info
+class FeederInfo(BasePuzzleTypeInfo):
+    puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="feeder_info")
+    calendar_day = models.IntegerField(
+        default=-1, help_text="Day of the advent calendar for this puzzle."
+    )
+    available_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name_plural = "Feeder Info"
+
+    @property
+    def is_available(self):
+        return self.available_at <= timezone.now()
+
+
+class FeederPuzzleManager(models.Manager):
+    """Custom Manager for the Puzzle model that only returns puzzles that are feeder puzzles."""
+
+    def get_queryset(self) -> models.QuerySet:
+        return (
+            super().get_queryset().filter(feeder_info__isnull=False).select_related("feeder_info")
+        )
+
+
+class FeederPuzzle(Puzzle):
+    objects = FeederPuzzleManager.from_queryset(FeederPuzzleQuerySet)()
+
+    class Meta:
+        proxy = True
+        verbose_name = "Feeder puzzle"
+        verbose_name_plural = "Feeder puzzles"
+
+    @property
+    def calendar_day(self):
+        return self.feeder_info.calendar_day
+
+    @property
+    def order_by(self):
+        return self.feeder_info.calendar_day
+
+
+@puzzle_type_info
+class MetaInfo(BasePuzzleTypeInfo):
+    puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="meta_info")
+    icon = models.CharField(max_length=255, blank=False)
+    order_by = models.IntegerField(default=0)
+
+    class Meta:
+        verbose_name_plural = "Meta Info"
+
+
+class MetaPuzzleManager(models.Manager):
+    """Custom Manager for the Puzzle model that only returns puzzles that are metapuzzles."""
+
+    def get_queryset(self) -> models.QuerySet:
+        return super().get_queryset().filter(meta_info__isnull=False).select_related("meta_info")
+
+
+class MetaPuzzle(Puzzle):
+    objects = MetaPuzzleManager.from_queryset(PuzzleQuerySet)()
+
+    class Meta:
+        proxy = True
+        verbose_name = "Metapuzzle"
+        verbose_name_plural = "Metapuzzles"
+
+    @property
+    def icon(self):
+        return self.meta_info.icon
+
+    @property
+    def order_by(self):
+        return 100 + self.meta_info.order_by
 
 
 class CannedHint(models.Model):

@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.db.models import F, IntegerField, Value
+from django.db.models.functions import Coalesce
 from django.utils.safestring import mark_safe
 
 from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
@@ -7,15 +9,6 @@ import huntsite.puzzles.models as models
 
 class IntermediateAnswerInline(admin.TabularInline):
     model = models.IntermediateAnswer
-    extra = 0
-
-
-class AdventCalendarEntryInline(admin.TabularInline):
-    model = models.AdventCalendarEntry
-
-
-class MetaPuzzleInfoInline(admin.TabularInline):
-    model = models.MetapuzzleInfo
     extra = 0
 
 
@@ -44,12 +37,17 @@ class PuzzleAttributionsEntryInline(admin.TabularInline):
     extra = 0
 
 
-@admin.register(models.Puzzle)
-class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+class FeederInfoInline(admin.StackedInline):
+    model = models.FeederInfo
+    extra = 0
+    can_delete = False
+
+
+@admin.register(models.FeederPuzzle)
+class FeederPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     inlines = (
-        AdventCalendarEntryInline,
         IntermediateAnswerInline,
-        MetaPuzzleInfoInline,
+        FeederInfoInline,
         ClipboardDataInline,
         ExternalLinksInline,
         ErratumInline,
@@ -59,59 +57,44 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "title",
         "answer",
-        "calendar_entry_day",
-        "meta_icon",
-        "is_final",
-        "available_at",
-        "is_available",
+        "calendar_day",
     )
-    ordering = ("calendar_entry__day",)
-
-    def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs.with_calendar_entry()
+    ordering = ("feeder_info__calendar_day",)
 
     @admin.display(description="Day")
-    def calendar_entry_day(self, obj):
-        return obj.calendar_entry.day
-
-    @admin.display(description="Meta")
     @mark_safe
-    def meta_icon(self, obj):
-        return obj.meta_info.icon if obj.meta_info else None
-
-    @admin.display(description="Final")
-    def is_final(self, obj):
-        return obj.meta_info.is_final if (obj.meta_info and obj.meta_info.is_final) else None
+    def calendar_day(self, obj):
+        return obj.feeder_info.calendar_day
 
 
-@admin.register(models.MetapuzzleInfo)
-class MetapuzzleInfoAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ("puzzle", "calendar_entry_day", "icon_safe")
-    ordering = ("puzzle__calendar_entry__day",)
+class MetaInfoInline(admin.StackedInline):
+    model = models.MetaInfo
+    extra = 0
+    can_delete = False
 
-    def get_queryset(self, request):
-        qs = super().get_queryset(request)
-        return qs.select_related("puzzle__calendar_entry")
 
-    @admin.display(description="Calendar Entry Day")
-    def calendar_entry_day(self, obj):
-        return obj.puzzle.calendar_entry.day
+@admin.register(models.MetaPuzzle)
+class MetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    inlines = (
+        IntermediateAnswerInline,
+        MetaInfoInline,
+        ClipboardDataInline,
+        ExternalLinksInline,
+        ErratumInline,
+        CannedHintInline,
+        PuzzleAttributionsEntryInline,
+    )
+    list_display = ("title", "answer", "icon", "order_by")
+    ordering = ("meta_info__order_by",)
+
+    @admin.display(description="Order by")
+    def order_by(self, obj):
+        return obj.meta_info.order_by
 
     @admin.display(description="Icon")
     @mark_safe
-    def icon_safe(self, obj):
-        return obj.icon
-
-
-@admin.register(models.PuzzleAttributionsEntry)
-class PuzzleAttributionsEntryAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ("puzzle", "calendar_entry_day")
-    ordering = ("puzzle__calendar_entry__day",)
-
-    @admin.display(description="Calendar Entry Day")
-    def calendar_entry_day(self, obj):
-        return obj.puzzle.calendar_entry.day
+    def icon(self, obj):
+        return obj.meta_info.icon
 
 
 @admin.register(models.Guess)
@@ -135,9 +118,3 @@ class FinishAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("id", "user", "created_at")
     search_fields = ("user__username",)
     ordering = ("-created_at",)
-
-
-@admin.register(models.AdventCalendarEntry)
-class AdventCalendarEntryAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ("day", "puzzle")
-    ordering = ("day",)
