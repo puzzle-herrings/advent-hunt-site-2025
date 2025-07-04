@@ -264,6 +264,86 @@ class MetaPuzzle(Puzzle):
         return 100 + self.meta_info.order_by
 
 
+@puzzle_type_info
+class SecretMetaInfo(BasePuzzleTypeInfo):
+    puzzle = models.OneToOneField(
+        Puzzle, on_delete=models.CASCADE, related_name="secret_meta_info"
+    )
+    icon = models.CharField(max_length=255, blank=False)
+    _singleton = models.BooleanField(default=True, editable=False, unique=True)
+
+    class Meta:
+        verbose_name_plural = "Secret Meta Info"
+
+
+class SecretMetaPuzzleManager(models.Manager):
+    """Custom Manager for the Puzzle model that only returns puzzles that are metapuzzles."""
+
+    def get_queryset(self) -> models.QuerySet:
+        return (
+            super()
+            .get_queryset()
+            .filter(secret_meta_info__isnull=False)
+            .select_related("secret_meta_info")
+        )
+
+
+class SecretMetaPuzzle(Puzzle):
+    objects = SecretMetaPuzzleManager.from_queryset(PuzzleQuerySet)()
+
+    class Meta:
+        proxy = True
+        verbose_name = "Secret Metapuzzle"
+        verbose_name_plural = "Secret Metapuzzle"
+
+    @property
+    def icon(self):
+        return self.secret_meta_info.icon
+
+    @property
+    def order_by(self):
+        return 200
+
+
+@puzzle_type_info
+class SuperMetaInfo(BasePuzzleTypeInfo):
+    puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="supermeta_info")
+    icon = models.CharField(max_length=255, blank=False)
+    _singleton = models.BooleanField(default=True, editable=False, unique=True)
+
+    class Meta:
+        verbose_name_plural = "Super Meta Info"
+
+
+class SuperMetaPuzzleManager(models.Manager):
+    """Custom Manager for the Puzzle model that only returns puzzles that are metapuzzles."""
+
+    def get_queryset(self) -> models.QuerySet:
+        return (
+            super()
+            .get_queryset()
+            .filter(supermeta_info__isnull=False)
+            .select_related("supermeta_info")
+        )
+
+
+class SuperMetaPuzzle(Puzzle):
+    objects = SuperMetaPuzzleManager.from_queryset(PuzzleQuerySet)()
+
+    class Meta:
+        proxy = True
+        verbose_name = "Supermeta Puzzle"
+        verbose_name_plural = "Supermeta Puzzle"
+
+    @property
+    def icon(self):
+        return self.supermeta_info.icon
+
+    @property
+    def order_by(self):
+        return 300
+
+
 class CannedHint(models.Model):
     puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE, related_name="canned_hints")
     keywords = models.CharField(max_length=255, blank=False)

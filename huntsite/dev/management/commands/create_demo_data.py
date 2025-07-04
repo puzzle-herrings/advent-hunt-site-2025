@@ -95,9 +95,19 @@ class Command(BaseCommand):
                 description="Template spreadsheet available",
             )
 
-            # Puzzles for days 7, 14, and 23 are metas. Puzzle 24 is the final.
+            # Create metapuzzles
             for i, icon in enumerate(["🤶", "🦌", "🧸", "☃️"]):
                 puzzle_factories.MetaPuzzleFactory(meta_info__icon=icon, meta_info__order_by=i)
+
+            # Create the secret meta
+            puzzle_factories.SecretMetaPuzzleFactory(
+                secret_meta_info__icon="🔓",
+            )
+
+            # Create the supermeta
+            puzzle_factories.SuperMetaPuzzleFactory(
+                supermeta_info__icon="🎅",
+            )
 
             # Test users
             logger.info("Creating test users...")

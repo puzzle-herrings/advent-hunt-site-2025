@@ -54,14 +54,11 @@ class FeederPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         CannedHintInline,
         PuzzleAttributionsEntryInline,
     )
-    list_display = (
-        "title",
-        "answer",
-        "calendar_day",
-    )
+    list_display = ("calendar_day", "title", "answer")
+    list_display_links = ("title",)
     ordering = ("feeder_info__calendar_day",)
 
-    @admin.display(description="Day")
+    @admin.display(description="Day", ordering="feeder_info__calendar_day")
     @mark_safe
     def calendar_day(self, obj):
         return obj.feeder_info.calendar_day
@@ -84,12 +81,65 @@ class MetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         CannedHintInline,
         PuzzleAttributionsEntryInline,
     )
-    list_display = ("title", "answer", "icon", "order_by")
+    list_display = ("order_by", "icon", "title", "answer")
+    list_display_links = ("title",)
     ordering = ("meta_info__order_by",)
 
     @admin.display(description="Order by")
     def order_by(self, obj):
         return obj.meta_info.order_by
+
+    @admin.display(description="Icon")
+    @mark_safe
+    def icon(self, obj):
+        return obj.meta_info.icon
+
+
+class SecretMetaInfoInline(admin.StackedInline):
+    model = models.SecretMetaInfo
+    extra = 0
+    can_delete = False
+
+
+@admin.register(models.SecretMetaPuzzle)
+class SecretMetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    inlines = (
+        IntermediateAnswerInline,
+        SecretMetaInfoInline,
+        ClipboardDataInline,
+        ExternalLinksInline,
+        ErratumInline,
+        CannedHintInline,
+        PuzzleAttributionsEntryInline,
+    )
+    list_display = ("icon", "title", "answer")
+    list_display_links = ("title",)
+
+    @admin.display(description="Icon")
+    @mark_safe
+    def icon(self, obj):
+        return obj.secret_meta_info.icon
+
+
+class SuperMetaInfoInline(admin.StackedInline):
+    model = models.SuperMetaInfo
+    extra = 0
+    can_delete = False
+
+
+@admin.register(models.SuperMetaPuzzle)
+class SuperMetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    inlines = (
+        IntermediateAnswerInline,
+        SuperMetaInfoInline,
+        ClipboardDataInline,
+        ExternalLinksInline,
+        ErratumInline,
+        CannedHintInline,
+        PuzzleAttributionsEntryInline,
+    )
+    list_display = ("icon", "title", "answer")
+    list_display_links = ("title",)
 
     @admin.display(description="Icon")
     @mark_safe

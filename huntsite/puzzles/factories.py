@@ -88,6 +88,30 @@ class MetaPuzzleFactory(PuzzleFactory):
     meta_info = factory.RelatedFactory(MetaInfoFactory, "puzzle")
 
 
+class SecretMetaInfoFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "puzzles.SecretMetaInfo"
+
+    puzzle = factory.SubFactory(PuzzleFactory)
+    icon = factory.Faker("emoji")
+
+
+class SecretMetaPuzzleFactory(PuzzleFactory):
+    secret_meta_info = factory.RelatedFactory(SecretMetaInfoFactory, "puzzle")
+
+
+class SuperMetaInfoFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "puzzles.SuperMetaInfo"
+
+    puzzle = factory.SubFactory(PuzzleFactory)
+    icon = factory.Faker("emoji")
+
+
+class SuperMetaPuzzleFactory(PuzzleFactory):
+    supermeta_info = factory.RelatedFactory(SuperMetaInfoFactory, "puzzle")
+
+
 class CannedHintFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = "puzzles.CannedHint"
