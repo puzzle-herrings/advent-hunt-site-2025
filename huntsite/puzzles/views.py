@@ -1,5 +1,4 @@
 import base64
-import itertools
 import json
 
 from django.contrib import messages
@@ -17,12 +16,9 @@ from loguru import logger
 from huntsite.core.utils import HuntState, get_hunt_state
 from huntsite.puzzles.forms import GuessForm
 from huntsite.puzzles.models import (
-    FeederPuzzle,
     GuessEvaluation,
-    MetaPuzzle,
     Puzzle,
-    SecretMetaPuzzle,
-    SuperMetaPuzzle,
+    PuzzleType,
 )
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
@@ -45,43 +41,22 @@ def puzzle_list(request):
     """View to display a list of all puzzles."""
     now = _effective_now(request)
 
-    has_secret_meta_unlocked = (
-        request.user.is_authenticated and request.user.puzzle_state.has_secret_meta_unlocked
-    )
-    has_supermeta_unlocked = (
-        request.user.is_authenticated and request.user.puzzle_state.has_supermeta_unlocked
-    )
-
-    querysets = {
-        "feeders": FeederPuzzle.objects.filter_available_at(now),
-        "metas": MetaPuzzle.objects.all(),
-        "secret_meta": SecretMetaPuzzle.objects,
-        "supermeta": SuperMetaPuzzle.objects,
-    }
+    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=now)
 
     if get_hunt_state(request) < HuntState.ENDED:
         if request.user.is_authenticated:
-            for puzzle_type, qs in querysets.items():
-                querysets[puzzle_type] = qs.with_solves_by_user(request.user)
+            queryset = queryset.with_solves_by_user(request.user)
     else:
-        for puzzle_type, qs in querysets.items():
-            querysets[puzzle_type] = qs.with_solve_stats().with_guess_stats(
-                annotate_name="num_incorrect_guesses",
-                filter_evaluations=[GuessEvaluation.INCORRECT],
-            )
+        queryset = queryset.with_solve_stats().with_guess_stats(
+            annotate_name="num_incorrect_guesses",
+            filter_evaluations=[GuessEvaluation.INCORRECT],
+        )
 
     context = {
         "day_spine": list(range(1, 25)),
-        "feeders": querysets["feeders"].order_by("feeder_info__calendar_day"),
-        "metas": querysets["metas"].order_by("meta_info__order_by"),
-        "secret_meta": (
-            querysets["secret_meta"].get_singleton() if has_secret_meta_unlocked else None
-        ),
-        "supermeta": (querysets["supermeta"].get_singleton() if has_supermeta_unlocked else None),
+        "puzzles": queryset,
+        "PuzzleType": PuzzleType,
     }
-    context["all_puzzles"] = itertools.chain(
-        context["feeders"], context["metas"], [context["secret_meta"]], [context["supermeta"]]
-    )
     return TemplateResponse(request, "puzzle_list.html", context)
 
 
@@ -97,16 +72,16 @@ def puzzle_detail(request, slug: str):
 @login_required
 def puzzle_detail_serverside(request, slug: str):
     """View to display the content page of a single puzzle and take guesses."""
-    puzzle_manager = Puzzle.objects if request.user.is_tester else Puzzle.available
+    now = _effective_now(request)
+
+    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=now)
 
     if request.method == "GET":
         queryset = (
-            puzzle_manager.with_errata()
+            queryset.with_errata()
             .with_clipboard_data()
             .with_external_links()
-            .with_canned_hints(
-                as_of=read_time_travel_session_var(request) if request.user.is_tester else None
-            )
+            .with_canned_hints(as_of=now)
         )
         puzzle = get_object_or_404(queryset, slug=slug)
 
@@ -126,7 +101,7 @@ def puzzle_detail_serverside(request, slug: str):
         return TemplateResponse(request, "puzzle_detail.html", context)
 
     elif request.method == "POST":
-        puzzle = get_object_or_404(puzzle_manager, slug=slug)
+        puzzle = get_object_or_404(queryset, slug=slug)
 
         # Submission to answer checker
         context = {}
@@ -169,11 +144,13 @@ def puzzle_detail_serverside(request, slug: str):
 
 def puzzle_detail_clientside(request, slug: str):
     """Puzzle detail view with clientside answer checker, for after hunt has ended."""
-    puzzle_manager = Puzzle.objects
+    now = _effective_now(request)
+
+    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=now)
 
     if request.method == "GET":
         queryset = (
-            puzzle_manager.with_errata()
+            queryset.with_errata()
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(

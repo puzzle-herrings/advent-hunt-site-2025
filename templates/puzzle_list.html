@@ -42,14 +42,19 @@
   <h2 class="title is-2 block">List of Puzzles</h2>
   <table id="puzzle-list" class="table block">
     <tbody>
-      {% for puzzle in all_puzzles %}
+      {% for puzzle in puzzles %}
         <tr>
           <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
           <td class="puzzle-name">
-            <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}
+            <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+              {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META or puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+                <strong>{{ puzzle.title }}</strong>
+              {% else %}
+                {{ puzzle.title }}
+              {% endif %}
             </a>
           </td>
-         <td>
+          <td>
             {% if puzzle.is_solved %}<span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
           </td>
           {% if hunt_state >= HuntState.ENDED %}

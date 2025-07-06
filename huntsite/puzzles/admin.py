@@ -1,6 +1,4 @@
 from django.contrib import admin
-from django.db.models import F, IntegerField, Value
-from django.db.models.functions import Coalesce
 from django.utils.safestring import mark_safe
 
 from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
@@ -37,114 +35,36 @@ class PuzzleAttributionsEntryInline(admin.TabularInline):
     extra = 0
 
 
-class FeederInfoInline(admin.StackedInline):
-    model = models.FeederInfo
-    extra = 0
-    can_delete = False
-
-
-@admin.register(models.FeederPuzzle)
-class FeederPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+@admin.register(models.Puzzle)
+class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     inlines = (
         IntermediateAnswerInline,
-        FeederInfoInline,
         ClipboardDataInline,
         ExternalLinksInline,
         ErratumInline,
         CannedHintInline,
         PuzzleAttributionsEntryInline,
     )
-    list_display = ("calendar_day", "title", "answer")
+    list_display = ("symbol", "puzzle_type", "title", "answer")
     list_display_links = ("title",)
-    ordering = ("feeder_info__calendar_day",)
+    ordering = ("order_by",)
 
-    @admin.display(description="Day", ordering="feeder_info__calendar_day")
+    @admin.display(description="Symbol", ordering="order_by")
     @mark_safe
-    def calendar_day(self, obj):
-        return obj.feeder_info.calendar_day
+    def symbol(self, obj):
+        return obj.symbol
 
-
-class MetaInfoInline(admin.StackedInline):
-    model = models.MetaInfo
-    extra = 0
-    can_delete = False
-
-
-@admin.register(models.MetaPuzzle)
-class MetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    inlines = (
-        IntermediateAnswerInline,
-        MetaInfoInline,
-        ClipboardDataInline,
-        ExternalLinksInline,
-        ErratumInline,
-        CannedHintInline,
-        PuzzleAttributionsEntryInline,
-    )
-    list_display = ("order_by", "icon", "title", "answer")
-    list_display_links = ("title",)
-    ordering = ("meta_info__order_by",)
-
-    @admin.display(description="Order by")
-    def order_by(self, obj):
-        return obj.meta_info.order_by
-
-    @admin.display(description="Icon")
-    @mark_safe
-    def icon(self, obj):
-        return obj.meta_info.icon
-
-
-class SecretMetaInfoInline(admin.StackedInline):
-    model = models.SecretMetaInfo
-    extra = 0
-    can_delete = False
-
-
-@admin.register(models.SecretMetaPuzzle)
-class SecretMetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    inlines = (
-        IntermediateAnswerInline,
-        SecretMetaInfoInline,
-        ClipboardDataInline,
-        ExternalLinksInline,
-        ErratumInline,
-        CannedHintInline,
-        PuzzleAttributionsEntryInline,
-    )
-    list_display = ("icon", "title", "answer")
-    list_display_links = ("title",)
-
-    @admin.display(description="Icon")
-    @mark_safe
-    def icon(self, obj):
-        return obj.secret_meta_info.icon
-
-
-class SuperMetaInfoInline(admin.StackedInline):
-    model = models.SuperMetaInfo
-    extra = 0
-    can_delete = False
-
-
-@admin.register(models.SuperMetaPuzzle)
-class SuperMetaPuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    inlines = (
-        IntermediateAnswerInline,
-        SuperMetaInfoInline,
-        ClipboardDataInline,
-        ExternalLinksInline,
-        ErratumInline,
-        CannedHintInline,
-        PuzzleAttributionsEntryInline,
-    )
-    list_display = ("icon", "title", "answer")
-    list_display_links = ("title",)
-
-    @admin.display(description="Icon")
-    @mark_safe
-    def icon(self, obj):
-        return obj.meta_info.icon
+    def get_fieldsets(self, request, obj=None):
+        fs = [(None, {"fields": models.Puzzle._BASE_FIELDS})]
+        for puzzle_type, fields in [
+            (models.PuzzleType.FEEDER, models.Puzzle._FEEDER_REQUIRED_FIELDS),
+            (models.PuzzleType.META, models.Puzzle._META_REQUIRED_FIELDS),
+            (models.PuzzleType.SECRET_META, models.Puzzle._SECRET_META_REQUIRED_FIELDS),
+            (models.PuzzleType.SUPERMETA, models.Puzzle._SUPERMETA_REQUIRED_FIELDS),
+        ]:
+            if obj.puzzle_type == puzzle_type:
+                fs.append((f"{puzzle_type.label} details".upper(), {"fields": fields}))
+        return fs
 
 
 @admin.register(models.Guess)

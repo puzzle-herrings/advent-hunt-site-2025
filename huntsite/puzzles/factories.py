@@ -7,6 +7,8 @@ import factory
 import factory.fuzzy
 from faker import Faker
 
+from huntsite.puzzles.models import PuzzleType
+
 fake = Faker()
 
 MOCK_PUZZLES = [
@@ -63,53 +65,34 @@ class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
     message = ""
 
 
-class FeederInfoFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = "puzzles.FeederInfo"
-
-    puzzle = factory.SubFactory(PuzzleFactory)
+class FeederPuzzleFactory(PuzzleFactory):
+    puzzle_type = PuzzleType.FEEDER
     calendar_day = factory.fuzzy.FuzzyInteger(1, 24)
     available_at = factory.LazyFunction(timezone.now)
 
 
-class FeederPuzzleFactory(PuzzleFactory):
-    feeder_info = factory.RelatedFactory(FeederInfoFactory, "puzzle")
-
-
-class MetaInfoFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = "puzzles.MetaInfo"
-
-    puzzle = factory.SubFactory(PuzzleFactory)
-    icon = factory.Faker("emoji")
-
-
 class MetaPuzzleFactory(PuzzleFactory):
-    meta_info = factory.RelatedFactory(MetaInfoFactory, "puzzle")
-
-
-class SecretMetaInfoFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = "puzzles.SecretMetaInfo"
-
-    puzzle = factory.SubFactory(PuzzleFactory)
+    puzzle_type = PuzzleType.META
     icon = factory.Faker("emoji")
+    order_by = factory.fuzzy.FuzzyInteger(1, 4)
+    pre_story_content = factory.Faker("paragraph")
+    post_story_content = factory.Faker("paragraph")
 
 
 class SecretMetaPuzzleFactory(PuzzleFactory):
-    secret_meta_info = factory.RelatedFactory(SecretMetaInfoFactory, "puzzle")
-
-
-class SuperMetaInfoFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = "puzzles.SuperMetaInfo"
-
-    puzzle = factory.SubFactory(PuzzleFactory)
+    puzzle_type = PuzzleType.SECRET_META
     icon = factory.Faker("emoji")
+    meta_index = factory.fuzzy.FuzzyInteger(1, 4)
+    pre_story_content = factory.Faker("paragraph")
+    post_story_content = factory.Faker("paragraph")
 
 
 class SuperMetaPuzzleFactory(PuzzleFactory):
-    supermeta_info = factory.RelatedFactory(SuperMetaInfoFactory, "puzzle")
+    puzzle_type = PuzzleType.SUPERMETA
+    icon = factory.Faker("emoji")
+    order_by = factory.fuzzy.FuzzyInteger(1, 4)
+    pre_story_content = factory.Faker("paragraph")
+    post_story_content = factory.Faker("paragraph")
 
 
 class CannedHintFactory(factory.django.DjangoModelFactory):

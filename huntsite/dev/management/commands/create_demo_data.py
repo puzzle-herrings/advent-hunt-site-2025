@@ -54,10 +54,10 @@ class Command(BaseCommand):
             for i in trange(24):
                 puzzles.append(
                     puzzle_factories.FeederPuzzleFactory(
-                        feeder_info__available_at=(
+                        available_at=(
                             timezone.now() - timezone.timedelta(days=1 + options["day_offset"] - i)
                         ),
-                        feeder_info__calendar_day=i + 1,
+                        calendar_day=i + 1,
                     )
                 )
 
@@ -97,17 +97,13 @@ class Command(BaseCommand):
 
             # Create metapuzzles
             for i, icon in enumerate(["🤶", "🦌", "🧸", "☃️"]):
-                puzzle_factories.MetaPuzzleFactory(meta_info__icon=icon, meta_info__order_by=i)
+                puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i)
 
             # Create the secret meta
-            puzzle_factories.SecretMetaPuzzleFactory(
-                secret_meta_info__icon="🔓",
-            )
+            puzzle_factories.SecretMetaPuzzleFactory(icon="🔓")
 
             # Create the supermeta
-            puzzle_factories.SuperMetaPuzzleFactory(
-                supermeta_info__icon="🎅",
-            )
+            puzzle_factories.SuperMetaPuzzleFactory(icon="🎅")
 
             # Test users
             logger.info("Creating test users...")
@@ -144,7 +140,7 @@ class Command(BaseCommand):
                     # This user has no progress, skip
                     continue
                 for puzzle in puzzles:
-                    if puzzle.feeder_info.available_at > timezone.now():
+                    if puzzle.available_at > timezone.now():
                         # Puzzle is not yet available
                         continue
                     if random.random() < PUZZLE_STARTED_PROP:
