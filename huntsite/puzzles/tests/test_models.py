@@ -4,13 +4,21 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 import pytest
 
-from huntsite.puzzles.factories import MetapuzzleInfoFactory, PuzzleFactory
+from huntsite.puzzles.factories import (
+    FeederInfoFactory,
+    FeederPuzzleFactory,
+    MetaInfoFactory,
+    MetaPuzzleFactory,
+    SecretMetaInfoFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaInfoFactory,
+    SuperMetaPuzzleFactory,
+)
 from huntsite.puzzles.models import (
-    AdventCalendarEntry,
+    PUZZLE_TYPE_INFO_MODELS,
     Guess,
     GuessEvaluation,
     IntermediateAnswer,
-    MetapuzzleInfo,
     Puzzle,
 )
 from huntsite.puzzles.services import guess_submit
@@ -20,14 +28,26 @@ from huntsite.teams.models import AnonymousUser
 pytestmark = pytest.mark.django_db
 
 
-def test_puzzle_create():
-    """Creating a puzzle automatically create a advent calendar entry"""
-    puzzle = Puzzle.objects.create(
-        title="A New Puzzle",
-        slug="a-new-puzzle",
-        answer="A NEW ANSWER",
-    )
-    assert AdventCalendarEntry.objects.get(puzzle=puzzle)
+PARAMS = [
+    (FeederPuzzleFactory, [MetaInfoFactory, SecretMetaInfoFactory, SuperMetaInfoFactory]),
+    (MetaPuzzleFactory, [FeederInfoFactory, SecretMetaInfoFactory, SuperMetaInfoFactory]),
+    (SecretMetaPuzzleFactory, [FeederInfoFactory, MetaInfoFactory, SuperMetaInfoFactory]),
+    (SuperMetaPuzzleFactory, [FeederInfoFactory, MetaInfoFactory, SecretMetaInfoFactory]),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("puzzle_factory, bad_info_factories", PARAMS)
+def test_single_puzzle_type_info(puzzle_factory, bad_info_factories):
+    """
+    A puzzle that already has one *Info row must reject every other *Info type.
+    """
+    puzzle = puzzle_factory()  # creates puzzle + the “good” info
+
+    for info_factory in bad_info_factories:
+        new_info = info_factory.build(puzzle=puzzle)
+        with pytest.raises(ValidationError):
+            new_info.full_clean()
 
 
 def test_puzzle_manager_with_calendar_entry():

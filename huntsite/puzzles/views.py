@@ -1,4 +1,5 @@
 import base64
+import itertools
 import json
 
 from django.contrib import messages
@@ -8,48 +9,79 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_http_methods, require_safe
 from loguru import logger
 
 from huntsite.core.utils import HuntState, get_hunt_state
 from huntsite.puzzles.forms import GuessForm
-from huntsite.puzzles.models import GuessEvaluation, Puzzle
+from huntsite.puzzles.models import (
+    FeederPuzzle,
+    GuessEvaluation,
+    MetaPuzzle,
+    Puzzle,
+    SecretMetaPuzzle,
+    SuperMetaPuzzle,
+)
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
+
+
+def _effective_now(request):
+    """Get the effective 'now' time for the user, considering time travel."""
+    if request.user.is_tester and (time_traveling_at := read_time_travel_session_var(request)):
+        logger.trace(
+            "User {user} is time traveling at {time_traveling_at}",
+            user=request.user,
+            time_traveling_at=time_traveling_at,
+        )
+        return time_traveling_at
+    return timezone.now()
 
 
 @require_safe
 def puzzle_list(request):
     """View to display a list of all puzzles."""
-    if request.user.is_tester and (time_traveling_at := read_time_travel_session_var(request)):
-        # Get puzzles based on time travel
-        logger.trace(
-            "User {user} is viewing puzzle list while time traveling at {time_traveling_at}",
-            user=request.user,
-            time_traveling_at=time_traveling_at,
-        )
-        puzzle_manager = Puzzle.objects.filter_available_at(time_traveling_at)
-    else:
-        # Only get available puzzles
-        logger.trace("Team '{user.team_name}' is viewing puzzle list", user=request.user)
-        puzzle_manager = Puzzle.available
+    now = _effective_now(request)
 
-    puzzle_queryset = puzzle_manager.with_calendar_entry().with_meta_info()
-    if get_hunt_state(request) < HuntState.ENDED:
-        puzzle_queryset = puzzle_queryset.with_solves_by_user(request.user)
-    else:
-        puzzle_queryset = puzzle_queryset.with_solve_stats().with_guess_stats(
-            annotate_name="num_incorrect_guesses",
-            filter_evaluations=[GuessEvaluation.INCORRECT],
-        )
+    has_secret_meta_unlocked = (
+        request.user.is_authenticated and request.user.puzzle_state.has_secret_meta_unlocked
+    )
+    has_supermeta_unlocked = (
+        request.user.is_authenticated and request.user.puzzle_state.has_supermeta_unlocked
+    )
 
-    puzzles = puzzle_queryset.all().order_by("calendar_entry__day")
-    day_spine = list(range(1, 25))
-    context = {
-        "day_spine": day_spine,
-        "puzzles_by_day": {puzzle.calendar_entry.day: puzzle for puzzle in puzzles},
+    querysets = {
+        "feeders": FeederPuzzle.objects.filter_available_at(now),
+        "metas": MetaPuzzle.objects.all(),
+        "secret_meta": SecretMetaPuzzle.objects,
+        "supermeta": SuperMetaPuzzle.objects,
     }
+
+    if get_hunt_state(request) < HuntState.ENDED:
+        if request.user.is_authenticated:
+            for puzzle_type, qs in querysets.items():
+                querysets[puzzle_type] = qs.with_solves_by_user(request.user)
+    else:
+        for puzzle_type, qs in querysets.items():
+            querysets[puzzle_type] = qs.with_solve_stats().with_guess_stats(
+                annotate_name="num_incorrect_guesses",
+                filter_evaluations=[GuessEvaluation.INCORRECT],
+            )
+
+    context = {
+        "day_spine": list(range(1, 25)),
+        "feeders": querysets["feeders"].order_by("feeder_info__calendar_day"),
+        "metas": querysets["metas"].order_by("meta_info__order_by"),
+        "secret_meta": (
+            querysets["secret_meta"].get_singleton() if has_secret_meta_unlocked else None
+        ),
+        "supermeta": (querysets["supermeta"].get_singleton() if has_supermeta_unlocked else None),
+    }
+    context["all_puzzles"] = itertools.chain(
+        context["feeders"], context["metas"], [context["secret_meta"]], [context["supermeta"]]
+    )
     return TemplateResponse(request, "puzzle_list.html", context)
 
 

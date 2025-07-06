@@ -83,15 +83,6 @@ class PuzzleQuerySet(models.QuerySet):
         return self.annotate(**annotation)
 
 
-class FeederPuzzleQuerySet(PuzzleQuerySet):
-    def filter_available_at(self, dt: datetime.datetime):
-        return self.filter(available_at__lte=dt)
-
-    def filter_available_now(self):
-        """Filter puzzles that are available at the current time."""
-        return self.filter_available_at(timezone.now())
-
-
 class Puzzle(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(unique=True)
@@ -160,15 +151,6 @@ class IntermediateAnswer(models.Model):
         super().save(*args, **kwargs)
 
 
-PUZZLE_TYPE_INFO_MODELS = []
-
-
-def puzzle_type_info(cls):
-    """Register the model class as a puzzle type info model."""
-    PUZZLE_TYPE_INFO_MODELS.append(cls)
-    return cls
-
-
 class BasePuzzleTypeInfo(models.Model):
     """Base class for puzzle type info models."""
 
@@ -188,7 +170,6 @@ class BasePuzzleTypeInfo(models.Model):
                 )
 
 
-@puzzle_type_info
 class FeederInfo(BasePuzzleTypeInfo):
     puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="feeder_info")
     calendar_day = models.IntegerField(
@@ -202,6 +183,11 @@ class FeederInfo(BasePuzzleTypeInfo):
     @property
     def is_available(self):
         return self.available_at <= timezone.now()
+
+
+class FeederPuzzleQuerySet(PuzzleQuerySet):
+    def filter_available_at(self, dt: datetime.datetime):
+        return self.filter(feeder_info__available_at__lte=dt)
 
 
 class FeederPuzzleManager(models.Manager):
@@ -222,15 +208,14 @@ class FeederPuzzle(Puzzle):
         verbose_name_plural = "Feeder puzzles"
 
     @property
-    def calendar_day(self):
-        return self.feeder_info.calendar_day
+    def symbol(self):
+        return str(self.feeder_info.calendar_day)
 
     @property
     def order_by(self):
         return self.feeder_info.calendar_day
 
 
-@puzzle_type_info
 class MetaInfo(BasePuzzleTypeInfo):
     puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="meta_info")
     icon = models.CharField(max_length=255, blank=False)
@@ -256,7 +241,7 @@ class MetaPuzzle(Puzzle):
         verbose_name_plural = "Metapuzzles"
 
     @property
-    def icon(self):
+    def symbol(self):
         return self.meta_info.icon
 
     @property
@@ -264,7 +249,6 @@ class MetaPuzzle(Puzzle):
         return 100 + self.meta_info.order_by
 
 
-@puzzle_type_info
 class SecretMetaInfo(BasePuzzleTypeInfo):
     puzzle = models.OneToOneField(
         Puzzle, on_delete=models.CASCADE, related_name="secret_meta_info"
@@ -274,6 +258,11 @@ class SecretMetaInfo(BasePuzzleTypeInfo):
 
     class Meta:
         verbose_name_plural = "Secret Meta Info"
+
+
+class SecretMetaPuzzleQuerySet(PuzzleQuerySet):
+    def get_singleton(self):
+        return self.filter(secret_meta_info__isnull=False).get(secret_meta_info___singleton=True)
 
 
 class SecretMetaPuzzleManager(models.Manager):
@@ -289,7 +278,7 @@ class SecretMetaPuzzleManager(models.Manager):
 
 
 class SecretMetaPuzzle(Puzzle):
-    objects = SecretMetaPuzzleManager.from_queryset(PuzzleQuerySet)()
+    objects = SecretMetaPuzzleManager.from_queryset(SecretMetaPuzzleQuerySet)()
 
     class Meta:
         proxy = True
@@ -297,7 +286,7 @@ class SecretMetaPuzzle(Puzzle):
         verbose_name_plural = "Secret Metapuzzle"
 
     @property
-    def icon(self):
+    def symbol(self):
         return self.secret_meta_info.icon
 
     @property
@@ -305,7 +294,6 @@ class SecretMetaPuzzle(Puzzle):
         return 200
 
 
-@puzzle_type_info
 class SuperMetaInfo(BasePuzzleTypeInfo):
     puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="supermeta_info")
     icon = models.CharField(max_length=255, blank=False)
@@ -313,6 +301,11 @@ class SuperMetaInfo(BasePuzzleTypeInfo):
 
     class Meta:
         verbose_name_plural = "Super Meta Info"
+
+
+class SuperMetaPuzzleQuerySet(PuzzleQuerySet):
+    def get_singleton(self):
+        return self.filter(supermeta_info__isnull=False).get(supermeta_info___singleton=True)
 
 
 class SuperMetaPuzzleManager(models.Manager):
@@ -328,7 +321,7 @@ class SuperMetaPuzzleManager(models.Manager):
 
 
 class SuperMetaPuzzle(Puzzle):
-    objects = SuperMetaPuzzleManager.from_queryset(PuzzleQuerySet)()
+    objects = SuperMetaPuzzleManager.from_queryset(SuperMetaPuzzleQuerySet)()
 
     class Meta:
         proxy = True
@@ -336,12 +329,15 @@ class SuperMetaPuzzle(Puzzle):
         verbose_name_plural = "Supermeta Puzzle"
 
     @property
-    def icon(self):
+    def symbol(self):
         return self.supermeta_info.icon
 
     @property
     def order_by(self):
         return 300
+
+
+PUZZLE_TYPE_INFO_MODELS = [FeederInfo, MetaInfo, SecretMetaInfo, SuperMetaInfo]
 
 
 class CannedHint(models.Model):
@@ -511,22 +507,29 @@ class Finish(models.Model):
         return f"{self.user.team_name} - {self.created_at}"
 
 
-class AdventCalendarEntry(models.Model):
-    puzzle = models.OneToOneField(
-        Puzzle, on_delete=models.CASCADE, primary_key=True, related_name="calendar_entry"
+class UserPuzzleState(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="puzzle_state"
     )
-    day = models.IntegerField(default=-1)
+
+    has_secret_meta_unlocked = models.BooleanField(default=False)
+    has_supermeta_unlocked = models.BooleanField(default=False)
+
+    is_finished = models.BooleanField(default=False, editable=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name_plural = "Advent Calendar Entries"
+        verbose_name_plural = "User–Puzzle States"
 
     def __str__(self):
-        return f"{self.day} | {self.puzzle.title}"
+        return f"{self.user.team_name}"
 
 
-@receiver(post_save, sender=Puzzle)
-def create_advent_calendar_entry(sender, instance, created, **kwargs):
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def create_user_puzzle_state(sender, instance, created, **kwargs):
     if created:
-        calendar_entry = AdventCalendarEntry(puzzle=instance)
-        calendar_entry.full_clean()
-        calendar_entry.save()
+        user_puzzle_state = UserPuzzleState(user=instance)
+        user_puzzle_state.full_clean()
+        user_puzzle_state.save()

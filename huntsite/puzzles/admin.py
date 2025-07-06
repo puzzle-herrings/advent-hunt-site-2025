@@ -168,3 +168,10 @@ class FinishAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("id", "user", "created_at")
     search_fields = ("user__username",)
     ordering = ("-created_at",)
+
+
+@admin.register(models.UserPuzzleState)
+class UserPuzzleStateAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "user", "created_at")
+    search_fields = ("user__username",)
+    ordering = ("-created_at",)

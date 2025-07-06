@@ -23,6 +23,9 @@ class UserQuerySet(models.QuerySet):
             Prefetch("flairs", queryset=Flair.objects.order_by("order_by"))
         )
 
+    def with_puzzle_state(self):
+        return self.select_for_update("puzzle_state")
+
 
 class UserManager(DefaultUserManager.from_queryset(UserQuerySet)):
     pass
@@ -53,7 +56,6 @@ class User(AbstractUser):
         help_text="How the team will be publicly displayed.",
     )
     is_tester = models.BooleanField(default=False)
-    is_finished = models.BooleanField(default=False, editable=False)
 
     REQUIRED_FIELDS = ["team_name"]
 
