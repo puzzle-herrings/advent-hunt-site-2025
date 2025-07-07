@@ -242,16 +242,6 @@ class IntermediateAnswer(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def clean(self):
-        if self.puzzle_type == PuzzleType.FEEDER:
-            for field in self._FEEDER_REQUIRED_FIELDS:
-                if not getattr(self, field):
-                    raise ValidationError(f"{field} is required for feeder puzzles.")
-        elif self.puzzle_type in (PuzzleType.META, PuzzleType.SECRET_META, PuzzleType.SUPERMETA):
-            for field in self._META_REQUIRED_FIELDS:
-                if not getattr(self, field):
-                    raise ValidationError(
-                        f"{field} is required for meta, secret meta, and supermeta puzzles."
-                    )
         # Clean the answer
         self.answer = clean_answer(self.answer)
 
