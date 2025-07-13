@@ -5,6 +5,8 @@ from django.db.models.signals import post_save
 import factory
 from faker import Faker
 
+from huntsite.puzzles.signals import create_user_puzzle_state
+
 fake = Faker()
 
 
@@ -50,6 +52,12 @@ class UserFactory(factory.django.DjangoModelFactory):
             emails = set(extracted).difference({obj.email})
             for email in emails:
                 obj.emailaddress_set.create(email=email, primary=False, verified=False)
+
+    @factory.post_generation
+    def puzzle_state(obj, create, extracted, **kwargs):
+        if not create:
+            return
+        create_user_puzzle_state(sender=settings.AUTH_USER_MODEL, instance=obj, created=True)
 
 
 @factory.django.mute_signals(post_save)

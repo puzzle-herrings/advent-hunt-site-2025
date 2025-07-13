@@ -6,8 +6,6 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Count, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.db.models.signals import post_save
-from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 import markdown
@@ -490,11 +488,3 @@ class UserPuzzleState(models.Model):
 
     def __str__(self):
         return f"{self.user.team_name}"
-
-
-@receiver(post_save, sender=settings.AUTH_USER_MODEL)
-def create_user_puzzle_state(sender, instance, created, **kwargs):
-    if created:
-        user_puzzle_state = UserPuzzleState(user=instance)
-        user_puzzle_state.full_clean()
-        user_puzzle_state.save()
