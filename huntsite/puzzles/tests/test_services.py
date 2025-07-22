@@ -1,6 +1,11 @@
 import pytest
 
-from huntsite.puzzles.factories import PuzzleFactory
+from huntsite.puzzles.factories import (
+    FeederPuzzleFactory,
+    MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
+)
 from huntsite.puzzles.models import Guess, Solve
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
@@ -12,9 +17,21 @@ from huntsite.teams.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_guess_list_for_puzzle_and_user():
+parametrize_puzzle_factories = pytest.mark.parametrize(
+    "puzzle_factory",
+    [
+        FeederPuzzleFactory,
+        MetaPuzzleFactory,
+        SuperMetaPuzzleFactory,
+        SecretMetaPuzzleFactory,
+    ],
+)
+
+
+@parametrize_puzzle_factories
+def test_guess_list_for_puzzle_and_user(puzzle_factory):
     """guess_list_for_puzzle_and_user should return all guesses for a puzzle by a team."""
-    puzzle = PuzzleFactory()
+    puzzle = puzzle_factory()
     user = UserFactory()
 
     # No guesses should exist
@@ -26,7 +43,7 @@ def test_guess_list_for_puzzle_and_user():
     guess_submit(puzzle, user, "GUESS TWO")
     guess_submit(puzzle, user, "GUESS THREE")
     # Irelevant guess
-    guess_submit(PuzzleFactory(), user, "IRRELEVANT")
+    guess_submit(FeederPuzzleFactory(), user, "IRRELEVANT")
 
     # Check that the guesses are returned in the correct order
     guesses = guess_list_for_puzzle_and_user(puzzle, user)
@@ -34,9 +51,10 @@ def test_guess_list_for_puzzle_and_user():
     assert [guess.text for guess in guesses] == ["GUESS THREE", "GUESS TWO", "GUESS ONE"]
 
 
-def test_guess_submit():
+@parametrize_puzzle_factories
+def test_guess_submit(puzzle_factory):
     """guess_submit should create a guess and mark the puzzle as solved if correct."""
-    puzzle = PuzzleFactory(answer="SUPER CORRECT ANSWER")
+    puzzle = puzzle_factory(answer="SUPER CORRECT ANSWER")
     user = UserFactory()
 
     # No guesses should exist
@@ -61,9 +79,10 @@ def test_guess_submit():
     assert Solve.objects.filter(puzzle=puzzle, user=user).exists()
 
 
-def test_guess_submit_intermediate_answer():
+@parametrize_puzzle_factories
+def test_guess_submit_intermediate_answer(puzzle_factory):
     """guess_submit should create a guess and not mark the puzzle for intermediate answer."""
-    puzzle = PuzzleFactory(
+    puzzle = puzzle_factory(
         answer="SUPER CORRECT ANSWER",
         intermediate_answers=["KEEP GOING", "STAY THE COURSE"],
     )
@@ -94,8 +113,8 @@ def test_guess_submit_intermediate_answer():
 
 
 def test_solve_list_for_user():
-    solved_puzzles = [PuzzleFactory() for _ in range(3)]
-    _ = [PuzzleFactory() for _ in range(3)]  # Extra unsolved puzzles
+    solved_puzzles = [FeederPuzzleFactory() for _ in range(3)]
+    _ = [FeederPuzzleFactory() for _ in range(3)]  # Extra unsolved puzzles
 
     user = UserFactory()
 
