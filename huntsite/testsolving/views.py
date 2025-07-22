@@ -62,14 +62,7 @@ def organizer_dashboard_view(request):
     recent_guesses = (
         Guess.objects.select_related("user").select_related("puzzle").order_by("-created_at")[:200]
     )
-    puzzles = (
-        Puzzle.objects.with_calendar_entry()
-        .with_meta_info()
-        .with_solve_stats()
-        .with_guess_stats()
-        .order_by("calendar_entry__day")
-        .all()
-    )
+    puzzles = Puzzle.objects.with_solve_stats().with_guess_stats().order_by("order_by").all()
 
     context = {
         "recent_solves_json": json.dumps([solve.to_dict() for solve in recent_solves]),

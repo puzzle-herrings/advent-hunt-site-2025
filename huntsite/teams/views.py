@@ -99,8 +99,8 @@ def team_list(request):
 
     teams = models.User.nonprivileged.with_flairs().all()
     solves = puzzle_models.Solve.objects.exclude(user__is_tester=True)
-    puzzles = puzzle_models.Puzzle.objects.with_calendar_entry().all()
-    meta_infos = puzzle_models.MetapuzzleInfo.objects.order_by("-is_final").all()
+    puzzles = puzzle_models.Puzzle.objects.all()
+    meta_infos = puzzle_models.MetapuzzleInfo.objects.order_by("order_by").all()
     metapuzzle_ids = {meta_info.puzzle_id for meta_info in meta_infos}
 
     solves_by_team = defaultdict(list)

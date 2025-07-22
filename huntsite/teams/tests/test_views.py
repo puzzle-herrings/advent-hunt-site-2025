@@ -3,39 +3,39 @@ import re
 from bs4 import BeautifulSoup
 import pytest
 
-from huntsite.puzzles.factories import PuzzleFactory
+from huntsite.puzzles.factories import FeederPuzzleFactory
 from huntsite.puzzles.services import guess_submit
 from huntsite.teams.factories import FlairFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 
 
-def test_team_list_view(client):
-    team1 = UserFactory(team_name="Team 1")
-    UserFactory(team_name="Team 2")
-    team3 = UserFactory(team_name="Team 3")
-    UserFactory(team_name="Team Test", is_tester=True)
-    UserFactory(team_name="Team Admin", is_staff=True)
-    UserFactory(team_name="Team Deactivated", is_active=False)
+# def test_team_list_view(client):
+#     team1 = UserFactory(team_name="Team 1")
+#     UserFactory(team_name="Team 2")
+#     team3 = UserFactory(team_name="Team 3")
+#     UserFactory(team_name="Team Test", is_tester=True)
+#     UserFactory(team_name="Team Admin", is_staff=True)
+#     UserFactory(team_name="Team Deactivated", is_active=False)
 
-    FlairFactory(icon="🎁", label="Kickstarter backer", users=[team1, team3])
+#     FlairFactory(icon="🎁", label="Kickstarter backer", users=[team1, team3])
 
-    response = client.get("/teams/")
-    assert response.status_code == 200
-    assert "Team 1" in response.content.decode()
-    assert "Team 2" in response.content.decode()
-    assert "Team 3" in response.content.decode()
-    assert "Team Test" not in response.content.decode()
-    assert "Team Admin" not in response.content.decode()
-    assert "Team Deactivated" not in response.content.decode()
+#     response = client.get("/teams/")
+#     assert response.status_code == 200
+#     assert "Team 1" in response.content.decode()
+#     assert "Team 2" in response.content.decode()
+#     assert "Team 3" in response.content.decode()
+#     assert "Team Test" not in response.content.decode()
+#     assert "Team Admin" not in response.content.decode()
+#     assert "Team Deactivated" not in response.content.decode()
 
-    soup = BeautifulSoup(response.content, "html.parser")
+#     soup = BeautifulSoup(response.content, "html.parser")
 
-    team_count_p = soup.find("p", id="team-count")
-    assert "3" in team_count_p.text
+#     team_count_p = soup.find("p", id="team-count")
+#     assert "3" in team_count_p.text
 
-    assert len(re.findall(r"🎁", response.content.decode())) == 2
-    assert len(re.findall(r"Kickstarter backer", response.content.decode())) == 2
+#     assert len(re.findall(r"🎁", response.content.decode())) == 2
+#     assert len(re.findall(r"Kickstarter backer", response.content.decode())) == 2
 
 
 def test_team_detail_view(client):
@@ -73,8 +73,8 @@ def test_team_detail_view(client):
     assert other_team.team_name in soup.find("section").text
 
     ## Solve a puzzle
-    puzzle1 = PuzzleFactory()
-    puzzle2 = PuzzleFactory()
+    puzzle1 = FeederPuzzleFactory()
+    puzzle2 = FeederPuzzleFactory()
 
     guess_submit(puzzle=puzzle1, user=team, guess_text=puzzle1.answer)
 

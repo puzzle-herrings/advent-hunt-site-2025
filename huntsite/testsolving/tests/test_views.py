@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 import pytest
 
-from huntsite.puzzles.factories import PuzzleFactory
+from huntsite.puzzles.factories import FeederPuzzleFactory
 from huntsite.teams.factories import UserFactory
 from huntsite.testsolving.factories import OrganizerDashboardPermissionFactory
 from huntsite.testsolving.session_handlers import (
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.django_db
 
 def test_tester_controls_in_views(client):
     """Tester controls should only appear for a user with the is_tester flag set."""
-    puzzle = PuzzleFactory()
+    puzzle = FeederPuzzleFactory()
 
     # Anonymous user
     for url in (reverse("home"), reverse("puzzle_list")):
@@ -49,7 +49,7 @@ def test_time_travel_view(client):
     user = UserFactory(is_tester=True)
     client.force_login(user)
 
-    puzzle = PuzzleFactory(
+    puzzle = FeederPuzzleFactory(
         title="Future Puzzle", available_at=timezone.now() + timezone.timedelta(days=1)
     )
 
