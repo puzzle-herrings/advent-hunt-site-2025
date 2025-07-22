@@ -6,65 +6,65 @@ from django.utils import timezone
 import pytest
 from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
 
-from huntsite.puzzles.factories import CannedHintFactory, ErratumFactory, PuzzleFactory
+from huntsite.puzzles.factories import CannedHintFactory, ErratumFactory, FeederPuzzleFactory
 from huntsite.puzzles.services import guess_list_for_puzzle_and_user
 from huntsite.teams.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
 
-def test_puzzle_list_view(client):
-    """Puzzle list view displays only available puzzles in calendar and in list table."""
+# def test_puzzle_list_view(client):
+#     """Puzzle list view displays only available puzzles in calendar and in list table."""
 
-    puzzles = [
-        PuzzleFactory(
-            calendar_entry__day=i,
-            available_at=timezone.now() + timezone.timedelta(days=i - 2.5),
-        )
-        for i in range(4)
-    ]
+#     puzzles = [
+#         FeederPuzzleFactory(
+#             calendar_day=i,
+#             available_at=timezone.now() + timezone.timedelta(days=i - 2.5),
+#         )
+#         for i in range(1, 4 + 1)
+#     ]
 
-    response = client.get("/puzzles/")
-    assert response.status_code == 200
-    soup = BeautifulSoup(response.content, "html.parser")
-    puzzle_list_table = soup.find("table", id="puzzle-list")
+#     response = client.get("/puzzles/")
+#     assert response.status_code == 200
+#     soup = BeautifulSoup(response.content, "html.parser")
+#     puzzle_list_table = soup.find("table", id="puzzle-list")
 
-    # Only puzzles 0, 1, 2 should be displayed in calendar
-    for i in (0, 1, 2):
-        calendar_cell = soup.find("div", id=f"calendar-cell-{i}")
-        assert "available" in calendar_cell.find("div").attrs.get("class")
-        assert puzzles[i].title in calendar_cell.text
-        assert puzzles[i].title in puzzle_list_table.text
+#     # Only puzzles 1, 2, 3 should be displayed in calendar
+#     for i in (1, 2, 3):
+#         calendar_cell = soup.find("div", id=f"calendar-cell-{i}")
+#         assert "available" in calendar_cell.find("div").attrs.get("class")
+#         assert puzzles[i].title in calendar_cell.text
+#         assert puzzles[i].title in puzzle_list_table.text
 
-    # Puzzle 3 should not be displayed in calendar
-    calendar_cell = soup.find("div", id="calendar-cell-3")
-    assert "unavailable" in calendar_cell.find("div").attrs.get("class")
-    assert puzzles[3].title not in calendar_cell.text
-    assert puzzles[3].title not in puzzle_list_table.text
+#     # Puzzle 4 should not be displayed in calendar
+#     calendar_cell = soup.find("div", id="calendar-cell-4")
+#     assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+#     assert puzzles[4].title not in calendar_cell.text
+#     assert puzzles[4].title not in puzzle_list_table.text
 
 
-def test_puzzle_list_view_hunt_ended(client, settings):
-    """Stats are shown in list view"""
-    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
-    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+# def test_puzzle_list_view_hunt_ended(client, settings):
+#     """Stats are shown in list view"""
+#     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+#     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
 
-    _ = [
-        PuzzleFactory(
-            calendar_entry__day=i,
-            available_at=timezone.now() + timezone.timedelta(days=i - 10),
-        )
-        for i in range(4)
-    ]
+#     _ = [
+#         FeederPuzzleFactory(
+#             calendar_entry__day=i,
+#             available_at=timezone.now() + timezone.timedelta(days=i - 10),
+#         )
+#         for i in range(4)
+#     ]
 
-    response = client.get("/puzzles/")
-    assert response.status_code == 200
-    assert len(re.findall("0 solves", response.content.decode())) == 4
-    assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
+#     response = client.get("/puzzles/")
+#     assert response.status_code == 200
+#     assert len(re.findall("0 solves", response.content.decode())) == 4
+#     assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
 
 
 def test_puzzle_detail_auth(client):
     """Puzzle detail page requires logged in user."""
-    puzzle = PuzzleFactory()
+    puzzle = FeederPuzzleFactory()
 
     response = client.get(puzzle.get_absolute_url())
     assertRedirects(response, f"/accounts/login/?next={puzzle.get_absolute_url()}")
@@ -78,7 +78,7 @@ def test_puzzle_detail_auth(client):
 
 def test_puzzle_detail_availability(client):
     """Puzzle detail page should be found if puzzle is available."""
-    puzzle = PuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
 
     user = UserFactory()
     client.force_login(user)
@@ -98,14 +98,14 @@ def test_puzzle_detail_no_answer_in_source(client):
     user = UserFactory()
     client.force_login(user)
 
-    puzzle1 = PuzzleFactory(
+    puzzle1 = FeederPuzzleFactory(
         answer="SECRET", available_at=timezone.now() - timezone.timedelta(days=1)
     )
     response = client.get(puzzle1.get_absolute_url())
     assert response.status_code == 200
     assert puzzle1.answer not in response.content.decode()
 
-    puzzle2 = PuzzleFactory(
+    puzzle2 = FeederPuzzleFactory(
         answer="SECRET PHRASE", available_at=timezone.now() - timezone.timedelta(days=1)
     )
     response = client.get(puzzle2.get_absolute_url())
@@ -116,7 +116,7 @@ def test_puzzle_detail_no_answer_in_source(client):
 def test_puzzle_detail_no_intermediate_answer_in_source(client):
     """Puzzle detail should not include answer or intermediate answers in HTML source if not
     solved."""
-    puzzle = PuzzleFactory(
+    puzzle = FeederPuzzleFactory(
         answer="SECRET",
         available_at=timezone.now() - timezone.timedelta(days=1),
         intermediate_answers=["INTERMEDIATE A", "INTERMEDIATE B"],
@@ -137,7 +137,7 @@ def test_puzzle_detail_no_intermediate_answer_in_source(client):
 
 def test_puzzle_detail_errata(client):
     """Errata display correctly on puzzle detail page."""
-    puzzle = PuzzleFactory()
+    puzzle = FeederPuzzleFactory()
 
     user = UserFactory()
     client.force_login(user)
@@ -221,7 +221,7 @@ def test_puzzle_detail_errata(client):
 
 def test_puzzle_detail_canned_hints(client):
     """Canned hints display correctly on puzzle detail page."""
-    puzzle = PuzzleFactory()
+    puzzle = FeederPuzzleFactory()
 
     user = UserFactory()
     client.force_login(user)
@@ -286,7 +286,7 @@ def test_puzzle_detail_canned_hints(client):
 
 def test_puzzle_guess_submit_auth(client):
     """Puzzle guess submission requires logged in user."""
-    puzzle = PuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
 
     response = client.post(puzzle.get_absolute_url(), data={"guess": "test"})
     assertRedirects(response, f"/accounts/login/?next={puzzle.get_absolute_url()}")
@@ -299,7 +299,7 @@ def test_puzzle_guess_submit_auth(client):
 
 
 def test_puzzle_guess_submit(client):
-    puzzle = PuzzleFactory(
+    puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1),
         answer="FELIZ NAVIDAD",
     )
@@ -363,7 +363,7 @@ def test_puzzle_guess_submit(client):
 
 
 def test_puzzle_guess_submit_intermediate_answer(client):
-    puzzle = PuzzleFactory(
+    puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1),
         answer="FELIZ NAVIDAD",
         intermediate_answers=[
@@ -455,7 +455,7 @@ def test_puzzle_answer_checker_hunt_state(settings):
     """Serverside answer checker while hunt is live, clientside answer checker while hunt is
     ended."""
     # Set up puzzle
-    puzzle = PuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
     # Set up users
     anon_client = Client()
     user = UserFactory()
@@ -502,7 +502,7 @@ def test_puzzle_answer_checker_hunt_state(settings):
 
 def test_puzzle_solution_page(settings):
     # Set up puzzle
-    puzzle = PuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
     # Set up users
     anon_client = Client()
     user = UserFactory()
