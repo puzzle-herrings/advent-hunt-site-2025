@@ -1,5 +1,3 @@
-import re
-
 from bs4 import BeautifulSoup
 from django.test import Client
 from django.utils import timezone

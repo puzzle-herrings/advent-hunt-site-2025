@@ -1,24 +1,15 @@
 from datetime import timedelta
 
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup
 from django.test import Client
-from django.urls import reverse
 from django.utils import timezone
 import pytest
 
 from huntsite.content.factories import (
     AboutEntryFactory,
-    AttributionsEntryFactory,
-    StoryEntryFactory,
     UpdateEntryFactory,
 )
 from huntsite.content.models import WrapupEntry
-from huntsite.puzzles.factories import (
-    # MetapuzzleInfoFactory,
-    FeederPuzzleFactory,
-    PuzzleAttributionsEntryFactory,
-)
-from huntsite.puzzles.services import guess_submit
 from huntsite.teams.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -352,7 +343,8 @@ def test_about_page(client):
 #     last_story_card = story_cards[-1]
 #     assert story_title in last_story_card.text
 #     assert (
-#         reverse("victory") in last_story_card.find("div", class_="card-content").find("a")["href"]
+#         reverse("victory")
+#         in last_story_card.find("div", class_="card-content").find("a")["href"]
 #     )
 
 #     response = user1_client.get("/story/victory/")

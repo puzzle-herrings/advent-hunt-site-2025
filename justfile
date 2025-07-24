@@ -43,7 +43,7 @@ lint:
 # Autoformat the project
 format:
     uv run ruff format
-    uv run ruff check --fix
+    uv run ruff check --fix --extend-fixable=F
     uv run djlint templates --reformat
 
 # Run tests

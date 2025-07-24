@@ -1,17 +1,11 @@
 import string
 
-from django.core.exceptions import ValidationError
 from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import (
-    CannedHintFactory,
-    ClipboardDataFactory,
-    ErratumFactory,
-    ExternalLinkFactory,
     FeederPuzzleFactory,
     MetaPuzzleFactory,
-    PuzzleAttributionsEntryFactory,
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
@@ -20,7 +14,6 @@ from huntsite.puzzles.models import (
     GuessEvaluation,
     IntermediateAnswer,
     Puzzle,
-    UserPuzzleState,
 )
 from huntsite.puzzles.services import guess_submit, secret_meta_unlock, supermeta_unlock
 from huntsite.teams.factories import UserFactory
