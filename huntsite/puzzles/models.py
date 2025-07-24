@@ -217,7 +217,7 @@ class Puzzle(models.Model):
         if self.puzzle_type == PuzzleType.FEEDER:
             self.order_by = self.calendar_day
         elif self.puzzle_type == PuzzleType.META:
-            self.order_by = 100 + self.order_by
+            self.order_by = 100 + self.meta_index
         elif self.puzzle_type == PuzzleType.SECRET_META:
             self.order_by = 200
         elif self.puzzle_type == PuzzleType.SUPERMETA:
@@ -246,61 +246,6 @@ class IntermediateAnswer(models.Model):
     def save(self, *args, **kwargs):
         self.answer_normalized = normalize_answer(self.answer)
         super().save(*args, **kwargs)
-
-
-class FeederPuzzleQuerySet(PuzzleQuerySet):
-    def filter_available_at(self, dt: datetime.datetime):
-        return self.filter(feeder_info__available_at__lte=dt)
-
-
-class FeederPuzzleManager(models.Manager):
-    """Custom Manager for the Puzzle model that only returns puzzles that are feeder puzzles."""
-
-    def get_queryset(self) -> models.QuerySet:
-        return (
-            super().get_queryset().filter(feeder_info__isnull=False).select_related("feeder_info")
-        )
-
-
-class MetaPuzzleManager(models.Manager):
-    """Custom Manager for the Puzzle model that only returns puzzles that are metapuzzles."""
-
-    def get_queryset(self) -> models.QuerySet:
-        return super().get_queryset().filter(meta_info__isnull=False).select_related("meta_info")
-
-
-class SecretMetaPuzzleQuerySet(PuzzleQuerySet):
-    def get_singleton(self):
-        return self.filter(secret_meta_info__isnull=False).get(secret_meta_info___singleton=True)
-
-
-class SecretMetaPuzzleManager(models.Manager):
-    """Custom Manager for the Puzzle model that only returns puzzles that are metapuzzles."""
-
-    def get_queryset(self) -> models.QuerySet:
-        return (
-            super()
-            .get_queryset()
-            .filter(secret_meta_info__isnull=False)
-            .select_related("secret_meta_info")
-        )
-
-
-class SuperMetaPuzzleQuerySet(PuzzleQuerySet):
-    def get_singleton(self):
-        return self.filter(supermeta_info__isnull=False).get(supermeta_info___singleton=True)
-
-
-class SuperMetaPuzzleManager(models.Manager):
-    """Custom Manager for the Puzzle model that only returns puzzles that are metapuzzles."""
-
-    def get_queryset(self) -> models.QuerySet:
-        return (
-            super()
-            .get_queryset()
-            .filter(supermeta_info__isnull=False)
-            .select_related("supermeta_info")
-        )
 
 
 class CannedHint(models.Model):

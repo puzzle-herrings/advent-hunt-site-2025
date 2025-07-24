@@ -24,7 +24,7 @@ class UserQuerySet(models.QuerySet):
         )
 
     def with_puzzle_state(self):
-        return self.select_for_update("puzzle_state")
+        return self.select_related("puzzle_state")
 
 
 class UserManager(DefaultUserManager.from_queryset(UserQuerySet)):

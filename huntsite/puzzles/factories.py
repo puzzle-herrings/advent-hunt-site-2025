@@ -73,7 +73,7 @@ class FeederPuzzleFactory(PuzzleFactory):
 class MetaPuzzleFactory(PuzzleFactory):
     puzzle_type = PuzzleType.META
     icon = factory.Faker("emoji")
-    order_by = factory.fuzzy.FuzzyInteger(1, 4)
+    meta_index = factory.fuzzy.FuzzyInteger(1, 4)
     pre_story_content = factory.Faker("paragraph")
     post_story_content = factory.Faker("paragraph")
 
@@ -89,7 +89,6 @@ class SecretMetaPuzzleFactory(PuzzleFactory):
 class SuperMetaPuzzleFactory(PuzzleFactory):
     puzzle_type = PuzzleType.SUPERMETA
     icon = factory.Faker("emoji")
-    order_by = factory.fuzzy.FuzzyInteger(1, 4)
     pre_story_content = factory.Faker("paragraph")
     post_story_content = factory.Faker("paragraph")
 
