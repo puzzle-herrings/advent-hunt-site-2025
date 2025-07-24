@@ -4,10 +4,8 @@ import enum
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Count, Subquery, Value
+from django.db.models import Count, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.db.models.signals import post_save
-from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 import markdown
@@ -18,11 +16,25 @@ from huntsite.puzzles.utils import clean_answer, normalize_answer
 class PuzzleQuerySet(models.QuerySet):
     """Custom QuerySet for the Puzzle model with some useful methods."""
 
-    def with_calendar_entry(self):
-        return self.select_related("calendar_entry")
+    def filter_visible_for(self, user, as_of: datetime.datetime | None = None):
+        as_of = as_of or timezone.now()
+        has_secret_meta_unlocked = (
+            user.is_authenticated and user.puzzle_state.has_secret_meta_unlocked
+        )
+        has_supermeta_unlocked = user.is_authenticated and user.puzzle_state.has_supermeta_unlocked
 
-    def with_meta_info(self):
-        return self.select_related("meta_info")
+        q = (
+            # Filter feeders by available_at
+            Q(puzzle_type=PuzzleType.FEEDER, available_at__lte=as_of)
+            # Metas always available
+            | Q(puzzle_type=PuzzleType.META)
+        )
+        if has_secret_meta_unlocked:
+            q |= Q(puzzle_type=PuzzleType.SECRET_META)
+        if has_supermeta_unlocked:
+            q |= Q(puzzle_type=PuzzleType.SUPERMETA)
+
+        return self.filter(q)
 
     def with_canned_hints(self, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()
@@ -58,9 +70,6 @@ class PuzzleQuerySet(models.QuerySet):
     def with_attributions_entry(self):
         return self.select_related("attributions_entry")
 
-    def filter_available_at(self, dt: datetime.datetime):
-        return self.filter(available_at__lte=dt)
-
     def with_solve_stats(self):
         solves_count = (
             Solve.objects.filter(puzzle=models.OuterRef("pk"))
@@ -92,14 +101,28 @@ class PuzzleQuerySet(models.QuerySet):
         return self.annotate(**annotation)
 
 
-class AvailablePuzzleManager(models.Manager):
-    """Custom Manager for the Puzzle model that only returns puzzles that are available."""
-
-    def get_queryset(self) -> models.QuerySet:
-        return super().get_queryset().filter_available_at(timezone.now())
+class PuzzleType(models.TextChoices):
+    FEEDER = "feeder", "Feeder"
+    META = "meta", "Meta"
+    SECRET_META = "secret_meta", "Secret Meta"
+    SUPERMETA = "supermeta", "Supermeta"
 
 
 class Puzzle(models.Model):
+    # General fields
+    _BASE_FIELDS = (
+        "title",
+        "slug",
+        "answer",
+        "answer_normalized",
+        "pdf_url",
+        "solution_pdf_url",
+        "canned_hints_available_at",
+        "created_at",
+        "updated_at",
+        "puzzle_type",
+    )
+
     title = models.CharField(max_length=255)
     slug = models.SlugField(unique=True)
 
@@ -109,15 +132,34 @@ class Puzzle(models.Model):
     pdf_url = models.URLField()
     solution_pdf_url = models.URLField(blank=True)
 
-    available_at = models.DateTimeField(default=timezone.now)
-
     canned_hints_available_at = models.DateTimeField(null=True, blank=True)
 
+    puzzle_type = models.CharField(max_length=32, choices=PuzzleType.choices, editable=False)
+
+    order_by = models.PositiveSmallIntegerField(editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # Feeder-specific fields
+    _FEEDER_REQUIRED_FIELDS = ("calendar_day", "available_at")
+    calendar_day = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        help_text="Day of the advent calendar for this puzzle.",
+        editable=False,
+    )
+    available_at = models.DateTimeField(blank=True, null=True)
+
+    # Meta, Secret Meta, Supermeta fields
+    _META_REQUIRED_FIELDS = ("meta_index", "icon", "pre_story_content", "post_story_content")
+    _SECRET_META_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
+    _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
+    meta_index = models.PositiveSmallIntegerField(blank=True, null=True, editable=False)
+    icon = models.CharField(max_length=255, blank=True)
+    pre_story_content = models.TextField(blank=True)
+    post_story_content = models.TextField(blank=True)
+
     objects = PuzzleQuerySet.as_manager()
-    available = AvailablePuzzleManager.from_queryset(PuzzleQuerySet)()
 
     class Meta:
         default_manager_name = "objects"
@@ -126,8 +168,22 @@ class Puzzle(models.Model):
         return self.title
 
     @property
-    def is_available(self):
-        return self.available_at <= timezone.now()
+    def natural_key(self):
+        if self.puzzle_type == PuzzleType.FEEDER:
+            return (self.puzzle_type, self.calendar_day)
+        elif self.puzzle_type == PuzzleType.META:
+            return (self.puzzle_type, self.order_by)
+        elif self.puzzle_type == PuzzleType.SECRET_META:
+            return (self.puzzle_type,)
+        elif self.puzzle_type == PuzzleType.SUPERMETA:
+            return (self.puzzle_type,)
+
+    @property
+    def symbol(self):
+        if self.puzzle_type == PuzzleType.FEEDER:
+            return str(self.calendar_day)
+        else:
+            return self.icon
 
     @property
     def is_hints_available(self):
@@ -142,9 +198,31 @@ class Puzzle(models.Model):
         return reverse("puzzle_solution", kwargs={"slug": self.slug})
 
     def clean(self):
+        # Check required fields
+        for puzzle_type, required_fields in [
+            (PuzzleType.FEEDER, self._FEEDER_REQUIRED_FIELDS),
+            (PuzzleType.META, self._META_REQUIRED_FIELDS),
+            (PuzzleType.SECRET_META, self._SECRET_META_REQUIRED_FIELDS),
+            (PuzzleType.SUPERMETA, self._SUPERMETA_REQUIRED_FIELDS),
+        ]:
+            if self.puzzle_type == puzzle_type:
+                for field in required_fields:
+                    if not getattr(self, field):
+                        raise ValidationError(f"{field} is required for {puzzle_type} puzzles.")
+        # Clean answer
         self.answer = clean_answer(self.answer)
 
     def save(self, *args, **kwargs):
+        # Set sort key
+        if self.puzzle_type == PuzzleType.FEEDER:
+            self.order_by = self.calendar_day
+        elif self.puzzle_type == PuzzleType.META:
+            self.order_by = 100 + self.meta_index
+        elif self.puzzle_type == PuzzleType.SECRET_META:
+            self.order_by = 200
+        elif self.puzzle_type == PuzzleType.SUPERMETA:
+            self.order_by = 300
+        # Normalize answer
         self.answer_normalized = normalize_answer(self.answer)
         super().save(*args, **kwargs)
 
@@ -158,26 +236,16 @@ class IntermediateAnswer(models.Model):
     label = models.CharField(max_length=255, blank=True, help_text="Label shown in guesses table.")
     message = models.TextField(blank=True, help_text="Message shown when this answer is guessed.")
 
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
     def clean(self):
+        # Clean the answer
         self.answer = clean_answer(self.answer)
 
     def save(self, *args, **kwargs):
         self.answer_normalized = normalize_answer(self.answer)
         super().save(*args, **kwargs)
-
-
-class MetapuzzleInfo(models.Model):
-    puzzle = models.OneToOneField(Puzzle, on_delete=models.CASCADE, related_name="meta_info")
-    icon = models.CharField(max_length=255, blank=False)
-    is_final = models.BooleanField(default=False)
-
-    class Meta:
-        verbose_name_plural = "Metapuzzle Info"
-
-    def clean(self):
-        if self.is_final:
-            if MetapuzzleInfo.objects.filter(is_final=True).exclude(pk=self.pk).exists():
-                raise ValidationError("There can only be one final metapuzzle.")
 
 
 class CannedHint(models.Model):
@@ -347,22 +415,21 @@ class Finish(models.Model):
         return f"{self.user.team_name} - {self.created_at}"
 
 
-class AdventCalendarEntry(models.Model):
-    puzzle = models.OneToOneField(
-        Puzzle, on_delete=models.CASCADE, primary_key=True, related_name="calendar_entry"
+class UserPuzzleState(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="puzzle_state"
     )
-    day = models.IntegerField(default=-1)
+
+    has_secret_meta_unlocked = models.BooleanField(default=False)
+    has_supermeta_unlocked = models.BooleanField(default=False)
+
+    is_finished = models.BooleanField(default=False, editable=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name_plural = "Advent Calendar Entries"
+        verbose_name_plural = "User–Puzzle States"
 
     def __str__(self):
-        return f"{self.day} | {self.puzzle.title}"
-
-
-@receiver(post_save, sender=Puzzle)
-def create_advent_calendar_entry(sender, instance, created, **kwargs):
-    if created:
-        calendar_entry = AdventCalendarEntry(puzzle=instance)
-        calendar_entry.full_clean()
-        calendar_entry.save()
+        return f"{self.user.team_name}"

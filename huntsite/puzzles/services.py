@@ -92,6 +92,26 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
     return evaluation, message
 
 
+@transaction.atomic
+def secret_meta_unlock(user: User):
+    """Unlock the secret meta for a user."""
+    state = user.puzzle_state
+    if not state.has_secret_meta_unlocked:
+        state.has_secret_meta_unlocked = True
+        state.save(update_fields=["has_secret_meta_unlocked"])
+    return state
+
+
+@transaction.atomic
+def supermeta_unlock(user: User):
+    """Unlock the supermeta for a user."""
+    state = user.puzzle_state
+    if not state.has_supermeta_unlocked:
+        state.has_supermeta_unlocked = True
+        state.save(update_fields=["has_supermeta_unlocked"])
+    return state
+
+
 def solve_list_for_user(user: User) -> Iterable[Solve]:
     """Function to return all solves by a team."""
     return user.solve_set.order_by("-created_at")

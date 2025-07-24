@@ -1,11 +1,12 @@
 import random
 
 from django.conf import settings
-from django.db.models.signals import post_save
 from django.utils import timezone
 import factory
 import factory.fuzzy
 from faker import Faker
+
+from huntsite.puzzles.models import PuzzleType
 
 fake = Faker()
 
@@ -25,7 +26,6 @@ def answer_text_factory() -> str:
     return " ".join(fake.word() for _ in range(nb)).upper()
 
 
-@factory.django.mute_signals(post_save)
 class PuzzleFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = "puzzles.Puzzle"
@@ -36,12 +36,6 @@ class PuzzleFactory(factory.django.DjangoModelFactory):
     answer = factory.LazyFunction(answer_text_factory)
     pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
     solution_pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
-    available_at = factory.LazyFunction(timezone.now)
-
-    calendar_entry = factory.RelatedFactory(
-        "huntsite.puzzles.factories.AdventCalendarEntryFactory",
-        factory_related_name="puzzle",
-    )
 
     @factory.post_generation
     def intermediate_answers(self, create, extracted, **kwargs):
@@ -70,13 +64,33 @@ class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
     message = ""
 
 
-class MetapuzzleInfoFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = "puzzles.MetapuzzleInfo"
+class FeederPuzzleFactory(PuzzleFactory):
+    puzzle_type = PuzzleType.FEEDER
+    calendar_day = factory.fuzzy.FuzzyInteger(1, 24)
+    available_at = factory.LazyFunction(timezone.now)
 
-    puzzle = factory.SubFactory(PuzzleFactory)
+
+class MetaPuzzleFactory(PuzzleFactory):
+    puzzle_type = PuzzleType.META
     icon = factory.Faker("emoji")
-    is_final = False
+    meta_index = factory.fuzzy.FuzzyInteger(1, 4)
+    pre_story_content = factory.Faker("paragraph")
+    post_story_content = factory.Faker("paragraph")
+
+
+class SecretMetaPuzzleFactory(PuzzleFactory):
+    puzzle_type = PuzzleType.SECRET_META
+    icon = factory.Faker("emoji")
+    meta_index = factory.fuzzy.FuzzyInteger(1, 4)
+    pre_story_content = factory.Faker("paragraph")
+    post_story_content = factory.Faker("paragraph")
+
+
+class SuperMetaPuzzleFactory(PuzzleFactory):
+    puzzle_type = PuzzleType.SUPERMETA
+    icon = factory.Faker("emoji")
+    pre_story_content = factory.Faker("paragraph")
+    post_story_content = factory.Faker("paragraph")
 
 
 class CannedHintFactory(factory.django.DjangoModelFactory):
@@ -128,11 +142,3 @@ class PuzzleAttributionsEntryFactory(factory.django.DjangoModelFactory):
 
     puzzle = factory.SubFactory(PuzzleFactory)
     content = factory.LazyFunction(attributions_entry_content_factory)
-
-
-@factory.django.mute_signals(post_save)
-class AdventCalendarEntryFactory(factory.django.DjangoModelFactory):
-    puzzle = factory.SubFactory("huntsite.puzzles.factories.PuzzleFactory", calendar_entry=None)
-
-    class Meta:
-        model = "puzzles.AdventCalendarEntry"

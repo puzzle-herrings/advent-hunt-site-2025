@@ -8,47 +8,54 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_http_methods, require_safe
 from loguru import logger
 
 from huntsite.core.utils import HuntState, get_hunt_state
 from huntsite.puzzles.forms import GuessForm
-from huntsite.puzzles.models import GuessEvaluation, Puzzle
+from huntsite.puzzles.models import (
+    GuessEvaluation,
+    Puzzle,
+    PuzzleType,
+)
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
+
+
+def _effective_now(request):
+    """Get the effective 'now' time for the user, considering time travel."""
+    if request.user.is_tester and (time_traveling_at := read_time_travel_session_var(request)):
+        logger.trace(
+            "User {user} is time traveling at {time_traveling_at}",
+            user=request.user,
+            time_traveling_at=time_traveling_at,
+        )
+        return time_traveling_at
+    return timezone.now()
 
 
 @require_safe
 def puzzle_list(request):
     """View to display a list of all puzzles."""
-    if request.user.is_tester and (time_traveling_at := read_time_travel_session_var(request)):
-        # Get puzzles based on time travel
-        logger.trace(
-            "User {user} is viewing puzzle list while time traveling at {time_traveling_at}",
-            user=request.user,
-            time_traveling_at=time_traveling_at,
-        )
-        puzzle_manager = Puzzle.objects.filter_available_at(time_traveling_at)
-    else:
-        # Only get available puzzles
-        logger.trace("Team '{user.team_name}' is viewing puzzle list", user=request.user)
-        puzzle_manager = Puzzle.available
+    now = _effective_now(request)
 
-    puzzle_queryset = puzzle_manager.with_calendar_entry().with_meta_info()
+    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=now)
+
     if get_hunt_state(request) < HuntState.ENDED:
-        puzzle_queryset = puzzle_queryset.with_solves_by_user(request.user)
+        if request.user.is_authenticated:
+            queryset = queryset.with_solves_by_user(request.user)
     else:
-        puzzle_queryset = puzzle_queryset.with_solve_stats().with_guess_stats(
+        queryset = queryset.with_solve_stats().with_guess_stats(
             annotate_name="num_incorrect_guesses",
             filter_evaluations=[GuessEvaluation.INCORRECT],
         )
 
-    puzzles = puzzle_queryset.all().order_by("calendar_entry__day")
-    day_spine = list(range(1, 25))
     context = {
-        "day_spine": day_spine,
-        "puzzles_by_day": {puzzle.calendar_entry.day: puzzle for puzzle in puzzles},
+        "day_spine": list(range(1, 25)),
+        "puzzles": queryset,
+        "PuzzleType": PuzzleType,
     }
     return TemplateResponse(request, "puzzle_list.html", context)
 
@@ -65,16 +72,16 @@ def puzzle_detail(request, slug: str):
 @login_required
 def puzzle_detail_serverside(request, slug: str):
     """View to display the content page of a single puzzle and take guesses."""
-    puzzle_manager = Puzzle.objects if request.user.is_tester else Puzzle.available
+    now = _effective_now(request)
+
+    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=now)
 
     if request.method == "GET":
         queryset = (
-            puzzle_manager.with_errata()
+            queryset.with_errata()
             .with_clipboard_data()
             .with_external_links()
-            .with_canned_hints(
-                as_of=read_time_travel_session_var(request) if request.user.is_tester else None
-            )
+            .with_canned_hints(as_of=now)
         )
         puzzle = get_object_or_404(queryset, slug=slug)
 
@@ -94,7 +101,7 @@ def puzzle_detail_serverside(request, slug: str):
         return TemplateResponse(request, "puzzle_detail.html", context)
 
     elif request.method == "POST":
-        puzzle = get_object_or_404(puzzle_manager, slug=slug)
+        puzzle = get_object_or_404(queryset, slug=slug)
 
         # Submission to answer checker
         context = {}
@@ -137,11 +144,13 @@ def puzzle_detail_serverside(request, slug: str):
 
 def puzzle_detail_clientside(request, slug: str):
     """Puzzle detail view with clientside answer checker, for after hunt has ended."""
-    puzzle_manager = Puzzle.objects
+    now = _effective_now(request)
+
+    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=now)
 
     if request.method == "GET":
         queryset = (
-            puzzle_manager.with_errata()
+            queryset.with_errata()
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(

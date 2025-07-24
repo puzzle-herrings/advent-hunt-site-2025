@@ -43,12 +43,12 @@ lint:
 # Autoformat the project
 format:
     uv run ruff format
-    uv run ruff check --fix
+    uv run ruff check --fix --extend-fixable=F
     uv run djlint templates --reformat
 
 # Run tests
-test verbosity="-v" file_or_dir="":
-    DEPLOY_ENVIRONMENT=test uv run pytest {{verbosity}} {{file_or_dir}}
+test *args:
+    DEPLOY_ENVIRONMENT=test uv run pytest {{args}}
 
 coverage:
     DEPLOY_ENVIRONMENT=test uv run coverage run -m pytest
