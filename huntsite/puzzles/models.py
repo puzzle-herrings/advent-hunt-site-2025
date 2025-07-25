@@ -128,6 +128,8 @@ class Puzzle(models.Model):
         "slug",
         "answer",
         "answer_normalized",
+        "secret_answer",
+        "secret_answer_normalized",
         "pdf_url",
         "solution_pdf_url",
         "canned_hints_available_at",

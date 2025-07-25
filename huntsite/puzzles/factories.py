@@ -59,7 +59,6 @@ class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
 
     puzzle = factory.SubFactory(PuzzleFactory)
     answer = factory.LazyFunction(answer_text_factory)
-    answer_normalized = factory.LazyAttribute(lambda obj: obj.answer.upper())
     label = ""
     message = ""
 
@@ -89,6 +88,7 @@ class SecretMetaPuzzleFactory(PuzzleFactory):
 class SuperMetaPuzzleFactory(PuzzleFactory):
     puzzle_type = PuzzleType.SUPERMETA
     icon = factory.Faker("emoji")
+    secret_answer = factory.LazyFunction(answer_text_factory)
     pre_story_content = factory.Faker("paragraph")
     post_story_content = factory.Faker("paragraph")
 
