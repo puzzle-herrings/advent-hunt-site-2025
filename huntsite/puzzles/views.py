@@ -45,7 +45,7 @@ def puzzle_list(request):
 
     if get_hunt_state(request) < HuntState.ENDED:
         if request.user.is_authenticated:
-            queryset = queryset.with_solves_by_user(request.user)
+            queryset = queryset.with_user_solves(request.user)
     else:
         queryset = queryset.with_solve_stats().with_guess_stats(
             annotate_name="num_incorrect_guesses",

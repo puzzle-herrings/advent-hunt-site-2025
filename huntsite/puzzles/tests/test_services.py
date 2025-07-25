@@ -112,6 +112,54 @@ def test_guess_submit_intermediate_answer(puzzle_factory):
     assert Solve.objects.filter(puzzle=puzzle, user=user).exists()
 
 
+@parametrize_puzzle_factories
+def test_guess_submit_secret_answer(puzzle_factory):
+    """guess_submit should create a guess and not mark the puzzle for intermediate answer."""
+    puzzle = puzzle_factory(
+        answer="SUPER CORRECT ANSWER",
+        secret_answer="SUPER SECRET ANSWER",
+    )
+    user1 = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=puzzle, user=user1).exists()
+    assert not Solve.objects.filter(puzzle=puzzle, user=user1).exists()
+
+    guess_submit(puzzle, user1, "WRONG ANSWER")
+    assert Guess.objects.filter(puzzle=puzzle, user=user1).count() == 1
+    assert not Solve.objects.filter(puzzle=puzzle, user=user1).exists()
+
+    # Correct answer
+    guess_submit(puzzle, user1, "SUPER CORRECT ANSWER")
+    assert Guess.objects.filter(puzzle=puzzle, user=user1).count() == 2
+    assert Solve.objects.filter(puzzle=puzzle, user=user1, is_secret=False).exists()
+    assert not Solve.objects.filter(puzzle=puzzle, user=user1, is_secret=True).exists()
+
+    # Secret answer
+    guess_submit(puzzle, user1, "SUPER SECRET ANSWER")
+    assert Guess.objects.filter(puzzle=puzzle, user=user1).count() == 3
+    assert Solve.objects.filter(puzzle=puzzle, user=user1, is_secret=False).exists()
+    assert Solve.objects.filter(puzzle=puzzle, user=user1, is_secret=True).exists()
+
+    user2 = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=puzzle, user=user2).exists()
+    assert not Solve.objects.filter(puzzle=puzzle, user=user2).exists()
+
+    # Secret answer
+    guess_submit(puzzle, user2, "SUPER SECRET ANSWER")
+    assert Guess.objects.filter(puzzle=puzzle, user=user2).count() == 1
+    assert not Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=False).exists()
+    assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=True).exists()
+
+    # Correct answer
+    guess_submit(puzzle, user2, "SUPER CORRECT ANSWER")
+    assert Guess.objects.filter(puzzle=puzzle, user=user2).count() == 2
+    assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=False).exists()
+    assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=True).exists()
+
+
 def test_solve_list_for_user():
     solved_puzzles = [FeederPuzzleFactory() for _ in range(3)]
     _ = [FeederPuzzleFactory() for _ in range(3)]  # Extra unsolved puzzles

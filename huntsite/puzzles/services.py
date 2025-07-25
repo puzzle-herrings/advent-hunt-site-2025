@@ -3,7 +3,7 @@ from typing import Iterable
 from django.db import transaction
 from loguru import logger
 
-from huntsite.puzzles.models import Finish, Guess, GuessEvaluation, Puzzle, Solve
+from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, Solve
 from huntsite.puzzles.utils import normalize_answer
 from huntsite.teams.models import User
 
@@ -20,6 +20,7 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
     GuessEvaluation.CORRECT: "Correct! 🎉",
     GuessEvaluation.INCORRECT: "Incorrect.",
     GuessEvaluation.INTERMEDIATE: "You got an intermediate answer!",
+    GuessEvaluation.SECRET: "You found a secret answer!",
     ALREADY_SUBMITTED: "You've already submitted that guess.",
 }
 
@@ -53,7 +54,9 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
                 message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
             break
     else:
-        if puzzle.answer_normalized == guess_text_normalized:
+        if puzzle.secret_answer and puzzle.secret_answer_normalized == guess_text_normalized:
+            evaluation = GuessEvaluation.SECRET
+        elif puzzle.answer_normalized == guess_text_normalized:
             evaluation = GuessEvaluation.CORRECT
         else:
             evaluation = GuessEvaluation.INCORRECT
@@ -73,21 +76,22 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
     guess.full_clean()
     guess.save()
 
-    if evaluation == GuessEvaluation.CORRECT:
-        solve = Solve(user=user, puzzle=puzzle)
+    if evaluation in GuessEvaluation.CORRECT:
+        solve = Solve(user=user, puzzle=puzzle, is_secret=False)
         solve.full_clean()
         solve.save()
 
         logger.info("Team '{user.team_name}' solved puzzle '{puzzle}'!", user=user, puzzle=puzzle)
+    elif evaluation == GuessEvaluation.SECRET:
+        solve = Solve(user=user, puzzle=puzzle, is_secret=True)
+        solve.full_clean()
+        solve.save()
 
-        if hasattr(puzzle, "meta_info") and puzzle.meta_info.is_final:
-            finish = Finish(user=user)
-            finish.full_clean()
-            finish.save()
-            user.is_finished = True
-            user.save()
-
-            logger.info("Team {user.team_name} finished the hunt!", user=user)
+        logger.info(
+            "Team '{user.team_name}' found secret answer for puzzle '{puzzle}'!",
+            user=user,
+            puzzle=puzzle,
+        )
 
     return evaluation, message
 

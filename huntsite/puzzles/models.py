@@ -60,11 +60,24 @@ class PuzzleQuerySet(models.QuerySet):
             models.Prefetch("errata", queryset=Erratum.objects.order_by("-published_at"))
         )
 
-    def with_solves_by_user(self, user):
+    def with_user_solves(self, user):
         if user.is_anonymous:
             return self.annotate(is_solved=models.Value(False, output_field=models.BooleanField()))
         return self.annotate(
-            is_solved=models.Exists(Solve.objects.filter(user=user, puzzle=models.OuterRef("pk")))
+            is_solved=models.Exists(
+                Solve.objects.filter(
+                    user=user,
+                    puzzle=models.OuterRef("pk"),
+                    is_secret=False,
+                )
+            ),
+            is_secret_solved=models.Exists(
+                Solve.objects.filter(
+                    user=user,
+                    puzzle=models.OuterRef("pk"),
+                    is_secret=True,
+                )
+            ),
         )
 
     def with_attributions_entry(self):
@@ -129,6 +142,9 @@ class Puzzle(models.Model):
     answer = models.CharField(max_length=255)
     answer_normalized = models.CharField(max_length=255, editable=False)
 
+    secret_answer = models.CharField(max_length=255, blank=True)
+    secret_answer_normalized = models.CharField(max_length=255, editable=False, blank=True)
+
     pdf_url = models.URLField()
     solution_pdf_url = models.URLField(blank=True)
 
@@ -136,6 +152,7 @@ class Puzzle(models.Model):
 
     puzzle_type = models.CharField(max_length=32, choices=PuzzleType.choices, editable=False)
 
+    # Automatically generated fields
     order_by = models.PositiveSmallIntegerField(editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -159,6 +176,7 @@ class Puzzle(models.Model):
     pre_story_content = models.TextField(blank=True)
     post_story_content = models.TextField(blank=True)
 
+    # Model Managers
     objects = PuzzleQuerySet.as_manager()
 
     class Meta:
@@ -211,6 +229,9 @@ class Puzzle(models.Model):
                         raise ValidationError(f"{field} is required for {puzzle_type} puzzles.")
         # Clean answer
         self.answer = clean_answer(self.answer)
+        # Clean secret answer
+        if self.secret_answer:
+            self.secret_answer = clean_answer(self.secret_answer)
 
     def save(self, *args, **kwargs):
         # Set sort key
@@ -224,6 +245,9 @@ class Puzzle(models.Model):
             self.order_by = 300
         # Normalize answer
         self.answer_normalized = normalize_answer(self.answer)
+        # Normalize secret answer
+        if self.secret_answer:
+            self.secret_answer_normalized = normalize_answer(self.secret_answer)
         super().save(*args, **kwargs)
 
 
@@ -330,12 +354,14 @@ class GuessEvaluation(models.TextChoices):
     CORRECT = "correct"
     INCORRECT = "incorrect"
     INTERMEDIATE = "intermediate"
+    SECRET = "secret"
 
     _DEFAULT_LABELS = enum.nonmember(
         {
             CORRECT: "Correct",
             INCORRECT: "Incorrect",
             INTERMEDIATE: "Intermediate answer",
+            SECRET: "Secret answer",
         }
     )
 
@@ -382,12 +408,13 @@ class Guess(models.Model):
 class Solve(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, editable=False)
     puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE, editable=False)
+    is_secret = models.BooleanField(default=False, editable=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ("user", "puzzle")
+        unique_together = ("user", "puzzle", "is_secret")
 
     def to_dict(self):
         """Returns a dictionary representation of the Solve object that can be serialized as

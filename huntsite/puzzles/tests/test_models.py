@@ -22,8 +22,8 @@ from huntsite.teams.models import AnonymousUser
 pytestmark = pytest.mark.django_db
 
 
-def test_puzzle_manager_with_solves_by_user():
-    """Custom model manager method with_solves_by_user annotates returned queryset with
+def test_puzzle_manager_with_user_solves():
+    """Custom model manager method with_user_solves annotates returned queryset with
     is_solved."""
     FeederPuzzleFactory()
     user = UserFactory()
@@ -31,18 +31,18 @@ def test_puzzle_manager_with_solves_by_user():
     result_without = Puzzle.objects.first()
     assert not hasattr(result_without, "is_solved")
 
-    result_with = Puzzle.objects.with_solves_by_user(user).first()
+    result_with = Puzzle.objects.with_user_solves(user).first()
     assert hasattr(result_with, "is_solved")
     assert not result_with.is_solved
 
     guess_submit(result_with, user, result_with.answer)
-    result_with_after_solve = Puzzle.objects.with_solves_by_user(user).first()
+    result_with_after_solve = Puzzle.objects.with_user_solves(user).first()
     assert hasattr(result_with_after_solve, "is_solved")
     assert result_with_after_solve.is_solved
 
     # Anonmymous user should not have any solves
     anon_user = AnonymousUser()
-    result_with_anon = Puzzle.objects.with_solves_by_user(anon_user).first()
+    result_with_anon = Puzzle.objects.with_user_solves(anon_user).first()
     assert hasattr(result_with_anon, "is_solved")
     assert not result_with_anon.is_solved
 
