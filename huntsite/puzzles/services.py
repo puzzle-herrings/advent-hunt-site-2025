@@ -76,7 +76,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
     guess.full_clean()
     guess.save()
 
-    if evaluation in GuessEvaluation.CORRECT:
+    if evaluation == GuessEvaluation.CORRECT:
         solve = Solve(user=user, puzzle=puzzle, is_secret=False)
         solve.full_clean()
         solve.save()
