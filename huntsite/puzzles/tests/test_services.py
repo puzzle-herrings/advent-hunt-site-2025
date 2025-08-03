@@ -114,7 +114,8 @@ def test_guess_submit_intermediate_answer(puzzle_factory):
 
 @parametrize_puzzle_factories
 def test_guess_submit_secret_answer(puzzle_factory):
-    """guess_submit should create a guess and not mark the puzzle for intermediate answer."""
+    """guess_submit should create a guess and mark the puzzle as solved for correct regular and
+    secret answers appropriately."""
     puzzle = puzzle_factory(
         answer="SUPER CORRECT ANSWER",
         secret_answer="SUPER SECRET ANSWER",
