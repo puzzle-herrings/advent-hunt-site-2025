@@ -62,7 +62,10 @@ class PuzzleQuerySet(models.QuerySet):
 
     def with_user_solves(self, user):
         if user.is_anonymous:
-            return self.annotate(is_solved=models.Value(False, output_field=models.BooleanField()))
+            return self.annotate(
+                is_solved=models.Value(False, output_field=models.BooleanField()),
+                is_secret_solved=models.Value(False, output_field=models.BooleanField()),
+            )
         return self.annotate(
             is_solved=models.Exists(
                 Solve.objects.filter(
