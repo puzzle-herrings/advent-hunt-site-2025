@@ -22,27 +22,63 @@ from huntsite.teams.models import AnonymousUser
 pytestmark = pytest.mark.django_db
 
 
-def test_puzzle_manager_with_solves_by_user():
-    """Custom model manager method with_solves_by_user annotates returned queryset with
-    is_solved."""
-    FeederPuzzleFactory()
+def test_puzzle_queryset_with_user_solves():
+    """Custom queryset method with_user_solves annotates returned queryset with is_solved."""
+    puzzle = FeederPuzzleFactory()
     user = UserFactory()
 
     result_without = Puzzle.objects.first()
     assert not hasattr(result_without, "is_solved")
 
-    result_with = Puzzle.objects.with_solves_by_user(user).first()
+    result_with = Puzzle.objects.with_user_solves(user).first()
     assert hasattr(result_with, "is_solved")
     assert not result_with.is_solved
 
-    guess_submit(result_with, user, result_with.answer)
-    result_with_after_solve = Puzzle.objects.with_solves_by_user(user).first()
+    guess_submit(puzzle, user, puzzle.answer)
+    result_with_after_solve = Puzzle.objects.with_user_solves(user).first()
     assert hasattr(result_with_after_solve, "is_solved")
     assert result_with_after_solve.is_solved
 
     # Anonmymous user should not have any solves
     anon_user = AnonymousUser()
-    result_with_anon = Puzzle.objects.with_solves_by_user(anon_user).first()
+    result_with_anon = Puzzle.objects.with_user_solves(anon_user).first()
+    assert hasattr(result_with_anon, "is_solved")
+    assert not result_with_anon.is_solved
+
+
+def test_puzzle_queryset_with_user_solves_secret_answer():
+    """Custom queryset method with_user_solves annotates returned queryset with is_secret_solved
+    for secret answers."""
+    puzzle = FeederPuzzleFactory(secret_answer="SUPER SECRET")
+    user = UserFactory()
+
+    result_without = Puzzle.objects.first()
+    assert not hasattr(result_without, "is_secret_solved")
+
+    result_with = Puzzle.objects.with_user_solves(user).first()
+    assert hasattr(result_with, "is_secret_solved")
+    assert not result_with.is_secret_solved
+
+    guess_submit(puzzle, user, puzzle.secret_answer)
+    result_with_after_secret_solve = Puzzle.objects.with_user_solves(user).first()
+    assert hasattr(result_with_after_secret_solve, "is_secret_solved")
+    assert result_with_after_secret_solve.is_secret_solved
+    assert hasattr(result_with_after_secret_solve, "is_solved")
+    assert not result_with_after_secret_solve.is_solved
+
+    guess_submit(puzzle, user, puzzle.answer)
+    guess_submit(puzzle, user, puzzle.secret_answer)
+    result_with_after_both_solves = Puzzle.objects.with_user_solves(user).first()
+    assert hasattr(result_with_after_both_solves, "is_secret_solved")
+    assert result_with_after_both_solves.is_secret_solved
+    assert hasattr(result_with_after_both_solves, "is_solved")
+    assert result_with_after_both_solves.is_solved
+
+    # Anonymous user should not have any solves
+    anon_user = AnonymousUser()
+    result_with_anon = Puzzle.objects.with_user_solves(anon_user).first()
+    assert hasattr(result_with_anon, "is_secret_solved")
+    assert not result_with_anon.is_secret_solved
     assert hasattr(result_with_anon, "is_solved")
     assert not result_with_anon.is_solved
 

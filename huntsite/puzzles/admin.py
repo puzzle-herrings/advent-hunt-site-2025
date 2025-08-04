@@ -45,7 +45,7 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         CannedHintInline,
         PuzzleAttributionsEntryInline,
     )
-    list_display = ("symbol", "puzzle_type", "title", "answer")
+    list_display = ("symbol", "puzzle_type", "title", "answer", "secret_answer")
     list_display_links = ("title",)
     ordering = ("order_by",)
 

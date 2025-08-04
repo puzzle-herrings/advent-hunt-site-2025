@@ -61,6 +61,9 @@
             <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
             <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
           {% endif %}
+          <td>
+            {% if puzzle.is_secret_solved %}🔓 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
+          </td>
         </tr>
       {% endfor %}
     </tbody>

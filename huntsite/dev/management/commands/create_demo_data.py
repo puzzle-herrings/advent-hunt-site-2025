@@ -61,6 +61,12 @@ class Command(BaseCommand):
                     )
                 )
 
+            # Some puzzles have secret answers
+            for i in range(0, 24, 4):
+                puzzles[i].secret_answer = puzzle_factories.answer_text_factory()
+                puzzles[i].full_clean()
+                puzzles[i].save()
+
             # Puzzle zero has some keep going answers
             for _ in range(7):
                 puzzle_factories.IntermediateAnswerFactory(puzzle=puzzles[0])

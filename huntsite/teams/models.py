@@ -8,8 +8,6 @@ from django.contrib.auth.models import AnonymousUser as DefaultAnonymousUser
 from django.contrib.auth.models import UserManager as DefaultUserManager
 from django.db import models
 from django.db.models import Prefetch
-from django.db.models.signals import post_save
-from django.dispatch import receiver
 
 
 class UserQuerySet(models.QuerySet):
@@ -121,12 +119,6 @@ class TeamProfile(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-
-@receiver(post_save, sender=User)
-def create_team_profile(sender, instance, created, **kwargs):
-    if created:
-        TeamProfile.objects.create(user=instance)
 
 
 class Flair(models.Model):
