@@ -122,7 +122,8 @@ def team_list(request):
         elif solve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
             supermeta_solves_by_team[solve.user_id] = True
         else:
-            raise ValueError(f"Unexpected puzzle type: {solve.puzzle_type}")
+            # This shouldn't happen, so raise error
+            raise ValueError(f"Unexpected puzzle type: {solve.puzzle}, {solve.puzzle_type}")
 
     def _rank_key(team):
         return (
@@ -130,7 +131,7 @@ def team_list(request):
             not supermeta_solves_by_team[team.id],  # False < True
             # Meta solves
             -meta_solve_count_by_team[team.id],
-            # All solves
+            # Feeder solves
             -feeder_solve_count_by_team[team.id],
         )
 
