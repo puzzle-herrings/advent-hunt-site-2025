@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db
 
 
 def test_team_list_view_correct_teams(client):
+    """Privileged users shouldn't show up on leaderboard."""
     UserFactory(team_name="Team 1")
     UserFactory(team_name="Team 2")
     UserFactory(team_name="Team 3")
@@ -37,6 +38,7 @@ def test_team_list_view_correct_teams(client):
 
 
 def test_team_list_view_expected_solves(client):
+    """Test for correct solves and rankings on leaderboard."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
@@ -81,6 +83,31 @@ def test_team_list_view_expected_solves(client):
     assert leaderboard_data[2].team == team3
     assert leaderboard_data[2].solved_ids == []
     assert leaderboard_data[2].rank == 3
+
+
+def test_team_list_view_tiebreak(client):
+    """Test that teams with the same solves are sorted randomly, but self is always first."""
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+
+    puzzle = FeederPuzzleFactory()
+    for team in (team1, team2, team3):
+        guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer)
+
+    client.force_login(team3)
+    outcomes = set()
+    for _ in range(30):
+        response = client.get("/teams/")
+        assert response.status_code == 200
+        context = response.context
+        leaderboard_data = context["leaderboard_data"]
+        assert len(leaderboard_data) == 3
+        outcomes.add(tuple(entry.team for entry in leaderboard_data))
+    assert outcomes == {
+        (team3, team2, team1),
+        (team3, team1, team2),
+    }
 
 
 def test_team_detail_view(client):

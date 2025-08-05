@@ -1,4 +1,5 @@
 from collections import defaultdict
+import random
 from typing import NamedTuple
 
 from django.contrib.auth.decorators import login_required
@@ -164,8 +165,10 @@ def team_list(request):
             for team in teams
         ),
         key=lambda entry: (
+            # First sort by rank
             entry.rank,
-            entry.team.team_name,
+            # Then sort randomly, but put self at top
+            -1 if entry.team == request.user else random.random(),
         ),
     )
 
