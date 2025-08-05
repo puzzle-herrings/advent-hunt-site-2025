@@ -1,39 +1,86 @@
 from bs4 import BeautifulSoup
 import pytest
 
-from huntsite.puzzles.factories import FeederPuzzleFactory
+from huntsite.puzzles.factories import (
+    FeederPuzzleFactory,
+    MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
+)
 from huntsite.puzzles.services import guess_submit
 from huntsite.teams.factories import FlairFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 
 
-# def test_team_list_view(client):
-#     team1 = UserFactory(team_name="Team 1")
-#     UserFactory(team_name="Team 2")
-#     team3 = UserFactory(team_name="Team 3")
-#     UserFactory(team_name="Team Test", is_tester=True)
-#     UserFactory(team_name="Team Admin", is_staff=True)
-#     UserFactory(team_name="Team Deactivated", is_active=False)
+def test_team_list_view_correct_teams(client):
+    UserFactory(team_name="Team 1")
+    UserFactory(team_name="Team 2")
+    UserFactory(team_name="Team 3")
+    UserFactory(team_name="Team Test", is_tester=True)
+    UserFactory(team_name="Team Admin", is_staff=True)
+    UserFactory(team_name="Team Deactivated", is_active=False)
 
-#     FlairFactory(icon="🎁", label="Kickstarter backer", users=[team1, team3])
+    response = client.get("/teams/")
+    assert response.status_code == 200
+    assert "Team 1" in response.content.decode()
+    assert "Team 2" in response.content.decode()
+    assert "Team 3" in response.content.decode()
+    assert "Team Test" not in response.content.decode()
+    assert "Team Admin" not in response.content.decode()
+    assert "Team Deactivated" not in response.content.decode()
 
-#     response = client.get("/teams/")
-#     assert response.status_code == 200
-#     assert "Team 1" in response.content.decode()
-#     assert "Team 2" in response.content.decode()
-#     assert "Team 3" in response.content.decode()
-#     assert "Team Test" not in response.content.decode()
-#     assert "Team Admin" not in response.content.decode()
-#     assert "Team Deactivated" not in response.content.decode()
+    soup = BeautifulSoup(response.content, "html.parser")
 
-#     soup = BeautifulSoup(response.content, "html.parser")
+    team_count_p = soup.find("p", id="team-count")
+    assert "3" in team_count_p.text
 
-#     team_count_p = soup.find("p", id="team-count")
-#     assert "3" in team_count_p.text
 
-#     assert len(re.findall(r"🎁", response.content.decode())) == 2
-#     assert len(re.findall(r"Kickstarter backer", response.content.decode())) == 2
+def test_team_list_view_expected_solves(client):
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+
+    puzzle1 = FeederPuzzleFactory()
+    puzzle2 = FeederPuzzleFactory()
+    puzzle3 = FeederPuzzleFactory()
+    meta1 = MetaPuzzleFactory()
+    meta2 = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    guess_submit(puzzle=puzzle2, user=team1, guess_text=puzzle2.answer)
+    guess_submit(puzzle=meta1, user=team1, guess_text=meta1.answer)
+    guess_submit(puzzle=secret_meta, user=team1, guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=team1, guess_text=supermeta.answer)
+
+    guess_submit(puzzle=puzzle2, user=team2, guess_text=puzzle2.answer)
+    guess_submit(puzzle=puzzle3, user=team2, guess_text=puzzle3.answer)
+    guess_submit(puzzle=meta1, user=team2, guess_text=meta1.answer)
+    guess_submit(puzzle=meta2, user=team2, guess_text=meta2.answer)
+
+    guess_submit(puzzle=puzzle1, user=team3, guess_text="WRONG ANSWER" + puzzle1.answer)
+
+    response = client.get("/teams/")
+    assert response.status_code == 200
+    context = response.context
+    assert context["puzzles"].count() == 6
+    assert secret_meta not in context["puzzles"]
+
+    leaderboard_data = context["leaderboard_data"]
+    assert len(leaderboard_data) == 3
+
+    assert leaderboard_data[0].team == team1
+    assert leaderboard_data[0].solved_ids == [puzzle2.id, meta1.id, supermeta.id]
+    assert leaderboard_data[0].rank == 1
+
+    assert leaderboard_data[1].team == team2
+    assert leaderboard_data[1].solved_ids == [puzzle2.id, puzzle3.id, meta1.id, meta2.id]
+    assert leaderboard_data[1].rank == 2
+
+    assert leaderboard_data[2].team == team3
+    assert leaderboard_data[2].solved_ids == []
+    assert leaderboard_data[2].rank == 3
 
 
 def test_team_detail_view(client):

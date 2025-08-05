@@ -124,6 +124,9 @@ class PuzzleType(models.TextChoices):
     SUPERMETA = "supermeta", "Supermeta"
 
 
+STANDARD_PUZZLE_TYPES = (PuzzleType.FEEDER, PuzzleType.META, PuzzleType.SUPERMETA)
+
+
 class Puzzle(models.Model):
     # General fields
     _BASE_FIELDS = (

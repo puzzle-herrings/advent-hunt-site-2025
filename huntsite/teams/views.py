@@ -2,6 +2,7 @@ from collections import defaultdict
 from typing import NamedTuple
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import F
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_http_methods, require_safe
@@ -89,7 +90,7 @@ def team_detail(request, pk: int):
 
 class LeaderboardEntry(NamedTuple):
     team: models.User
-    solved_days: list[int]
+    solved_ids: list[int]
     rank: int
 
 
@@ -98,33 +99,39 @@ def team_list(request):
     """View to display a list of all teams."""
 
     teams = models.User.nonprivileged.with_flairs().all()
-    solves = puzzle_models.Solve.objects.exclude(user__is_tester=True)
-    puzzles = puzzle_models.Puzzle.objects.all()
-    meta_infos = puzzle_models.MetapuzzleInfo.objects.order_by("order_by").all()
-    metapuzzle_ids = {meta_info.puzzle_id for meta_info in meta_infos}
+    solves = (
+        puzzle_models.Solve.objects.exclude(user__is_tester=True)
+        .exclude(is_secret=True)
+        .filter(puzzle__puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES)
+        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+    )
+    puzzles = puzzle_models.Puzzle.objects.filter(
+        puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES
+    )
 
     solves_by_team = defaultdict(list)
-    meta_solves_by_team = defaultdict(list)
+    feeder_solve_count_by_team = defaultdict(int)
+    meta_solve_count_by_team = defaultdict(int)
+    supermeta_solves_by_team = defaultdict(bool)
     for solve in solves:
         solves_by_team[solve.user_id].append(solve.puzzle_id)
-        if solve.puzzle_id in metapuzzle_ids:
-            meta_solves_by_team[solve.user_id].append(solve.puzzle_id)
-
-    try:
-        final_puzzle_id = next(
-            meta_info.puzzle_id for meta_info in meta_infos if meta_info.is_final
-        )
-    except StopIteration:
-        final_puzzle_id = None
+        if solve.puzzle_type == puzzle_models.PuzzleType.FEEDER:
+            feeder_solve_count_by_team[solve.user_id] += 1
+        elif solve.puzzle_type == puzzle_models.PuzzleType.META:
+            meta_solve_count_by_team[solve.user_id] += 1
+        elif solve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            supermeta_solves_by_team[solve.user_id] = True
+        else:
+            raise ValueError(f"Unexpected puzzle type: {solve.puzzle_type}")
 
     def _rank_key(team):
         return (
-            # Finished hunt
-            final_puzzle_id not in solves_by_team[team.id],  # False < True
+            # Solved supermeta
+            not supermeta_solves_by_team[team.id],  # False < True
             # Meta solves
-            -len(meta_solves_by_team[team.id]),
+            -meta_solve_count_by_team[team.id],
             # All solves
-            -len(solves_by_team[team.id]),
+            -feeder_solve_count_by_team[team.id],
         )
 
     def _rank_data(teams):
@@ -146,13 +153,11 @@ def team_list(request):
 
     ranks = _rank_data(teams)
 
-    puzzle_id_to_day = {puzzle.id: puzzle.calendar_entry.day for puzzle in puzzles}
-
     leaderboard_data = sorted(
         (
             LeaderboardEntry(
                 team=team,
-                solved_days=[puzzle_id_to_day[p_id] for p_id in solves_by_team[team.id]],
+                solved_ids=solves_by_team[team.id],
                 rank=ranks[team.id],
             )
             for team in teams
@@ -163,12 +168,8 @@ def team_list(request):
         ),
     )
 
-    day_spine = list(range(25))
-    metas_by_day = {puzzle_id_to_day[meta_info.puzzle_id]: meta_info for meta_info in meta_infos}
-
     context = {
+        "puzzles": puzzles,
         "leaderboard_data": leaderboard_data,
-        "day_spine": day_spine,
-        "metas_by_day": metas_by_day,
     }
     return TemplateResponse(request, "team_list.html", context)
