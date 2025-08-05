@@ -124,7 +124,7 @@ def team_list(request):
             supermeta_solves_by_team[solve.user_id] = True
         else:
             # This shouldn't happen, so raise error
-            raise ValueError(f"Unexpected puzzle type: {solve.puzzle}, {solve.puzzle_type}")
+            raise ValueError(f"Unexpected puzzle type: {solve.puzzle.title}, {solve.puzzle_type}")
 
     def _rank_key(team):
         return (
