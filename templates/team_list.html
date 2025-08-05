@@ -19,7 +19,7 @@
   </p>
   <p class="block has-text-grey">
     <i class="bi bi-info-circle"></i>
-    Teams are ranked by (solving the final puzzle, number of metapuzzle solves, number of puzzle solves).
+    Teams are ranked by (solving the supermeta, number of metapuzzle solves, number of feeder puzzle solves). Ties are displayed in an arbitrary order.
   </p>
   <table id="leaderboard"
          class="table is-striped is-narrow has-sticky-header block">
@@ -28,7 +28,7 @@
         <th align="right">Rank</th>
         <th>Team Name</th>
         <th align="right">Solves</th>
-        {% for day in day_spine %}<th align="center">{{ day }}</th>{% endfor %}
+        {% for puzzle in puzzles %}<th align="center">{{ puzzle.symbol }}</th>{% endfor %}
       </tr>
     </thead>
     <tbody>
@@ -41,16 +41,10 @@
             {% endfor %}
             <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
           </td>
-          <td align="right">{{ entry.solved_days|length }}</td>
-          {% for day in day_spine %}
+          <td align="right">{{ entry.solved_ids|length }}</td>
+          {% for puzzle in puzzles %}
             <td align="center">
-              {% if day in metas_by_day %}
-                {% with metas_by_day|dictget:day as meta_info %}
-                  {% if day in entry.solved_days %}{{ meta_info.icon|safe }}{% endif %}
-                {% endwith %}
-              {% else %}
-                {% if day in entry.solved_days %}❆{% endif %}
-              {% endif %}
+              {% if puzzle.id in entry.solved_ids %}❆{% endif %}
             </td>
           {% endfor %}
         </tr>
