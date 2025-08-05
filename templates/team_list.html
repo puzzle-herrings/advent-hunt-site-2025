@@ -44,9 +44,7 @@
           <td align="right">{{ entry.solved_ids|length }}</td>
           {% for puzzle in puzzles %}
             <td align="center">
-              {% if puzzle.id in entry.solved_ids %}
-                ❆
-              {% endif %}
+              {% if puzzle.id in entry.solved_ids %}❆{% endif %}
             </td>
           {% endfor %}
         </tr>
