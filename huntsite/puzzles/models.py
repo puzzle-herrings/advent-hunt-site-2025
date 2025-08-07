@@ -455,6 +455,8 @@ class UserPuzzleState(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="puzzle_state"
     )
 
+    has_discovered_secrets = models.BooleanField(default=False)
+
     has_secret_meta_unlocked = models.BooleanField(default=False)
     has_supermeta_unlocked = models.BooleanField(default=False)
 
