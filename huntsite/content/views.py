@@ -5,7 +5,7 @@ from django.views.decorators.http import require_safe
 from huntsite.content import models
 from huntsite.core.utils import HuntState, get_hunt_state, is_wrapup_available
 from huntsite.puzzles import models as puzzle_models
-from huntsite.users.services import is_tester
+from huntsite.users.models import is_tester
 
 
 @require_safe

@@ -14,16 +14,6 @@ from markdown import Markdown
 from huntsite.users.models import User
 
 
-def is_organizer(user):
-    """Check if a user is an organizer."""
-    return user.is_authenticated and user.is_organizer
-
-
-def is_tester(user):
-    """Check if a user is a tester."""
-    return user.is_authenticated and user.is_tester
-
-
 @transaction.atomic
 def user_deactivate(user: User):
     logger.info("Deactivating user {user}", user=user)

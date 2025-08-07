@@ -1,6 +1,6 @@
 from huntsite.testsolving.forms import TimeTravelForm
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
-from huntsite.users.services import is_tester
+from huntsite.users.models import is_tester
 
 
 def time_travel(request):

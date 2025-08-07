@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
-from huntsite.users.services import is_tester
+from huntsite.users.models import is_tester
 
 
 class HuntState(enum.IntEnum):

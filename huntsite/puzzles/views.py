@@ -22,7 +22,7 @@ from huntsite.puzzles.models import (
 )
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
-from huntsite.users.services import is_tester
+from huntsite.users.models import is_tester
 
 
 def _effective_now(request):

@@ -11,7 +11,7 @@ from loguru import logger
 from huntsite.puzzles.models import Guess, Puzzle, Solve
 from huntsite.testsolving import forms, session_handlers
 from huntsite.testsolving.models import OrganizerDashboardPermission
-from huntsite.users.services import is_tester
+from huntsite.users.models import is_tester
 
 
 @login_required
