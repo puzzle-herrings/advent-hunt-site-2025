@@ -24,6 +24,7 @@ urlpatterns = (
         path("", views.home_page, name="home"),
         path("", include("huntsite.content.urls")),
         path("", include("huntsite.teams.urls")),
+        path("", include("huntsite.users.urls")),
         path("puzzles/", include("huntsite.puzzles.urls")),
         path("testing/", include("huntsite.testsolving.urls")),
         path("health/", views.health, name="health"),

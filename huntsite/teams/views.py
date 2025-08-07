@@ -2,83 +2,25 @@ from collections import defaultdict
 import random
 from typing import NamedTuple
 
-from django.contrib.auth.decorators import login_required
 from django.db.models import F, Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_safe
 
 from huntsite.puzzles import models as puzzle_models
 from huntsite.puzzles import services as puzzle_services
-from huntsite.teams import forms, models
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def account_manage(request):
-    """View to manage the account of the user."""
-    user = request.user
-    initial_data = {"team_name": user.team_name, "members": user.profile.members}
-    context = {}
-
-    if request.method == "GET":
-        context["form"] = forms.TeamProfileUpdateForm(initial=initial_data)
-        return TemplateResponse(request, "account.html", context)
-
-    elif request.method == "POST":
-        # Updating team profile
-        form = forms.TeamProfileUpdateForm(request.POST, initial=initial_data)
-        if form.is_valid():
-            if form.has_changed():
-                if "team_name" in form.changed_data:
-                    user.team_name = form.cleaned_data["team_name"]
-                    user.full_clean()
-                    user.save()
-                if "members" in form.changed_data:
-                    user.profile.members = form.cleaned_data["members"]
-                    user.profile.full_clean()
-                    user.profile.save()
-                form.add_success_message()
-            else:
-                form.add_no_changes_message()
-        context["form"] = form
-
-        return render(request, "partials/form.html", context)
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def account_username_update(request):
-    """View to update the username of the user."""
-    user = request.user
-    context = {}
-
-    if request.method == "GET":
-        context["form"] = forms.UsernameUpdateForm(instance=user)
-        return TemplateResponse(request, "account_username.html", context)
-
-    elif request.method == "POST":
-        form = forms.UsernameUpdateForm(request.POST, instance=user)
-        if form.is_valid():
-            if form.has_changed():
-                form.save()
-                form.add_success_message()
-            else:
-                form.add_no_changes_message()
-        context["form"] = form
-
-        return render(request, "partials/form.html", context)
+from huntsite.users.models import User
+from huntsite.users.services import is_organizer, is_tester
 
 
 @require_safe
 def team_detail(request, pk: int):
     """View to display the team profile of the user."""
-    user_manager = (
-        models.User.objects
-        if request.user.is_tester or request.user.is_staff
-        else models.User.nonprivileged
-    )
+    if is_organizer(request.user) or is_tester(request.user):
+        user_manager = User.objects
+    else:
+        user_manager = User.participants
     team = get_object_or_404(user_manager.with_profile().with_flairs(), pk=pk)
 
     solves = puzzle_services.solve_list_for_user(user=team).select_related("puzzle")
@@ -91,7 +33,7 @@ def team_detail(request, pk: int):
 
 
 class LeaderboardEntry(NamedTuple):
-    team: models.User
+    team: User
     solved_ids: list[int]
     rank: int
 
@@ -100,7 +42,7 @@ class LeaderboardEntry(NamedTuple):
 def team_list(request):
     """View to display a list of all teams."""
 
-    teams = models.User.nonprivileged.with_flairs().all()
+    teams = User.participants.with_flairs().all()
     solves = (
         puzzle_models.Solve.objects.exclude(user__is_tester=True)
         .exclude(is_secret=True)
@@ -187,10 +129,10 @@ def secret_leaderboard(request):
     has_discovered_secrets = (
         request.user.is_authenticated and request.user.puzzle_state.has_discovered_secrets
     )
-    if not has_discovered_secrets and not request.user.is_organizer:
+    if not has_discovered_secrets and not is_organizer(request.user):
         raise Http404
 
-    teams = models.User.nonprivileged.with_flairs().all()
+    teams = User.participants.with_flairs().all()
     solves = (
         puzzle_models.Solve.objects.exclude(user__is_tester=True)
         .filter(
@@ -270,7 +212,7 @@ def secret_leaderboard(request):
         ),
     )
 
-    if not request.user.is_organizer:
+    if not is_organizer(request.user):
         # Only show puzzles that viewer has solved
         puzzles = puzzles.filter(id__in=solves_by_team[request.user.id])
 

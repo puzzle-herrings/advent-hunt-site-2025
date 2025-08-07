@@ -10,7 +10,7 @@ from huntsite.content.factories import (
     UpdateEntryFactory,
 )
 from huntsite.content.models import WrapupEntry
-from huntsite.teams.factories import UserFactory
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 

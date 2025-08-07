@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "huntsite.puzzles",
     "huntsite.teams",
     "huntsite.testsolving",
+    "huntsite.users",
 ]
 
 MIDDLEWARE = [
@@ -284,7 +285,7 @@ logger.info("Using session engine: " + SESSION_ENGINE)
 
 ## Auth
 
-AUTH_USER_MODEL = "teams.User"
+AUTH_USER_MODEL = "users.User"
 
 # https://docs.djangoproject.com/en/5.0/topics/auth/customizing/
 AUTHENTICATION_BACKENDS = [
@@ -316,9 +317,9 @@ LOGIN_REDIRECT_URL = "puzzle_list"
 
 # allauth
 
-ACCOUNT_ADAPTER = "huntsite.teams.adapter.AccountAdapter"
+ACCOUNT_ADAPTER = "huntsite.users.adapter.AccountAdapter"
 ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_FORMS = {"signup": "huntsite.teams.forms.SignupForm"}
+ACCOUNT_FORMS = {"signup": "huntsite.users.forms.SignupForm"}
 
 # Custom
 ACCOUNT_DISABLE_REGISTRATION = env.bool("ACCOUNT_DISABLE_REGISTRATION", default=False)

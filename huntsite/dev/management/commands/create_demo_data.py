@@ -10,7 +10,7 @@ from tqdm import tqdm, trange
 from huntsite.content import factories as content_factories
 from huntsite.puzzles import factories as puzzle_factories
 from huntsite.puzzles import services as puzzle_services
-from huntsite.teams import factories as team_factories
+from huntsite.users import factories as team_factories
 
 env = Env()
 env.read_env()

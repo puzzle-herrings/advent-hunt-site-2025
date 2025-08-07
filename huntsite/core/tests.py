@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.test import Client, RequestFactory
 from django.utils import timezone
 
@@ -9,8 +10,7 @@ import pytest
 from huntsite.core.utils import HuntState, get_hunt_state
 
 # from huntsite.puzzles.factories import MetapuzzleInfoFactory, PuzzleFactory
-from huntsite.teams.factories import UserFactory
-from huntsite.teams.models import AnonymousUser
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 

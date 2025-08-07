@@ -4,8 +4,8 @@ from django.conf import settings
 from django.core import mail
 import pytest
 
-from huntsite.teams.factories import NO_EMAIL_ADDRESSES, EmailAddressFactory, UserFactory
-from huntsite.teams.services import (
+from huntsite.users.factories import NO_EMAIL_ADDRESSES, EmailAddressFactory, UserFactory
+from huntsite.users.services import (
     _unmark,
     email_address_select_all_active,
     send_email,
