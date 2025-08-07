@@ -54,6 +54,7 @@ class User(AbstractUser):
         help_text="How the team will be publicly displayed.",
     )
     is_tester = models.BooleanField(default=False)
+    is_organizer = models.BooleanField(default=False)
 
     REQUIRED_FIELDS = ["team_name"]
 
@@ -71,7 +72,7 @@ class AnonymousUser(DefaultAnonymousUser):
 
     team_name = "AnonymousUser"
     is_tester = False
-    is_finished = False
+    is_organizer = False
 
 
 def get_user_patched(request):

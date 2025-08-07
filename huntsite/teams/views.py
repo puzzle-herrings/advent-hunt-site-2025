@@ -3,7 +3,8 @@ import random
 from typing import NamedTuple
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import F
+from django.db.models import F, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_http_methods, require_safe
@@ -177,3 +178,104 @@ def team_list(request):
         "leaderboard_data": leaderboard_data,
     }
     return TemplateResponse(request, "team_list.html", context)
+
+
+@require_safe
+def secret_leaderboard(request):
+    """View to display the secret leaderboard."""
+
+    has_discovered_secrets = (
+        request.user.is_authenticated and request.user.puzzle_state.has_discovered_secrets
+    )
+    if not has_discovered_secrets and not request.user.is_organizer:
+        raise Http404
+
+    teams = models.User.nonprivileged.with_flairs().all()
+    solves = (
+        puzzle_models.Solve.objects.exclude(user__is_tester=True)
+        .filter(
+            # Is secret answer solve
+            Q(is_secret=True)
+            # OR is solve for the secret meta
+            | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+        )
+        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+    )
+    puzzles = puzzle_models.Puzzle.objects.filter(
+        # Has a secret answer
+        Q(secret_answer__gt="")
+        # OR is the secret meta
+        | Q(puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+    )
+
+    solves_by_team = defaultdict(list)
+    feeder_solve_count_by_team = defaultdict(int)
+    secret_meta_solves_by_team = defaultdict(bool)
+    supermeta_solves_by_team = defaultdict(bool)
+    for solve in solves:
+        solves_by_team[solve.user_id].append(solve.puzzle_id)
+        if solve.puzzle_type == puzzle_models.PuzzleType.FEEDER:
+            feeder_solve_count_by_team[solve.user_id] += 1
+        elif solve.puzzle_type == puzzle_models.PuzzleType.SECRET_META:
+            secret_meta_solves_by_team[solve.user_id] = True
+        elif solve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            supermeta_solves_by_team[solve.user_id] = True
+        else:
+            # This shouldn't happen, so raise error
+            raise ValueError(f"Unexpected puzzle type: {solve.puzzle.title}, {solve.puzzle_type}")
+
+    def _rank_key(team):
+        return (
+            # Solved supermeta secret
+            not supermeta_solves_by_team[team.id],  # False < True
+            # Solved secret meta
+            not secret_meta_solves_by_team[team.id],  # False < True
+            # Feeder secret solves
+            -feeder_solve_count_by_team[team.id],
+        )
+
+    def _rank_data(teams):
+        ranks_map = {}
+        rank = 0
+        step_size = 1
+        rank_keys_by_team = {team.id: _rank_key(team) for team in teams}
+        for key in sorted(rank_keys_by_team.values()):
+            if key in ranks_map:
+                # Is tie, increment step size
+                step_size += 1
+            else:
+                # Next rank
+                ranks_map[key] = rank + step_size
+                rank += step_size
+                # Reset step size
+                step_size = 1
+        return {team.id: ranks_map[rank_keys_by_team[team.id]] for team in teams}
+
+    ranks = _rank_data(teams)
+
+    leaderboard_data = sorted(
+        (
+            LeaderboardEntry(
+                team=team,
+                solved_ids=solves_by_team[team.id],
+                rank=ranks[team.id],
+            )
+            for team in teams
+        ),
+        key=lambda entry: (
+            # First sort by rank
+            entry.rank,
+            # Then sort randomly, but put self at top
+            -1 if entry.team == request.user else random.random(),
+        ),
+    )
+
+    if not request.user.is_organizer:
+        # Only show puzzles that viewer has solved
+        puzzles = puzzles.filter(id__in=solves_by_team[request.user.id])
+
+    context = {
+        "puzzles": puzzles,
+        "leaderboard_data": leaderboard_data,
+    }
+    return TemplateResponse(request, "secret_leaderboard.html", context)

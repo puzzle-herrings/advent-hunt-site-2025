@@ -1,4 +1,5 @@
 from bs4 import BeautifulSoup
+from django.urls import reverse
 import pytest
 
 from huntsite.puzzles.factories import (
@@ -217,3 +218,97 @@ def test_team_view_privileged(client):
             response = client.get(f"/teams/{team.pk}/")
             assert response.status_code == 200
             assert team.team_name in response.content.decode()
+
+
+def test_secret_leaderboard_view_access(client):
+    """Test that only organizers can access the secret leaderboard."""
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    organizer = UserFactory(team_name="Organizer", is_organizer=True)
+    puzzle = FeederPuzzleFactory(answer="ANSWER", secret_answer="SECRET ANSWER")
+
+    # Anonymous user cannot access the secret leaderboard
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 404
+
+    # Regular user cannot access the secret leaderboard
+    client.force_login(team1)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 404
+
+    # Regular user solves the puzzle's straight answer but still cannot access the secret
+    # leaderboard
+    guess_submit(puzzle=puzzle, user=team1, guess_text=puzzle.answer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 404
+
+    # Regular user solves the puzzle's secret answer and now can access the secret leaderboard
+    guess_submit(puzzle=puzzle, user=team1, guess_text=puzzle.secret_answer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+
+    # Second user directly solves the secret answer and can access the leaderboard
+    client.force_login(team2)
+    guess_submit(puzzle=puzzle, user=team2, guess_text=puzzle.secret_answer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+
+    # Organizer can access the secret leaderboard
+    client.force_login(organizer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+
+
+def test_secret_leaderboard_view_puzzle_filtering(client):
+    """Test that the secret leaderboard only shows puzzles that user has solved."""
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    organizer = UserFactory(team_name="Organizer", is_organizer=True)
+
+    puzzle1 = FeederPuzzleFactory(answer="A ANSWER", secret_answer="A SECRET ANSWER")
+    puzzle2 = FeederPuzzleFactory(answer="B ANSWER", secret_answer="B SECRET ANSWER")
+    secret_meta = SecretMetaPuzzleFactory(answer="META ANSWER")
+    supermeta = SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+
+    # Team 2 has solved everything
+    guess_submit(puzzle=puzzle1, user=team2, guess_text=puzzle1.secret_answer)
+    guess_submit(puzzle=puzzle2, user=team2, guess_text=puzzle2.secret_answer)
+    guess_submit(puzzle=secret_meta, user=team2, guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=team2, guess_text=supermeta.secret_answer)
+
+    # Team 1 has only solved puzzle1
+    guess_submit(puzzle=puzzle1, user=team1, guess_text=puzzle1.secret_answer)
+
+    client.force_login(team1)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+    context = response.context
+    assert list(context["puzzles"]) == [puzzle1]
+
+    # Now Team 1 solves the secret meta puzzle
+    guess_submit(puzzle=secret_meta, user=team1, guess_text=secret_meta.answer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+    context = response.context
+    assert list(context["puzzles"]) == [puzzle1, secret_meta]
+
+    # Team 1 solves puzzle2
+    guess_submit(puzzle=puzzle2, user=team1, guess_text=puzzle2.secret_answer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+    context = response.context
+    assert list(context["puzzles"]) == [puzzle1, puzzle2, secret_meta]
+
+    # Team 1 solves supermeta
+    guess_submit(puzzle=supermeta, user=team1, guess_text=supermeta.secret_answer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+    context = response.context
+    assert list(context["puzzles"]) == [puzzle1, puzzle2, secret_meta, supermeta]
+
+    # Organizer can see everything
+    client.force_login(organizer)
+    response = client.get(reverse("secret_leaderboard"))
+    assert response.status_code == 200
+    context = response.context
+    assert list(context["puzzles"]) == [puzzle1, puzzle2, secret_meta, supermeta]

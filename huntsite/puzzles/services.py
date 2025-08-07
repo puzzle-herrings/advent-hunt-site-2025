@@ -86,14 +86,28 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         solve = Solve(user=user, puzzle=puzzle, is_secret=True)
         solve.full_clean()
         solve.save()
-
         logger.info(
             "Team '{user.team_name}' found secret answer for puzzle '{puzzle}'!",
             user=user,
             puzzle=puzzle,
         )
+        mark_discovered_secrets(user)
 
     return evaluation, message
+
+
+@transaction.atomic
+def mark_discovered_secrets(user: User):
+    """Mark a user as having discovered secrets."""
+    state = user.puzzle_state
+    if not state.has_discovered_secrets:
+        state.has_discovered_secrets = True
+        state.save(update_fields=["has_discovered_secrets"])
+        logger.info(
+            "Team '{user.team_name}' has discovered secret answers for the first time.",
+            user=user,
+        )
+    return state
 
 
 @transaction.atomic
@@ -103,6 +117,10 @@ def secret_meta_unlock(user: User):
     if not state.has_secret_meta_unlocked:
         state.has_secret_meta_unlocked = True
         state.save(update_fields=["has_secret_meta_unlocked"])
+        logger.info(
+            "Team '{user.team_name}' has unlocked the secret meta.",
+            user=user,
+        )
     return state
 
 
@@ -113,6 +131,10 @@ def supermeta_unlock(user: User):
     if not state.has_supermeta_unlocked:
         state.has_supermeta_unlocked = True
         state.save(update_fields=["has_supermeta_unlocked"])
+        logger.info(
+            "Team '{user.team_name}' has unlocked the supermeta.",
+            user=user,
+        )
     return state
 
 
