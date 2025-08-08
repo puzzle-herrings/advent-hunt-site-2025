@@ -60,6 +60,7 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         if self.is_staff:
             self.is_tester = True
+            self.is_organizer = True
         super().save(*args, **kwargs)
 
 
