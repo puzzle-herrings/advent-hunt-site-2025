@@ -3,7 +3,7 @@ from django.contrib.sites.shortcuts import get_current_site
 
 from huntsite.core.forms import TimeTravelForm
 from huntsite.core.utils import HuntState, is_wrapup_available
-from huntsite.users.models import is_tester
+from huntsite.users.utils import is_tester
 
 
 def canonical(request):
@@ -30,7 +30,7 @@ def hunt_state(request):
         "HuntState": HuntState,
         "hunt_state": request.hunt_state,
     }
-    if hunt_state >= HuntState.ENDED:
+    if request.hunt_state >= HuntState.ENDED:
         context["wrapup_is_available"] = is_wrapup_available(request)
     return context
 
