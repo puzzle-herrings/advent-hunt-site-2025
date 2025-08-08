@@ -5,6 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
+from huntsite.users.models import is_tester
 
 
 class HuntState(enum.IntEnum):
@@ -29,7 +30,7 @@ def get_hunt_state(request):
     # Determine current time
     if (
         request.user.is_authenticated
-        and request.user.is_tester
+        and is_tester(request.user)
         and (time_traveling_at := read_time_travel_session_var(request))
     ):
         now = time_traveling_at
@@ -48,7 +49,7 @@ def is_wrapup_available(request):
     """Determine if wrapup is available."""
     if (
         request.user.is_authenticated
-        and request.user.is_tester
+        and is_tester(request.user)
         and (time_traveling_at := read_time_travel_session_var(request))
     ):
         now = time_traveling_at

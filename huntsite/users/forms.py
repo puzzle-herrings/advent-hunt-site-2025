@@ -6,7 +6,7 @@ from crispy_forms.layout import HTML, Field, Layout
 from django import forms
 from django_admin_action_forms import AdminActionForm
 
-from huntsite.teams import models
+from huntsite.users import models
 
 
 class SignupForm(AllAuthSignupForm):

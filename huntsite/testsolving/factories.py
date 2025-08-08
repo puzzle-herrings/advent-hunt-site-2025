@@ -1,6 +1,6 @@
 import factory
 
-from huntsite.teams.factories import UserFactory
+from huntsite.users.factories import UserFactory
 
 
 class OrganizerDashboardPermissionFactory(factory.django.DjangoModelFactory):

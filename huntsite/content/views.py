@@ -5,6 +5,7 @@ from django.views.decorators.http import require_safe
 from huntsite.content import models
 from huntsite.core.utils import HuntState, get_hunt_state, is_wrapup_available
 from huntsite.puzzles import models as puzzle_models
+from huntsite.users.models import is_tester
 
 
 @require_safe
@@ -42,7 +43,7 @@ def story_page(request):
 def victory_page(request):
     if (
         request.user.is_finished
-        or request.user.is_tester
+        or is_tester(request.user)
         or get_hunt_state(request) >= HuntState.ENDED
     ):
         entry = models.StoryEntry.objects.get(is_final=True)
@@ -81,7 +82,7 @@ def updates_page(request):
 
 @require_safe
 def wrapup_page(request):
-    if not request.user.is_tester and not is_wrapup_available(request):
+    if not is_tester(request.user) and not is_wrapup_available(request):
         raise Http404
 
     entry = models.WrapupEntry.get_solo()

@@ -1,5 +1,6 @@
 import string
 
+from django.contrib.auth.models import AnonymousUser
 from django.utils import timezone
 import pytest
 
@@ -16,8 +17,7 @@ from huntsite.puzzles.models import (
     Puzzle,
 )
 from huntsite.puzzles.services import guess_submit, secret_meta_unlock, supermeta_unlock
-from huntsite.teams.factories import UserFactory
-from huntsite.teams.models import AnonymousUser
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 

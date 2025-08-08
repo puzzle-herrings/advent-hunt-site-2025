@@ -12,7 +12,7 @@ from huntsite.puzzles.services import (
     guess_submit,
     solve_list_for_user,
 )
-from huntsite.teams.factories import UserFactory
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 

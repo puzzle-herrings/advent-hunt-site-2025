@@ -22,11 +22,12 @@ from huntsite.puzzles.models import (
 )
 import huntsite.puzzles.services as puzzle_services
 from huntsite.testsolving.session_handlers import read_time_travel_session_var
+from huntsite.users.models import is_tester
 
 
 def _effective_now(request):
     """Get the effective 'now' time for the user, considering time travel."""
-    if request.user.is_tester and (time_traveling_at := read_time_travel_session_var(request)):
+    if is_tester(request.user) and (time_traveling_at := read_time_travel_session_var(request)):
         logger.trace(
             "User {user} is time traveling at {time_traveling_at}",
             user=request.user,
@@ -154,7 +155,7 @@ def puzzle_detail_clientside(request, slug: str):
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(
-                as_of=read_time_travel_session_var(request) if request.user.is_tester else None
+                as_of=read_time_travel_session_var(request) if is_tester(request.user) else None
             )
             .with_solve_stats()
             .with_guess_stats(
@@ -184,7 +185,7 @@ def puzzle_detail_clientside(request, slug: str):
 @require_safe
 def puzzle_solution(request, slug: str):
     hunt_state = get_hunt_state(request)
-    if not request.user.is_tester and hunt_state < HuntState.ENDED:
+    if not is_tester(request.user) and hunt_state < HuntState.ENDED:
         raise Http404
 
     puzzle = get_object_or_404(Puzzle, slug=slug)

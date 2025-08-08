@@ -5,7 +5,7 @@ from loguru import logger
 
 from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, Solve
 from huntsite.puzzles.utils import normalize_answer
-from huntsite.teams.models import User
+from huntsite.users.models import User
 
 ALREADY_SUBMITTED = object()
 """Sentinel object to indicate that a guess has already been submitted."""

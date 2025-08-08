@@ -6,7 +6,7 @@ from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assert
 
 from huntsite.puzzles.factories import CannedHintFactory, ErratumFactory, FeederPuzzleFactory
 from huntsite.puzzles.services import guess_list_for_puzzle_and_user
-from huntsite.teams.factories import UserFactory
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 

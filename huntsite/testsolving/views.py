@@ -11,13 +11,14 @@ from loguru import logger
 from huntsite.puzzles.models import Guess, Puzzle, Solve
 from huntsite.testsolving import forms, session_handlers
 from huntsite.testsolving.models import OrganizerDashboardPermission
+from huntsite.users.models import is_tester
 
 
 @login_required
 @require_POST
 def time_travel(request):
     """View to allow users to time travel."""
-    if not request.user.is_tester:
+    if not is_tester(request.user):
         raise PermissionDenied()
     form = forms.TimeTravelForm(request.POST)
     logger.info("hello")
@@ -40,7 +41,7 @@ def time_travel(request):
 @require_POST
 def time_travel_reset(request):
     """View to allow users to time travel."""
-    if not request.user.is_tester:
+    if not is_tester(request.user):
         raise PermissionDenied()
     session_handlers.write_time_travel_session_var(request, None)
     messages.success(request, "Returned to the present.")

@@ -1,8 +1,8 @@
 from django.urls import reverse
 import pytest
 
-from huntsite.teams.factories import UserFactory
-from huntsite.teams.models import TEAM_NAME_MAX_LENGTH, User
+from huntsite.users.factories import UserFactory
+from huntsite.users.models import TEAM_NAME_MAX_LENGTH, User
 
 pytestmark = pytest.mark.django_db
 

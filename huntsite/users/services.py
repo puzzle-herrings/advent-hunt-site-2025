@@ -11,7 +11,7 @@ from loguru import logger
 import markdown
 from markdown import Markdown
 
-from huntsite.teams.models import User
+from huntsite.users.models import User
 
 
 @transaction.atomic

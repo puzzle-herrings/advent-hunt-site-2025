@@ -33,7 +33,7 @@ class UserFactory(factory.django.DjangoModelFactory):
     email = factory.Faker("email")
 
     team_name = factory.LazyFunction(team_name_text_factory)
-    profile = factory.RelatedFactory("huntsite.teams.factories.TeamProfileFactory", "user")
+    profile = factory.RelatedFactory("huntsite.users.factories.TeamProfileFactory", "user")
 
     @factory.post_generation
     def password(obj, create, extracted, **kwargs):
@@ -63,7 +63,7 @@ class UserFactory(factory.django.DjangoModelFactory):
 @factory.django.mute_signals(post_save)
 class TeamProfileFactory(factory.django.DjangoModelFactory):
     class Meta:
-        model = "teams.TeamProfile"
+        model = "users.TeamProfile"
 
     user = factory.SubFactory(UserFactory, profile=None)
     members = factory.LazyFunction(team_members_text_factory)
@@ -71,7 +71,7 @@ class TeamProfileFactory(factory.django.DjangoModelFactory):
 
 class FlairFactory(factory.django.DjangoModelFactory):
     class Meta:
-        model = "teams.Flair"
+        model = "users.Flair"
         skip_postgeneration_save = True
 
     icon = factory.Faker("emoji")

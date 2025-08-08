@@ -8,9 +8,9 @@ from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
 from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
-from huntsite.teams.forms import SendEmailAdminForm
-import huntsite.teams.models as models
-from huntsite.teams.services import (
+from huntsite.users.forms import SendEmailAdminForm
+import huntsite.users.models as models
+from huntsite.users.services import (
     email_address_select_all_active,
     send_email,
     user_clear_password,

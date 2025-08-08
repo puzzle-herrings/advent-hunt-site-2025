@@ -9,7 +9,7 @@ from huntsite.puzzles.factories import (
     SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import guess_submit
-from huntsite.teams.factories import FlairFactory, UserFactory
+from huntsite.users.factories import FlairFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 
