@@ -5,12 +5,12 @@ from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import FeederPuzzleFactory
-from huntsite.users.factories import UserFactory
 from huntsite.testsolving.factories import OrganizerDashboardPermissionFactory
 from huntsite.testsolving.session_handlers import (
     TIME_TRAVEL_SESSION_VAR,
     read_time_travel_session_var,
 )
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
