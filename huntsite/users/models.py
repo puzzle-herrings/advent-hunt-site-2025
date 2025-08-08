@@ -64,16 +64,6 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
 
-def is_organizer(user):
-    """Check if a user is an organizer."""
-    return user.is_authenticated and user.is_organizer
-
-
-def is_tester(user):
-    """Check if a user is a tester."""
-    return user.is_authenticated and user.is_tester
-
-
 class TeamProfile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="profile"
