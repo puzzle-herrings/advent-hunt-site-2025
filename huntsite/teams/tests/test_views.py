@@ -23,7 +23,7 @@ def test_team_list_view_correct_teams(client):
     UserFactory(team_name="Team Admin", is_staff=True)
     UserFactory(team_name="Team Deactivated", is_active=False)
 
-    response = client.get("/teams/")
+    response = client.get(reverse("team_list"))
     assert response.status_code == 200
     assert "Team 1" in response.content.decode()
     assert "Team 2" in response.content.decode()
@@ -64,7 +64,7 @@ def test_team_list_view_expected_solves(client):
 
     guess_submit(puzzle=puzzle1, user=team3, guess_text="WRONG ANSWER" + puzzle1.answer)
 
-    response = client.get("/teams/")
+    response = client.get(reverse("team_list"))
     assert response.status_code == 200
     context = response.context
     assert context["puzzles"].count() == 6
@@ -99,7 +99,7 @@ def test_team_list_view_tiebreak(client):
     client.force_login(team3)
     outcomes = set()
     for _ in range(30):
-        response = client.get("/teams/")
+        response = client.get(reverse("team_list"))
         assert response.status_code == 200
         context = response.context
         leaderboard_data = context["leaderboard_data"]
@@ -116,13 +116,13 @@ def test_team_detail_view(client):
     other_team = UserFactory(team_name="Team 2")
 
     ## View as anonymous
-    response = client.get(f"/teams/{team.pk}/", user=team)
+    response = client.get(reverse("team_detail", args=[team.pk]), user=team)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert team.team_name in soup.find("section").text
     assert other_team.team_name not in soup.find("section").text
 
-    response = client.get(f"/teams/{other_team.pk}/", user=team)
+    response = client.get(reverse("team_detail", args=[other_team.pk]), user=team)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert team.team_name not in soup.find("section").text
@@ -131,7 +131,7 @@ def test_team_detail_view(client):
     ## Log in as team
     client.force_login(team)
 
-    response = client.get(f"/teams/{team.pk}/", user=team)
+    response = client.get(reverse("team_detail", args=[team.pk]), user=team)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert team.team_name in soup.find("section").text
@@ -139,7 +139,7 @@ def test_team_detail_view(client):
     assert "Manage your account" in soup.find("section").text
     assert other_team.team_name not in soup.find("section").text
 
-    response = client.get(f"/teams/{other_team.pk}/", user=team)
+    response = client.get(reverse("team_detail", args=[other_team.pk]), user=team)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert team.team_name not in soup.find("section").text
@@ -151,13 +151,13 @@ def test_team_detail_view(client):
 
     guess_submit(puzzle=puzzle1, user=team, guess_text=puzzle1.answer)
 
-    response = client.get(f"/teams/{team.pk}/", user=team)
+    response = client.get(reverse("team_detail", args=[team.pk]), user=team)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert puzzle1.title in soup.find("section").text
     assert puzzle2.title not in soup.find("section").text
 
-    response = client.get(f"/teams/{other_team.pk}/", user=team)
+    response = client.get(reverse("team_detail", args=[other_team.pk]), user=team)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert puzzle1.title not in soup.find("section").text
@@ -168,7 +168,7 @@ def test_team_detail_flair(client):
     team = UserFactory(team_name="Team 1")
     FlairFactory(icon="🎁", label="Kickstarter backer", users=[team])
 
-    response = client.get(f"/teams/{team.pk}/")
+    response = client.get(reverse("team_detail", args=[team.pk]))
     assert response.status_code == 200
     assert "🎁" in response.content.decode()
     assert "Kickstarter backer" in response.content.decode()
@@ -176,7 +176,7 @@ def test_team_detail_flair(client):
 
 def test_team_view_nonexistent(client):
     """Test that a nonexistent team returns a 404 (and not a server error)."""
-    response = client.get("/teams/999/")
+    response = client.get(reverse("team_detail", args=[999]))
     assert response.status_code == 404
     assert "Not Found" in response.content.decode()
 
@@ -192,22 +192,22 @@ def test_team_view_privileged(client):
 
     # anonymous user can only view nonprivileged teams profiles
     for team in (user1, user2):
-        response = client.get(f"/teams/{team.pk}/")
+        response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         assert team.team_name in response.content.decode()
     for team in (tester, admin, deactivated):
-        response = client.get(f"/teams/{team.pk}/")
+        response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 404
         assert "Not Found" in response.content.decode()
 
     # regular user can only view nonprivileged teams profiles
     client.force_login(user1)
     for team in (user1, user2):
-        response = client.get(f"/teams/{team.pk}/")
+        response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         assert team.team_name in response.content.decode()
     for team in (tester, admin, deactivated):
-        response = client.get(f"/teams/{team.pk}/")
+        response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 404
         assert "Not Found" in response.content.decode()
 
@@ -215,7 +215,7 @@ def test_team_view_privileged(client):
     for current_user in (tester, admin):
         client.force_login(current_user)
         for team in (user1, user2, tester, admin, deactivated):
-            response = client.get(f"/teams/{team.pk}/")
+            response = client.get(reverse("team_detail", args=[team.pk]))
             assert response.status_code == 200
             assert team.team_name in response.content.decode()
 

@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 
+from huntsite.content.models import WrapupEntry
 from huntsite.core.forms import TimeTravelForm
-from huntsite.core.utils import HuntState, is_wrapup_available
+from huntsite.core.utils import HuntState
 from huntsite.users.utils import is_tester
 
 
@@ -31,7 +32,8 @@ def hunt_state(request):
         "hunt_state": request.hunt_state,
     }
     if request.hunt_state >= HuntState.ENDED:
-        context["wrapup_is_available"] = is_wrapup_available(request)
+        wrapup_entry = WrapupEntry.get_solo()
+        context["wrapup_is_available"] = wrapup_entry.is_available_at(request.effective_now)
     return context
 
 

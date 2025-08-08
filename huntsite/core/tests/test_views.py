@@ -61,7 +61,7 @@ def test_time_travel_view(client):
     time_travel_to = (timezone.now() + timezone.timedelta(days=2)).replace(microsecond=0)
     time_travel_to_str = time_travel_to.strftime("%Y-%m-%d %H:%M:%S")
     response = client.post(
-        reverse("time_travel"),
+        reverse("time_travel_set"),
         {"time_travel_to": time_travel_to_str},
     )
     assert response.status_code == 200

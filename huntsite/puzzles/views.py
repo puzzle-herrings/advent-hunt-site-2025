@@ -31,7 +31,7 @@ def puzzle_list(request):
 
     queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
 
-    if get_hunt_state(request) < HuntState.ENDED:
+    if request.hunt_state < HuntState.ENDED:
         if request.user.is_authenticated:
             queryset = queryset.with_user_solves(request.user)
     else:
@@ -50,8 +50,7 @@ def puzzle_list(request):
 
 @require_http_methods(["GET", "POST"])
 def puzzle_detail(request, slug: str):
-    hunt_state = get_hunt_state(request)
-    if hunt_state < HuntState.ENDED:
+    if request.hunt_state < HuntState.ENDED:
         return puzzle_detail_serverside(request, slug=slug)
     else:
         return puzzle_detail_clientside(request, slug=slug)
@@ -169,8 +168,7 @@ def puzzle_detail_clientside(request, slug: str):
 
 @require_safe
 def puzzle_solution(request, slug: str):
-    hunt_state = get_hunt_state(request)
-    if not is_tester(request.user) and hunt_state < HuntState.ENDED:
+    if not is_tester(request.user) and request.hunt_state < HuntState.ENDED:
         raise Http404
 
     puzzle = get_object_or_404(Puzzle, slug=slug)

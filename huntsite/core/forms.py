@@ -17,7 +17,7 @@ class TimeTravelForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.helper = FormHelper()
         self.helper.form_id = "time-travel-form"
-        self.helper.attrs = {"hx-post": reverse("time_travel")}
+        self.helper.attrs = {"hx-post": reverse("time_travel_set")}
         self.helper.layout = Layout(
             FormGroup(
                 Field("time_travel_to"),

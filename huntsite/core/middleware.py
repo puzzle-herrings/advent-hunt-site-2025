@@ -19,6 +19,10 @@ class TimeTravelMiddleware:
                 time_traveling_at=time_traveling_at,
             )
             request.time_traveling_at = time_traveling_at
+        else:
+            time_traveling_at = None
+
+        if time_traveling_at:
             request.effective_now = time_traveling_at
         else:
             request.effective_now = timezone.now()

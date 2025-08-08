@@ -44,9 +44,9 @@ def trigger_server_error(request):
 
 @tester_required
 @require_POST
-def time_travel(request):
+def time_travel_set(request):
     """View to allow users to time travel."""
-    form = TimeTravelForm.TimeTravelForm(request.POST)
+    form = TimeTravelForm(request.POST)
     if form.is_valid():
         logger.success(
             f"User {request.user} is time traveling to {form.cleaned_data['time_travel_to']}."

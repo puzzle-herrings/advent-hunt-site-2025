@@ -28,6 +28,6 @@ urlpatterns = [
         name="django.contrib.sitemaps.views.sitemap",
     ),
     robots_urlpattern(),
-    path("time_travel/set/", views.time_travel, name="time_travel_set"),
+    path("time_travel/set/", views.time_travel_set, name="time_travel_set"),
     path("time_travel/reset/", views.time_travel_reset, name="time_travel_reset"),
 ]
