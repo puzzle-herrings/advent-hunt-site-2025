@@ -1,6 +1,6 @@
 from django import template
 
-from huntsite.users.models import is_organizer, is_tester
+from huntsite.users.utils import is_organizer, is_tester
 
 register = template.Library()
 

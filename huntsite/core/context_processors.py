@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 
-from huntsite.core.utils import HuntState, get_hunt_state, is_wrapup_available
+from huntsite.core.forms import TimeTravelForm
+from huntsite.core.utils import HuntState, is_wrapup_available
+from huntsite.users.models import is_tester
 
 
 def canonical(request):
@@ -24,10 +26,9 @@ def meta(request):
 
 def hunt_state(request):
     """Context processor to set the hunt state."""
-    hunt_state = get_hunt_state(request)
     context = {
         "HuntState": HuntState,
-        "hunt_state": hunt_state,
+        "hunt_state": request.hunt_state,
     }
     if hunt_state >= HuntState.ENDED:
         context["wrapup_is_available"] = is_wrapup_available(request)
@@ -42,3 +43,14 @@ def announcement_message(request):
 def discord_server_link(request):
     """Context processor to add the discord server link to the context."""
     return {"DISCORD_SERVER_LINK": settings.DISCORD_SERVER_LINK}
+
+
+def time_travel(request):
+    if is_tester(request.user):
+        time_traveling_at = request.time_traveling_at
+        form = TimeTravelForm({"time_travel_to": time_traveling_at})
+        return {
+            "time_traveling_at": time_traveling_at,
+            "time_travel_form": form,
+        }
+    return {}

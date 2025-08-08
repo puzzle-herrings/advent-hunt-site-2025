@@ -4,12 +4,12 @@ from django.urls import reverse
 from django.utils import timezone
 import pytest
 
+from huntsite.core.sessions import (
+    TIME_TRAVEL_SESSION_VAR,
+    get_time_travel_at,
+)
 from huntsite.puzzles.factories import FeederPuzzleFactory
 from huntsite.testsolving.factories import OrganizerDashboardPermissionFactory
-from huntsite.testsolving.session_handlers import (
-    TIME_TRAVEL_SESSION_VAR,
-    read_time_travel_session_var,
-)
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -74,7 +74,7 @@ def test_time_travel_view(client):
 
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
-    assert read_time_travel_session_var(response.wsgi_request) == time_travel_to
+    assert get_time_travel_at(response.wsgi_request) == time_travel_to
     assert puzzle.title in response.content.decode()
 
 

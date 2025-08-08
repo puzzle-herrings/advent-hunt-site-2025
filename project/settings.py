@@ -105,9 +105,9 @@ INSTALLED_APPS = [
     "huntsite.content",
     "huntsite.core",
     "huntsite.dev",
+    "huntsite.organizers",
     "huntsite.puzzles",
     "huntsite.teams",
-    "huntsite.testsolving",
     "huntsite.users",
 ]
 
