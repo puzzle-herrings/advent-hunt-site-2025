@@ -3,6 +3,7 @@ from django.urls import path
 import huntsite.content.views as views
 
 urlpatterns = [
+    path("", views.home_page, name="home"),
     path("about/", views.about_page, name="about"),
     path("story/", views.story_page, name="story"),
     path("story/victory/", views.victory_page, name="victory"),

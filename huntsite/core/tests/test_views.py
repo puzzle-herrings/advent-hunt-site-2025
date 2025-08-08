@@ -9,7 +9,6 @@ from huntsite.core.sessions import (
     get_time_travel_at,
 )
 from huntsite.puzzles.factories import FeederPuzzleFactory
-from huntsite.testsolving.factories import OrganizerDashboardPermissionFactory
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -76,20 +75,3 @@ def test_time_travel_view(client):
     assert response.status_code == 200
     assert get_time_travel_at(response.wsgi_request) == time_travel_to
     assert puzzle.title in response.content.decode()
-
-
-def test_organizer_dashboard_view(client):
-    # Anonymous user should get 404
-    response = client.get(reverse("organizer_dashboard"))
-    assert response.status_code == 404
-
-    # Regular user should get 404
-    user = UserFactory()
-    client.force_login(user)
-    response = client.get(reverse("organizer_dashboard"))
-    assert response.status_code == 404
-
-    # User with permissions should be able to access
-    OrganizerDashboardPermissionFactory(user=user)
-    response = client.get(reverse("organizer_dashboard"))
-    assert response.status_code == 200

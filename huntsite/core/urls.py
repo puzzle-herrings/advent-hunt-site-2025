@@ -3,7 +3,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path, re_path
 
 from huntsite.core.sitemaps import StaticViewSitemap
-import huntsite.organizers.views as views
+import huntsite.core.views as views
 
 sitemaps = {
     "static": StaticViewSitemap,
