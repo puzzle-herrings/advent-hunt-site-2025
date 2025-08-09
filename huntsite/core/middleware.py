@@ -12,20 +12,17 @@ class TimeTravelMiddleware:
 
     def __call__(self, request):
         if is_tester(request.user):
-            time_traveling_at = sessions.get_time_travel_at(request)
+            request.time_traveling_at = sessions.get_time_travel_at(request)
+        else:
+            request.time_traveling_at = None
+        request.effective_now = request.time_traveling_at or timezone.now()
+        if request.time_traveling_at:
             logger.trace(
                 "User {user} is time traveling at {time_traveling_at}",
                 user=request.user,
-                time_traveling_at=time_traveling_at,
+                time_traveling_at=request.time_traveling_at,
             )
-            request.time_traveling_at = time_traveling_at
-        else:
-            time_traveling_at = None
 
-        if time_traveling_at:
-            request.effective_now = time_traveling_at
-        else:
-            request.effective_now = timezone.now()
         response = self.get_response(request)
         return response
 
