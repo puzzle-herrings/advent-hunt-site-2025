@@ -8,13 +8,12 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_http_methods, require_safe
 from loguru import logger
 
 from huntsite.core.sessions import get_time_travel_at
-from huntsite.core.utils import HuntState, get_hunt_state
+from huntsite.core.utils import HuntState
 from huntsite.puzzles.forms import GuessForm
 from huntsite.puzzles.models import (
     GuessEvaluation,

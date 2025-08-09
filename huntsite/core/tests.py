@@ -7,7 +7,7 @@ from django.utils import timezone
 # from metadata_parser import MetadataParser
 import pytest
 
-from huntsite.core.utils import HuntState, get_hunt_state
+from huntsite.core.utils import HuntState
 
 # from huntsite.puzzles.factories import MetapuzzleInfoFactory, PuzzleFactory
 from huntsite.users.factories import UserFactory

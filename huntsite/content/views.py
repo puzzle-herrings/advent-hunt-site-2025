@@ -3,7 +3,7 @@ from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
 
 from huntsite.content import models
-from huntsite.core.utils import HuntState, get_hunt_state
+from huntsite.core.utils import HuntState
 from huntsite.puzzles import models as puzzle_models
 from huntsite.users.utils import is_tester
 
