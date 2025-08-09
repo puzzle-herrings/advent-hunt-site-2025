@@ -175,3 +175,90 @@ def test_solve_list_for_user():
     assert solve_list_for_user(user).count() == 3
     # reverse order of solving
     assert [solve.puzzle for solve in solve_list_for_user(user)] == solved_puzzles[::-1]
+
+
+def test_unlock_supermeta():
+    team = UserFactory()
+
+    feeder1 = FeederPuzzleFactory(answer="ANSWER ONE")
+
+    meta1 = MetaPuzzleFactory(answer="META ONE")
+    meta2 = MetaPuzzleFactory(answer="META TWO")
+    meta3 = MetaPuzzleFactory(answer="META THREE")
+    meta4 = MetaPuzzleFactory(answer="META FOUR")
+
+    state = team.puzzle_state
+    assert state.meta_solve_count == 0
+    assert not state.has_supermeta_unlocked
+
+    # Solve first meta puzzle
+    guess_submit(meta1, team, meta1.answer)
+    state.refresh_from_db()
+    assert state.meta_solve_count == 1
+    assert not state.has_supermeta_unlocked
+
+    # Solve a feeder puzzle
+    guess_submit(feeder1, team, feeder1.answer)
+    state.refresh_from_db()
+    assert state.meta_solve_count == 1
+    assert not state.has_supermeta_unlocked
+
+    # Solve second meta puzzle
+    guess_submit(meta2, team, meta2.answer)
+    state.refresh_from_db()
+    assert state.meta_solve_count == 2
+    assert not state.has_supermeta_unlocked
+
+    # Solve third meta puzzle
+    guess_submit(meta3, team, meta3.answer)
+    state.refresh_from_db()
+    assert state.meta_solve_count == 3
+    assert not state.has_supermeta_unlocked
+
+    # Solve fourth meta puzzle
+    guess_submit(meta4, team, meta4.answer)
+    state.refresh_from_db()
+    assert state.meta_solve_count == 4
+    assert state.has_supermeta_unlocked
+
+
+def test_unlock_secret_meta():
+    team = UserFactory()
+
+    puzzle1 = FeederPuzzleFactory(answer="ANSWER ONE", secret_answer="SECRET ONE")
+    puzzle2 = FeederPuzzleFactory(answer="ANSWER TWO", secret_answer="SECRET TWO")
+    puzzle3 = FeederPuzzleFactory(answer="ANSWER THREE", secret_answer="SECRET THREE")
+    puzzle4 = FeederPuzzleFactory(answer="ANSWER FOUR")
+
+    state = team.puzzle_state
+    assert state.secret_solve_count == 0
+    assert not state.has_secret_meta_unlocked
+
+    # Solve first secret answer
+    guess_submit(puzzle1, team, puzzle1.secret_answer)
+    state.refresh_from_db()
+    assert state.secret_solve_count == 1
+    assert not state.has_secret_meta_unlocked
+
+    # Solve straight answer on puzzle2
+    guess_submit(puzzle2, team, puzzle2.answer)
+    state.refresh_from_db()
+    assert state.secret_solve_count == 1
+    assert not state.has_secret_meta_unlocked
+
+    # Solve secret answer on puzzle2
+    guess_submit(puzzle2, team, puzzle2.secret_answer)
+    state.refresh_from_db()
+    assert state.secret_solve_count == 2
+    assert not state.has_secret_meta_unlocked
+
+    # Solve straight answer on puzzle4
+    guess_submit(puzzle4, team, puzzle4.answer)
+    state.refresh_from_db()
+    assert state.secret_solve_count == 2
+    assert not state.has_secret_meta_unlocked
+
+    guess_submit(puzzle3, team, puzzle3.secret_answer)
+    state.refresh_from_db()
+    assert state.secret_solve_count == 3
+    assert state.has_secret_meta_unlocked

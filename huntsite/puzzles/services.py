@@ -3,7 +3,7 @@ from typing import Iterable
 from django.db import transaction
 from loguru import logger
 
-from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, Solve
+from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, Solve
 from huntsite.puzzles.utils import normalize_answer
 from huntsite.users.models import User
 
@@ -82,6 +82,17 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         solve.save()
 
         logger.info("Team '{user.team_name}' solved puzzle '{puzzle}'!", user=user, puzzle=puzzle)
+
+        if puzzle.puzzle_type == PuzzleType.META:
+            # Increment meta solve count
+            state = user.puzzle_state
+            state.meta_solve_count += 1
+            state.save(update_fields=["meta_solve_count"])
+
+            # Check for supermeta unlock
+            if state.meta_solve_count >= 4:
+                supermeta_unlock(user)
+
     elif evaluation == GuessEvaluation.SECRET:
         solve = Solve(user=user, puzzle=puzzle, is_secret=True)
         solve.full_clean()
@@ -92,6 +103,15 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             puzzle=puzzle,
         )
         mark_discovered_secrets(user)
+
+        # Increment secret solve count
+        state = user.puzzle_state
+        state.secret_solve_count += 1
+        state.save(update_fields=["secret_solve_count"])
+
+        # Check for secret meta unlock
+        if state.secret_solve_count >= 3:
+            secret_meta_unlock(user)
 
     return evaluation, message
 
