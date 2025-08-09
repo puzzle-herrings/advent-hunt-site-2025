@@ -1,6 +1,6 @@
 from django.apps import AppConfig
 
 
-class TesterUtilsConfig(AppConfig):
+class OrganizersConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'huntsite.testsolving'
+    name = 'huntsite.organizers'

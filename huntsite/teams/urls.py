@@ -2,8 +2,11 @@ from django.urls import path
 
 import huntsite.teams.views as views
 
-urlpatterns = [
-    path("teams/", views.team_list, name="team_list"),
-    path("teams/<int:pk>/", views.team_detail, name="team_detail"),
-    path("secret/", views.secret_leaderboard, name="secret_leaderboard"),
+teams_urlpatterns = [
+    path("", views.team_list, name="team_list"),
+    path("<int:pk>/", views.team_detail, name="team_detail"),
+]
+
+secret_urlpatterns = [
+    path("", views.secret_leaderboard, name="secret_leaderboard"),
 ]

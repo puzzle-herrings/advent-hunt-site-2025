@@ -105,9 +105,9 @@ INSTALLED_APPS = [
     "huntsite.content",
     "huntsite.core",
     "huntsite.dev",
+    "huntsite.organizers",
     "huntsite.puzzles",
     "huntsite.teams",
-    "huntsite.testsolving",
     "huntsite.users",
 ]
 
@@ -127,6 +127,8 @@ MIDDLEWARE = [
     "debug_toolbar.middleware.DebugToolbarMiddleware",
     # Custom middleware
     "huntsite.core.logging.logging_middleware",
+    "huntsite.core.middleware.TimeTravelMiddleware",
+    "huntsite.core.middleware.HuntStateMiddleware",
 ]
 
 ROOT_URLCONF = "project.urls"
@@ -148,7 +150,7 @@ TEMPLATES = [
                 "huntsite.core.context_processors.meta",
                 "huntsite.core.context_processors.canonical",
                 "huntsite.core.context_processors.hunt_state",
-                "huntsite.testsolving.context_processors.time_travel",
+                "huntsite.core.context_processors.time_travel",
                 "huntsite.core.context_processors.announcement_message",
                 "huntsite.core.context_processors.discord_server_link",
             ],

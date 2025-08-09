@@ -10,7 +10,8 @@ from django.views.decorators.http import require_safe
 
 from huntsite.puzzles import models as puzzle_models
 from huntsite.puzzles import services as puzzle_services
-from huntsite.users.models import User, is_organizer, is_tester
+from huntsite.users.models import User
+from huntsite.users.utils import is_organizer, is_tester
 
 
 @require_safe

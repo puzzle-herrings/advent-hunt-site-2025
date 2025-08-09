@@ -7,7 +7,7 @@ from django.utils import timezone
 # from metadata_parser import MetadataParser
 import pytest
 
-from huntsite.core.utils import HuntState, get_hunt_state
+from huntsite.core.utils import HuntState
 
 # from huntsite.puzzles.factories import MetapuzzleInfoFactory, PuzzleFactory
 from huntsite.users.factories import UserFactory
@@ -35,19 +35,19 @@ def test_hunt_state(settings):
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
     request = request_factory.get("/")
     request.user = AnonymousUser()
-    assert get_hunt_state(request) == HuntState.PREHUNT
+    assert request.hunt_state == HuntState.PREHUNT
 
     # Live
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
     request = request_factory.get("/")
     request.user = AnonymousUser()
-    assert get_hunt_state(request) == HuntState.LIVE
+    assert request.hunt_state == HuntState.LIVE
 
     # Ended
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
     request = request_factory.get("/")
     request.user = AnonymousUser()
-    assert get_hunt_state(request) == HuntState.ENDED
+    assert request.hunt_state == HuntState.ENDED
 
 
 def test_navbar(client):

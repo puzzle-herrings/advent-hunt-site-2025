@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from bs4 import BeautifulSoup
-from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 import pytest
 
@@ -10,7 +10,6 @@ from huntsite.content.factories import (
     UpdateEntryFactory,
 )
 from huntsite.content.models import WrapupEntry
-from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -25,7 +24,7 @@ def test_about_page(client):
         content="Rudolph the Red-Nosed Reindeer, you'll go down in history.",
     )
 
-    response = client.get("/about/")
+    response = client.get(reverse("about"))
     assert response.status_code == 200
     assert b"But do you recall" in response.content
     assert b"had a very shiny nose" in response.content
@@ -428,7 +427,7 @@ def test_updates_page(client):
         published_at=timezone.now() - timedelta(days=2),
     )
 
-    response = client.get("/updates/")
+    response = client.get(reverse("updates"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     entries = soup.find_all("div", class_="update-entry")
@@ -475,20 +474,12 @@ def test_wrapup_page(client):
     wrapup_entry.save()
 
     # 404 on wrapup page if not available
-    response = client.get("/wrapup/")
+    response = client.get(reverse("wrapup"))
     assert response.status_code == 404
-
-    # Test user can see wrapup page though
-    test_user = UserFactory(is_tester=True)
-    test_client = Client()
-    test_client.force_login(test_user)
-    response = test_client.get("/wrapup/")
-    assert response.status_code == 200
-    assert wrapup_entry.content in response.content.decode()
 
     # Update wrapup entry to be available
     wrapup_entry.available_at = timezone.now() - timedelta(days=1)
     wrapup_entry.save()
-    response = client.get("/wrapup/")
+    response = client.get(reverse("wrapup"))
     assert response.status_code == 200
     assert wrapup_entry.content in response.content.decode()

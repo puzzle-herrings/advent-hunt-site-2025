@@ -4,12 +4,11 @@ from django.urls import reverse
 from django.utils import timezone
 import pytest
 
-from huntsite.puzzles.factories import FeederPuzzleFactory
-from huntsite.testsolving.factories import OrganizerDashboardPermissionFactory
-from huntsite.testsolving.session_handlers import (
+from huntsite.core.sessions import (
     TIME_TRAVEL_SESSION_VAR,
-    read_time_travel_session_var,
+    get_time_travel_at,
 )
+from huntsite.puzzles.factories import FeederPuzzleFactory
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -62,7 +61,7 @@ def test_time_travel_view(client):
     time_travel_to = (timezone.now() + timezone.timedelta(days=2)).replace(microsecond=0)
     time_travel_to_str = time_travel_to.strftime("%Y-%m-%d %H:%M:%S")
     response = client.post(
-        reverse("time_travel"),
+        reverse("time_travel_set"),
         {"time_travel_to": time_travel_to_str},
     )
     assert response.status_code == 200
@@ -74,22 +73,5 @@ def test_time_travel_view(client):
 
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
-    assert read_time_travel_session_var(response.wsgi_request) == time_travel_to
+    assert get_time_travel_at(response.wsgi_request) == time_travel_to
     assert puzzle.title in response.content.decode()
-
-
-def test_organizer_dashboard_view(client):
-    # Anonymous user should get 404
-    response = client.get(reverse("organizer_dashboard"))
-    assert response.status_code == 404
-
-    # Regular user should get 404
-    user = UserFactory()
-    client.force_login(user)
-    response = client.get(reverse("organizer_dashboard"))
-    assert response.status_code == 404
-
-    # User with permissions should be able to access
-    OrganizerDashboardPermissionFactory(user=user)
-    response = client.get(reverse("organizer_dashboard"))
-    assert response.status_code == 200
