@@ -48,11 +48,7 @@ def time_travel_set(request):
     """View to allow users to time travel."""
     form = TimeTravelForm(request.POST)
     if form.is_valid():
-        logger.success(
-            f"User {request.user} is time traveling to {form.cleaned_data['time_travel_to']}."
-        )
         time_travel_to = form.cleaned_data["time_travel_to"]
-        logger.info(f"Time traveling to: {time_travel_to}")
         sessions.set_time_travel_at(request, time_travel_to)
         messages.success(request, "Time travel successful.")
         response = HttpResponse("Traveling through time...")

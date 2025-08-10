@@ -16,7 +16,7 @@ from huntsite.users.models import User
 
 @transaction.atomic
 def user_deactivate(user: User):
-    logger.info("Deactivating user {user}", user=user)
+    logger.debug(f"Deactivating user '{user.username}'...", event="user_deactivate_start")
     user.is_active = False
     old_username = user.username
     user.username = f"deactivated-{old_username}"
@@ -30,19 +30,19 @@ def user_deactivate(user: User):
     email_addresses = EmailAddress.objects.filter(user=user)
     email_addresses.delete()
     logger.success(
-        "Deactivated user {old_username}, new username is {user}",
+        f"Deactivated user {old_username}, new username is {user.username}",
         old_username=old_username,
-        user=user,
+        new_username=user.username,
+        event="user_deactivate",
     )
 
 
 def user_clear_password(user: User):
     """Clears a user password. This makes them unable to log in until they perform a password
     reset."""
-    logger.info("Clearing password for user {user}", user=user)
     user.set_password("")
     user.save()
-    logger.success("Cleared password for user {user}", user=user)
+    logger.success(f"Cleared password for user '{user.username}'", event="user_clear_password")
 
 
 def email_address_select_all_active():
