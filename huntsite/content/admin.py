@@ -11,12 +11,6 @@ class AboutEntryAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     ordering = ("order_by",)
 
 
-@admin.register(models.StoryEntry)
-class StoryEntryAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ("title", "order_by", "puzzle")
-    ordering = ("order_by",)
-
-
 @admin.register(models.AttributionsEntry)
 class AttributionsEntryAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("title", "order_by")

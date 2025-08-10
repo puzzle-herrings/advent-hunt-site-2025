@@ -22,15 +22,6 @@ class AboutEntryFactory(factory.django.DjangoModelFactory):
     order_by = factory.Sequence(lambda n: n)
 
 
-class StoryEntryFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = models.StoryEntry
-
-    title = factory.Faker("sentence")
-    content = factory.LazyFunction(content_factory)
-    order_by = factory.Sequence(lambda n: n)
-
-
 def attributions_entry_content_factory():
     return "\n".join("- " + fake.sentence() for _ in range(3))
 
