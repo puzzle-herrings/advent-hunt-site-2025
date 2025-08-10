@@ -30,6 +30,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
     """Function to handle the submission of a guess to a puzzle."""
     with logger.contextualize(
         puzzle=puzzle.title,
+        puzzle_key=puzzle.natural_key,
         puzzle_type=puzzle.puzzle_type,
         guess=guess_text,
     ):
