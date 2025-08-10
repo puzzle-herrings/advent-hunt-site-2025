@@ -161,7 +161,7 @@ def supermeta_unlock(user: User):
         state.has_supermeta_unlocked = True
         state.save(update_fields=["has_supermeta_unlocked"])
         logger.info(
-            "Team '{team_name}' ({username}) has unlocked the supermeta.",
+            f"Team '{user.team_name}' ({user.username}) has unlocked the supermeta.",
             event="supermeta_unlocked",
         )
     return state
