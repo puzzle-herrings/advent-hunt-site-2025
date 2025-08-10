@@ -70,10 +70,13 @@ def puzzle_detail_serverside(request, slug: str):
         )
         puzzle = get_object_or_404(queryset, slug=slug)
 
-        logger.trace(
-            "Team '{user.team_name}' is viewing puzzle {puzzle}.",
-            user=request.user,
-            puzzle=puzzle,
+        logger.info(
+            f"Team '{request.user.team_name}' ({request.user.username}) is viewing "
+            f"puzzle {puzzle}.",
+            event="puzzle_view",
+            puzzle=puzzle.title,
+            puzzle_key=puzzle.natural_key,
+            puzzle_type=puzzle.puzzle_type,
         )
         context = {
             "puzzle": puzzle,
@@ -112,9 +115,14 @@ def puzzle_detail_serverside(request, slug: str):
                 )
         else:
             logger.error(
-                "Team '{user.team_name}' submitted invalid guess for puzzle {puzzle}: {payload}",
+                f"Team '{request.user.team_name}' ({request.user.username}) submitted "
+                f"invalid guess for puzzle {puzzle}: {request.POST}",
+                event="guess_invalid",
                 user=request.user,
                 puzzle=puzzle,
+                puzzle_key=puzzle.natural_key,
+                puzzle_type=puzzle.puzzle_type,
+                form_errors=form.errors,
                 payload=request.POST,
             )
             context["evaluation_message"] = "Sorry, something went wrong!"

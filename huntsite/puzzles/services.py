@@ -28,92 +28,100 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
 @transaction.atomic
 def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEvaluation, str]:
     """Function to handle the submission of a guess to a puzzle."""
-    logger.trace(
-        "Team '{user.team_name}' submitted guess for puzzle {puzzle}: {guess}",
-        user=user,
-        puzzle=puzzle,
+    with logger.contextualize(
+        puzzle=puzzle.title,
+        puzzle_key=puzzle.natural_key,
+        puzzle_type=puzzle.puzzle_type,
         guess=guess_text,
-    )
-
-    guess_text_normalized = normalize_answer(guess_text)
-
-    # Check if guess already exists
-    if Guess.objects.filter(
-        user=user, puzzle=puzzle, text_normalized=guess_text_normalized
-    ).exists():
-        logger.trace("Guess was 'already_submitted'.")
-        return ALREADY_SUBMITTED, GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED]
-
-    for intermediate_answer in puzzle.intermediate_answers.all():
-        if intermediate_answer.answer_normalized == guess_text_normalized:
-            evaluation = GuessEvaluation.INTERMEDIATE
-            label = intermediate_answer.label
-            if intermediate_answer.message:
-                message = intermediate_answer.message
-            else:
-                message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
-            break
-    else:
-        if puzzle.secret_answer and puzzle.secret_answer_normalized == guess_text_normalized:
-            evaluation = GuessEvaluation.SECRET
-        elif puzzle.answer_normalized == guess_text_normalized:
-            evaluation = GuessEvaluation.CORRECT
-        else:
-            evaluation = GuessEvaluation.INCORRECT
-        label = ""
-        message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
-
-    logger.trace("Guess was '{evaluation}'.", evaluation=evaluation)
-
-    guess = Guess(
-        user=user,
-        puzzle=puzzle,
-        text=guess_text,
-        text_normalized=guess_text_normalized,
-        evaluation=evaluation,
-        label=label,
-    )
-    guess.full_clean()
-    guess.save()
-
-    if evaluation == GuessEvaluation.CORRECT:
-        solve = Solve(user=user, puzzle=puzzle, is_secret=False)
-        solve.full_clean()
-        solve.save()
-
-        logger.info("Team '{user.team_name}' solved puzzle '{puzzle}'!", user=user, puzzle=puzzle)
-
-        if puzzle.puzzle_type == PuzzleType.META:
-            # Increment meta solve count
-            state = user.puzzle_state
-            state.meta_solve_count += 1
-            state.save(update_fields=["meta_solve_count"])
-
-            # Check for supermeta unlock
-            if state.meta_solve_count >= 4:
-                supermeta_unlock(user)
-
-    elif evaluation == GuessEvaluation.SECRET:
-        solve = Solve(user=user, puzzle=puzzle, is_secret=True)
-        solve.full_clean()
-        solve.save()
+    ):
         logger.info(
-            "Team '{user.team_name}' found secret answer for puzzle '{puzzle}'!",
+            f"Team '{user.team_name}' ({user.username}) "
+            f"submitted guess for puzzle {puzzle}: {guess_text}",
+            event="guess_submit",
+        )
+
+        guess_text_normalized = normalize_answer(guess_text)
+
+        # Check if guess already exists
+        if Guess.objects.filter(
+            user=user, puzzle=puzzle, text_normalized=guess_text_normalized
+        ).exists():
+            logger.info("Guess was 'already_submitted'.", event="guess_already_submitted")
+            return ALREADY_SUBMITTED, GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED]
+
+        for intermediate_answer in puzzle.intermediate_answers.all():
+            if intermediate_answer.answer_normalized == guess_text_normalized:
+                evaluation = GuessEvaluation.INTERMEDIATE
+                label = intermediate_answer.label
+                if intermediate_answer.message:
+                    message = intermediate_answer.message
+                else:
+                    message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
+                break
+        else:
+            if puzzle.secret_answer and puzzle.secret_answer_normalized == guess_text_normalized:
+                evaluation = GuessEvaluation.SECRET
+            elif puzzle.answer_normalized == guess_text_normalized:
+                evaluation = GuessEvaluation.CORRECT
+            else:
+                evaluation = GuessEvaluation.INCORRECT
+            label = ""
+            message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
+
+        logger.info(f"Guess was '{evaluation}'.", evaluation=evaluation)
+
+        guess = Guess(
             user=user,
             puzzle=puzzle,
+            text=guess_text,
+            text_normalized=guess_text_normalized,
+            evaluation=evaluation,
+            label=label,
         )
-        mark_discovered_secrets(user)
+        guess.full_clean()
+        guess.save()
 
-        # Increment secret solve count
-        state = user.puzzle_state
-        state.secret_solve_count += 1
-        state.save(update_fields=["secret_solve_count"])
+        if evaluation == GuessEvaluation.CORRECT:
+            solve = Solve(user=user, puzzle=puzzle, is_secret=False)
+            solve.full_clean()
+            solve.save()
 
-        # Check for secret meta unlock
-        if state.secret_solve_count >= 3:
-            secret_meta_unlock(user)
+            logger.info(
+                f"Team '{user.team_name}' ({user.username}) solved puzzle '{puzzle}'!",
+                event="puzzle_solved",
+            )
 
-    return evaluation, message
+            if puzzle.puzzle_type == PuzzleType.META:
+                # Increment meta solve count
+                state = user.puzzle_state
+                state.meta_solve_count += 1
+                state.save(update_fields=["meta_solve_count"])
+
+                # Check for supermeta unlock
+                if state.meta_solve_count >= 4:
+                    supermeta_unlock(user)
+
+        elif evaluation == GuessEvaluation.SECRET:
+            solve = Solve(user=user, puzzle=puzzle, is_secret=True)
+            solve.full_clean()
+            solve.save()
+            logger.info(
+                f"Team '{user.team_name}' ({user.username}) found secret answer "
+                f"for puzzle '{puzzle}'!",
+                event="puzzle_secret_solved",
+            )
+            mark_discovered_secrets(user)
+
+            # Increment secret solve count
+            state = user.puzzle_state
+            state.secret_solve_count += 1
+            state.save(update_fields=["secret_solve_count"])
+
+            # Check for secret meta unlock
+            if state.secret_solve_count >= 3:
+                secret_meta_unlock(user)
+
+        return evaluation, message
 
 
 @transaction.atomic
@@ -124,8 +132,9 @@ def mark_discovered_secrets(user: User):
         state.has_discovered_secrets = True
         state.save(update_fields=["has_discovered_secrets"])
         logger.info(
-            "Team '{user.team_name}' has discovered secret answers for the first time.",
-            user=user,
+            f"Team '{user.team_name}' ({user.username}) has discovered secret answers "
+            "for the first time.",
+            event="secrets_discovered",
         )
     return state
 
@@ -138,8 +147,8 @@ def secret_meta_unlock(user: User):
         state.has_secret_meta_unlocked = True
         state.save(update_fields=["has_secret_meta_unlocked"])
         logger.info(
-            "Team '{user.team_name}' has unlocked the secret meta.",
-            user=user,
+            f"Team '{user.team_name}' ({user.username}) has unlocked the secret meta.",
+            event="secret_meta_unlocked",
         )
     return state
 
@@ -152,8 +161,8 @@ def supermeta_unlock(user: User):
         state.has_supermeta_unlocked = True
         state.save(update_fields=["has_supermeta_unlocked"])
         logger.info(
-            "Team '{user.team_name}' has unlocked the supermeta.",
-            user=user,
+            f"Team '{user.team_name}' ({user.username}) has unlocked the supermeta.",
+            event="supermeta_unlocked",
         )
     return state
 

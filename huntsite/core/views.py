@@ -6,7 +6,6 @@ from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_POST, require_safe
-from loguru import logger
 
 from huntsite.core import sessions
 from huntsite.core.forms import TimeTravelForm
@@ -48,11 +47,7 @@ def time_travel_set(request):
     """View to allow users to time travel."""
     form = TimeTravelForm(request.POST)
     if form.is_valid():
-        logger.success(
-            f"User {request.user} is time traveling to {form.cleaned_data['time_travel_to']}."
-        )
         time_travel_to = form.cleaned_data["time_travel_to"]
-        logger.info(f"Time traveling to: {time_travel_to}")
         sessions.set_time_travel_at(request, time_travel_to)
         messages.success(request, "Time travel successful.")
         response = HttpResponse("Traveling through time...")

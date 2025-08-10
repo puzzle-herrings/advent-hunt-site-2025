@@ -124,12 +124,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Third-party middleware
     "allauth.account.middleware.AccountMiddleware",
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
     # Custom middleware
-    "huntsite.core.logging.logging_middleware",
+    "huntsite.core.middleware.RequestIdMiddleware",
     "huntsite.core.middleware.TimeTravelMiddleware",
     "huntsite.core.middleware.HuntStateMiddleware",
+    "huntsite.core.middleware.LogContextMiddleware",
 ]
+
+if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+    MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
 
 ROOT_URLCONF = "project.urls"
 
@@ -171,20 +174,14 @@ LOGGING = {
             "class": "huntsite.core.logging.InterceptHandler",
         },
     },
+    "root": {
+        "handlers": ["console"],
+        "level": env("LOG_LEVEL", "INFO"),
+    },
     "loggers": {
         "django": {
-            "handlers": ["console"],
-            "level": env("DJANGO_LOG_LEVEL", "INFO"),
-        },
-        "django.request": {
-            "handlers": ["console"],
-            "level": env("DJANGO_REQUEST_LOG_LEVEL", "WARNING"),
-            "propagate": False,
-        },
-        "django.server": {
-            "handlers": ["console"],
-            "level": env("DJANGO_SERVER_LOG_LEVEL", "WARNING"),
-            "propagate": False,
+            "level": env("DJANGO_LOG_LEVEL", "WARNING"),
+            "propagate": True,
         },
     },
 }
@@ -213,14 +210,49 @@ elif DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
     # No logging
     pass
 
-# Logtail
-LOGTAIL_SOURCE_TOKEN = env("LOGTAIL_SOURCE_TOKEN", None)
-# if LOGTAIL_SOURCE_TOKEN:
-#     from logtail import LogtailHandler
+# Logfire
+if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
+    import logfire
 
-#     logger.info("Adding logtail handler...")
-#     logtail_handler = LogtailHandler(source_token=LOGTAIL_SOURCE_TOKEN)
-#     logger.add(logtail_handler, format=PRODUCTION_FORMAT, backtrace=False, diagnose=False)
+    def logfire_filter(record):
+        if record["name"].startswith("huntsite") or record["name"].startswith("project.settings"):
+            return True
+        return record["level"].no >= logger.level(env("LOGFIRE_ROOT_LOG_LEVEL")).no
+
+    logger.add(
+        **logfire.loguru_handler(),
+        filter=logfire_filter,
+        level=env("LOGFIRE_APP_LOG_LEVEL", "INFO"),
+    )
+
+    excluded_url_patterns = []
+    if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+        excluded_url_patterns += [
+            r"^https?://[^/]+/static/.*$",
+            r"^https?://[^/]+/__debug__/.*$",
+        ]
+
+    logfire.configure(
+        token=env("LOGFIRE_TOKEN"),
+        service_name="advent-hunt-web",
+        environment=DEPLOY_ENVIRONMENT,
+        send_to_logfire="if-token-present",
+    )
+    logfire.instrument_django(
+        excluded_urls=",".join(excluded_url_patterns),
+    )
+    # logfire.instrument_sqlite3()
+    # logfire.instrument_system_metrics()
+
+
+# Logtail
+if env.bool("LOGTAIL_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
+    LOGTAIL_SOURCE_TOKEN = env("LOGTAIL_SOURCE_TOKEN", None)
+    from logtail import LogtailHandler
+
+    logger.info("Adding logtail handler...")
+    logtail_handler = LogtailHandler(source_token=LOGTAIL_SOURCE_TOKEN)
+    logger.add(logtail_handler, format=PRODUCTION_FORMAT, backtrace=False, diagnose=False)
 
 
 ## Database
@@ -238,6 +270,7 @@ else:
 DATABASES = {
     "default": env.dj_db_url("DATABASE_URL", **database_kwargs),
 }
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
@@ -407,27 +440,28 @@ logger.info("Server emails will have reply-to address: " + EMAIL_REPLY_TO)
 
 ## Error and Performance Monitoring / Sentry
 
-SENTRY_DSN = env("SENTRY_DSN", None)
-SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", 0.01)
+if SENTRY_ENABLED := env.bool("SENTRY_ENABLED", default=False):
+    SENTRY_DSN = env("SENTRY_DSN", None)
+    SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", 0.01)
 
-SENTRY_EXTRA_SCRUB_LIST = [
-    "password1",
-    "password2",
-]
+    SENTRY_EXTRA_SCRUB_LIST = [
+        "password1",
+        "password2",
+    ]
 
-if SENTRY_DSN and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
-    sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        integrations=[DjangoIntegration()],
-        auto_session_tracking=False,
-        traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
-        release="1.0.0",
-        environment=DEPLOY_ENVIRONMENT,
-        event_scrubber=EventScrubber(DEFAULT_DENYLIST + SENTRY_EXTRA_SCRUB_LIST),
-    )
-    logger.info(
-        "Initialized Sentry SDK with traces sample rate: " + str(SENTRY_TRACES_SAMPLE_RATE)
-    )
+    if SENTRY_DSN and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
+        sentry_sdk.init(
+            dsn=SENTRY_DSN,
+            integrations=[DjangoIntegration()],
+            auto_session_tracking=False,
+            traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
+            release="1.0.0",
+            environment=DEPLOY_ENVIRONMENT,
+            event_scrubber=EventScrubber(DEFAULT_DENYLIST + SENTRY_EXTRA_SCRUB_LIST),
+        )
+        logger.info(
+            "Initialized Sentry SDK with traces sample rate: " + str(SENTRY_TRACES_SAMPLE_RATE)
+        )
 
 ## HTML Meta Tag Data
 

@@ -1,5 +1,6 @@
 from django.utils import timezone
 from loguru import logger
+import shortuuid
 
 import huntsite.core.sessions as sessions
 from huntsite.core.utils import get_hunt_state
@@ -16,13 +17,6 @@ class TimeTravelMiddleware:
         else:
             request.time_traveling_at = None
         request.effective_now = request.time_traveling_at or timezone.now()
-        if request.time_traveling_at:
-            logger.trace(
-                "User {user} is time traveling at {time_traveling_at}",
-                user=request.user,
-                time_traveling_at=request.time_traveling_at,
-            )
-
         response = self.get_response(request)
         return response
 
@@ -41,3 +35,41 @@ class HuntStateMiddleware:
 
         response = self.get_response(request)
         return response
+
+
+class RequestIdMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # Create a unique request ID
+        request_id = shortuuid.uuid()
+        request.request_id = request_id
+        response = self.get_response(request)
+        response["X-Request-ID"] = request_id
+        return response
+
+
+class LogContextMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        with logger.contextualize(
+            request_id=request.request_id,
+            user_id=request.user.id if request.user.is_authenticated else None,
+            username=request.user.username if request.user.is_authenticated else None,
+            team_name=request.user.team_name if request.user.is_authenticated else None,
+            user_is_tester=request.user.is_tester if request.user.is_authenticated else False,
+            user_is_organizer=(
+                request.user.is_organizer if request.user.is_authenticated else False
+            ),
+            user_is_staff=request.user.is_staff if request.user.is_authenticated else False,
+            time_traveling_at=(
+                request.time_traveling_at.isoformat() if request.time_traveling_at else None
+            ),
+            effective_now=request.effective_now.isoformat(),
+            hunt_state=str(request.hunt_state),
+        ):
+            response = self.get_response(request)
+            return response

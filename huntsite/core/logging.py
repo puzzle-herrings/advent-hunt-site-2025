@@ -1,7 +1,5 @@
 import inspect
 import logging
-import time
-import uuid
 
 import django.utils.log
 from loguru import logger
@@ -35,31 +33,3 @@ class InterceptHandler(logging.Handler):
             depth += 1
 
         logger.opt(depth=depth, exception=record.exc_info).log(level, record.getMessage())
-
-
-# https://betterstack.com/community/guides/logging/loguru/#creating-a-request-logging-middleware
-def logging_middleware(get_response):
-    def middleware(request):
-        # Create a request ID
-        request_id = str(uuid.uuid4())
-
-        # Add context to all loggers in all views
-        with logger.contextualize(request_id=request_id):
-            start_time = time.perf_counter()
-            response = get_response(request)
-            elapsed_ms = (time.perf_counter() - start_time) * 1000
-
-            # After the response is received
-            logger.info(
-                "{method} '{path}' {status_code} ({elapsed_ms:.0f} ms)",
-                method=request.method,
-                path=request.path,
-                status_code=response.status_code,
-                elapsed_ms=elapsed_ms,
-            )
-
-            response["X-Request-ID"] = request_id
-
-            return response
-
-    return middleware
