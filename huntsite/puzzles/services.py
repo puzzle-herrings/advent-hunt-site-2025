@@ -105,7 +105,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             solve.full_clean()
             solve.save()
             logger.info(
-                f"Team '{user.team_name}' ({user.username}) found secret answer for puzzle '{puzzle}'!",
+                f"Team '{user.team_name}' ({user.username}) found secret answer "
+                f"for puzzle '{puzzle}'!",
                 event="puzzle_secret_solved",
             )
             mark_discovered_secrets(user)
@@ -130,7 +131,8 @@ def mark_discovered_secrets(user: User):
         state.has_discovered_secrets = True
         state.save(update_fields=["has_discovered_secrets"])
         logger.info(
-            f"Team '{user.team_name}' ({user.username}) has discovered secret answers for the first time.",
+            f"Team '{user.team_name}' ({user.username}) has discovered secret answers "
+            "for the first time.",
             event="secrets_discovered",
         )
     return state

@@ -1,7 +1,5 @@
 import inspect
 import logging
-import time
-import uuid
 
 import django.utils.log
 from loguru import logger
