@@ -445,10 +445,6 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Correct" in eval_message.text
 
 
-def test_puzzle_solve_with_story_unlock(client):
-    pass
-
-
 def test_puzzle_answer_checker_hunt_state(settings):
     """Serverside answer checker while hunt is live, clientside answer checker while hunt is
     ended."""

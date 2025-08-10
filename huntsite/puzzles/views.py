@@ -1,14 +1,11 @@
 import base64
 import json
 
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
-from django.urls import reverse
-from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_http_methods, require_safe
 from loguru import logger
 
@@ -98,21 +95,6 @@ def puzzle_detail_serverside(request, slug: str):
             guess_text = form.cleaned_data["guess"]
             evaluation, message = puzzle_services.guess_submit(puzzle, request.user, guess_text)
             context["evaluation_message"] = message
-            # Check for story unlock
-            if evaluation == GuessEvaluation.CORRECT and hasattr(puzzle, "storyentry"):
-                story_unlock_message = mark_safe(
-                    """You've unlocked a new story entry: <a href="{url}">"{title}"</a>""".format(
-                        url=reverse("story"),
-                        title=puzzle.storyentry.title,
-                    )
-                )
-                context["story_unlock_message"] = story_unlock_message
-                messages.add_message(
-                    request,
-                    level=messages.INFO,
-                    message=story_unlock_message,
-                    extra_tags="story-unlock",
-                )
         else:
             logger.error(
                 f"Team '{request.user.team_name}' ({request.user.username}) submitted "
