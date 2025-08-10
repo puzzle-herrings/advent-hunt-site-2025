@@ -43,7 +43,7 @@ class RequestIdMiddleware:
 
     def __call__(self, request):
         # Create a unique request ID
-        request_id = request.headers.get("X-Request-ID") or shortuuid.uuid()
+        request_id = shortuuid.uuid()
         request.request_id = request_id
         response = self.get_response(request)
         response["X-Request-ID"] = request_id
