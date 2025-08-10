@@ -68,7 +68,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             label = ""
             message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
 
-        logger.info("Guess was '{evaluation}'.", evaluation=evaluation)
+        logger.info(f"Guess was '{evaluation}'.", evaluation=evaluation)
 
         guess = Guess(
             user=user,
