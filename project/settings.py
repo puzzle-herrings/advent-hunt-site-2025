@@ -124,12 +124,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Third-party middleware
     "allauth.account.middleware.AccountMiddleware",
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
     # Custom middleware
-    # "huntsite.core.logging.logging_middleware",
+    "huntsite.core.middleware.RequestIdMiddleware",
     "huntsite.core.middleware.TimeTravelMiddleware",
     "huntsite.core.middleware.HuntStateMiddleware",
+    "huntsite.core.middleware.LogContextMiddleware",
 ]
+
+if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+    MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
 
 ROOT_URLCONF = "project.urls"
 
@@ -163,42 +166,23 @@ WSGI_APPLICATION = "project.wsgi.application"
 
 ## Logging
 
-# LOGGING = {
-#     "version": 1,
-#     "disable_existing_loggers": False,
-#     "handlers": {
-#         "console": {
-#             "class": "huntsite.core.logging.InterceptHandler",
-#         },
-#     },
-#     "loggers": {
-#         "django": {
-#             "handlers": ["console"],
-#             "level": env("DJANGO_LOG_LEVEL", "INFO"),
-#         },
-#         "django.request": {
-#             "handlers": ["console"],
-#             "level": env("DJANGO_REQUEST_LOG_LEVEL", "WARNING"),
-#             "propagate": False,
-#         },
-#         "django.server": {
-#             "handlers": ["console"],
-#             "level": env("DJANGO_SERVER_LOG_LEVEL", "WARNING"),
-#             "propagate": False,
-#         },
-#     },
-# }
-
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {
         "console": {
-            "class": "logging.StreamHandler",
+            "class": "huntsite.core.logging.InterceptHandler",
         },
     },
     "root": {
         "handlers": ["console"],
+        "level": env("LOG_LEVEL", "INFO"),
+    },
+    "loggers": {
+        "django": {
+            "level": env("DJANGO_LOG_LEVEL", "WARNING"),
+            "propagate": True,
+        },
     },
 }
 
@@ -230,24 +214,29 @@ elif DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
 if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
     import logfire
 
-    # LOGGING["handlers"]["logfire"] = {
-    #     "class": "logfire.LogfireLoggingHandler",
-    #     "level": env("LOGFIRE_LOGGING_LEVEL", "WARNING"),
-    # }
-    # LOGGING["root"]["handlers"].append("logfire")
-    # logfire.configure()
+    def logfire_filter(record):
+        if record["name"].startswith("huntsite") or record["name"].startswith("project.settings"):
+            return True
+        return record["level"].no >= logger.level(env("LOGFIRE_ROOT_LOG_LEVEL")).no
 
-    logger.add(**logfire.loguru_handler())
+    logger.add(
+        **logfire.loguru_handler(),
+        filter=logfire_filter,
+        level=env("LOGFIRE_APP_LOG_LEVEL", "INFO"),
+    )
 
-    excluded_url_patterns = [
-        r"^https?://[^/]+/static/.*$",
-        r"^https?://[^/]+/__debug__/.*$",
-    ]
+    excluded_url_patterns = []
+    if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+        excluded_url_patterns += [
+            r"^https?://[^/]+/static/.*$",
+            r"^https?://[^/]+/__debug__/.*$",
+        ]
 
     logfire.configure(
         token=env("LOGFIRE_TOKEN"),
         service_name="advent-hunt-web",
         environment=DEPLOY_ENVIRONMENT,
+        send_to_logfire="if-token-present",
     )
     logfire.instrument_django(
         excluded_urls=",".join(excluded_url_patterns),
@@ -281,6 +270,7 @@ else:
 DATABASES = {
     "default": env.dj_db_url("DATABASE_URL", **database_kwargs),
 }
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field

@@ -10,4 +10,4 @@ class PuzzlesConfig(AppConfig):
 
         import logfire
 
-        logfire.install_auto_tracing(modules=["huntsite.puzzles.services"], min_duration=0.0)
+        logfire.install_auto_tracing(modules=["huntsite.puzzles.services"], min_duration=0.01)

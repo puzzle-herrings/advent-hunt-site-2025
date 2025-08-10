@@ -25,6 +25,7 @@ dependencies = [
   "redis[hiredis]",
   # "uvicorn",
   "sentry-sdk[django]",
+  "shortuuid",
   "whitenoise[brotli]",
 ]
 
