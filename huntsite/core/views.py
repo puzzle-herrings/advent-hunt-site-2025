@@ -6,7 +6,6 @@ from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_POST, require_safe
-from loguru import logger
 
 from huntsite.core import sessions
 from huntsite.core.forms import TimeTravelForm
