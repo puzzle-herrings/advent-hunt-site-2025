@@ -101,6 +101,7 @@ INSTALLED_APPS = [
     "django_no_queryset_admin_actions",
     "robots",
     "solo",
+    "template_partials",
     # Local apps
     "huntsite.content",
     "huntsite.core",

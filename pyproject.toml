@@ -15,6 +15,7 @@ dependencies = [
   "django-no-queryset-admin-actions",
   "django-robots>=4.0.0",
   "django-solo",
+  "django-template-partials",
   "environs[django]",
   "gunicorn",
   "logfire[django,psycopg2,system-metrics]",
