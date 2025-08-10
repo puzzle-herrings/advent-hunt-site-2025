@@ -28,7 +28,7 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
 @transaction.atomic
 def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEvaluation, str]:
     """Function to handle the submission of a guess to a puzzle."""
-    logger.trace(
+    logger.info(
         "Team '{user.team_name}' submitted guess for puzzle {puzzle}: {guess}",
         user=user,
         puzzle=puzzle,
@@ -41,7 +41,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
     if Guess.objects.filter(
         user=user, puzzle=puzzle, text_normalized=guess_text_normalized
     ).exists():
-        logger.trace("Guess was 'already_submitted'.")
+        logger.info("Guess was 'already_submitted'.")
         return ALREADY_SUBMITTED, GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED]
 
     for intermediate_answer in puzzle.intermediate_answers.all():
@@ -63,7 +63,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         label = ""
         message = GUESS_RESPONSE_DEFAULT_MESSAGES[evaluation]
 
-    logger.trace("Guess was '{evaluation}'.", evaluation=evaluation)
+    logger.info("Guess was '{evaluation}'.", evaluation=evaluation)
 
     guess = Guess(
         user=user,

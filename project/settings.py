@@ -196,42 +196,11 @@ LOGGING = {
         "console": {
             "class": "logging.StreamHandler",
         },
-        "logfire": {
-            "class": "logfire.LogfireLoggingHandler",
-            "level": env("LOGFIRE_LOGGING_LEVEL", "INFO"),
-        },
     },
     "root": {
-        "handlers": ["logfire"],
+        "handlers": ["console"],
     },
 }
-
-# Logfire
-if env.bool("LOGFIRE_ENABLED", default=False):
-    import logfire
-
-    LOGGING["handlers"]["logfire"] = {
-        "class": "logfire.LogfireLoggingHandler",
-        "level": env("LOGFIRE_LOGGING_LEVEL", "INFO"),
-    }
-    logfire.configure()
-
-    excluded_url_patterns = [
-        r"^https?://[^/]+/static/.*$",
-        r"^https?://[^/]+/__debug__/.*$",
-    ]
-
-    logfire.configure(
-        service_name="advent-hunt-web",
-        token=env("LOGFIRE_TOKEN", None),
-        environment=DEPLOY_ENVIRONMENT,
-    )
-    logfire.instrument_django(
-        excluded_urls=",".join(excluded_url_patterns),
-    )
-    logfire.instrument_sqlite3()
-    logfire.instrument_system_metrics()
-
 
 # Loguru settings
 
@@ -257,8 +226,38 @@ elif DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
     # No logging
     pass
 
+# Logfire
+if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
+    import logfire
+
+    # LOGGING["handlers"]["logfire"] = {
+    #     "class": "logfire.LogfireLoggingHandler",
+    #     "level": env("LOGFIRE_LOGGING_LEVEL", "WARNING"),
+    # }
+    # LOGGING["root"]["handlers"].append("logfire")
+    # logfire.configure()
+
+    logger.add(**logfire.loguru_handler())
+
+    excluded_url_patterns = [
+        r"^https?://[^/]+/static/.*$",
+        r"^https?://[^/]+/__debug__/.*$",
+    ]
+
+    logfire.configure(
+        token=env("LOGFIRE_TOKEN"),
+        service_name="advent-hunt-web",
+        environment=DEPLOY_ENVIRONMENT,
+    )
+    logfire.instrument_django(
+        excluded_urls=",".join(excluded_url_patterns),
+    )
+    # logfire.instrument_sqlite3()
+    # logfire.instrument_system_metrics()
+
+
 # Logtail
-if LOGTAIL_ENABLED := env.bool("LOGTAIL_ENABLED", default=False):
+if env.bool("LOGTAIL_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
     LOGTAIL_SOURCE_TOKEN = env("LOGTAIL_SOURCE_TOKEN", None)
     from logtail import LogtailHandler
 
