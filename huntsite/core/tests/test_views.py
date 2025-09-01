@@ -44,7 +44,7 @@ def test_tester_controls_in_views(client):
         assert soup.find("div", class_="tester-controls-container")
 
 
-def test_time_travel_view(client):
+def test_time_travel_set_view(client):
     user = UserFactory(is_tester=True)
     client.force_login(user)
 
