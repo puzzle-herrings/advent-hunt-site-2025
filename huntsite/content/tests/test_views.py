@@ -1,7 +1,6 @@
 from datetime import timedelta
 
 from bs4 import BeautifulSoup
-from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 import pytest
@@ -29,7 +28,7 @@ def test_home_page(client):
     assert "Advent Puzzle Hunt" in response.content.decode()
 
 
-def test_home_page_story_content(client):
+def test_home_page_story_content(client, settings):
     """Story content changes based on hunt state."""
     StoryContentFactory()
 

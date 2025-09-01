@@ -60,6 +60,26 @@ pytestmark = pytest.mark.django_db
 #     assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
 
 
+def test_puzzle_list_view_story(client, settings):
+    """Story content changes based on hunt state."""
+    # Prehunt
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get("/puzzles/")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("div", {"id": "story-card"})
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    response = client.get("/puzzles/")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", {"id": "story-card"})
+
+
 def test_puzzle_detail_auth(client):
     """Puzzle detail page requires logged in user."""
     puzzle = FeederPuzzleFactory()
