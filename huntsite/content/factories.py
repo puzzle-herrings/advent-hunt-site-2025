@@ -8,7 +8,7 @@ from huntsite.content import models
 fake = Faker()
 
 
-def content_factory(intro=None):
+def content_factory(intro: str | None = None):
     nb = random.randint(1, 3)
     out = "\n\n".join(fake.paragraph(nb_sentences=random.randint(8, 12)) for _ in range(nb))
     if intro:
