@@ -44,3 +44,12 @@ class UpdateEntryFactory(factory.django.DjangoModelFactory):
         model = models.UpdateEntry
 
     content = factory.LazyFunction(update_entry_content_factory)
+
+
+class StoryContentFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = models.StoryContent
+
+    prehunt_story = factory.LazyFunction(content_factory)
+    live_story_preview = factory.LazyFunction(content_factory)
+    live_story = factory.LazyFunction(content_factory)

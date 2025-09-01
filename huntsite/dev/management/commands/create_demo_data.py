@@ -186,4 +186,7 @@ class Command(BaseCommand):
                     published_at=timezone.now() - timezone.timedelta(days=i)
                 )
 
+            logger.info("Creating story content...")
+            content_factories.StoryContentFactory()
+
         logger.success("create_demo_data complete.")

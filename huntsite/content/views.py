@@ -8,7 +8,8 @@ from huntsite.puzzles import models as puzzle_models
 
 @require_safe
 def home_page(request):
-    return TemplateResponse(request, "home.html", {})
+    content = models.StoryContent.get_solo()
+    return TemplateResponse(request, "home.html", {"content": content})
 
 
 @require_safe

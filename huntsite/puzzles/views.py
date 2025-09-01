@@ -9,6 +9,7 @@ from django.template.response import TemplateResponse
 from django.views.decorators.http import require_http_methods, require_safe
 from loguru import logger
 
+from huntsite.content.models import StoryContent
 from huntsite.core.sessions import get_time_travel_at
 from huntsite.core.utils import HuntState
 from huntsite.puzzles.forms import GuessForm
@@ -36,7 +37,11 @@ def puzzle_list(request):
             filter_evaluations=[GuessEvaluation.INCORRECT],
         )
 
+    # story content
+    content = StoryContent.get_solo()
+
     context = {
+        "content": content,
         "day_spine": list(range(1, 25)),
         "puzzles": queryset,
         "PuzzleType": PuzzleType,
