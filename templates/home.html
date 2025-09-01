@@ -1,39 +1,32 @@
 {% extends "base.html" %}
 {% load static %}
 {% load partials %}
-
 {% partialdef prehunt_content %}
 <div class="columns is-centered">
   <div class="column is-one-fifth has-text-centered">
     <picture class="story-art-red">
       <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-            width="198"
-            height="320"
-            alt="Placeholder.">
+           width="198"
+           height="320"
+           alt="Placeholder.">
     </picture>
   </div>
-  <div class="column is-two-fifths content">
-    {{ content.render_prehunt_story | safe }}
-  </div>
+  <div class="column is-two-fifths content">{{ content.render_prehunt_story | safe }}</div>
 </div>
 {% endpartialdef prehunt_content %}
-
 {% partialdef live_content %}
 <div class="columns is-centered">
   <div class="column is-one-fifth has-text-centered">
     <picture class="story-art-red">
       <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-            width="198"
-            height="320"
-            alt="Placeholder.">
+           width="198"
+           height="320"
+           alt="Placeholder.">
     </picture>
   </div>
-  <div class="column is-two-fifths content">
-    {{ content.render_live_story_preview | safe }}
-  </div>
+  <div class="column is-two-fifths content">{{ content.render_live_story_preview | safe }}</div>
 </div>
 {% endpartialdef live_content %}
-
 {% block body %}
   <link href="{% static 'css/home.css' %}" rel="stylesheet" />
   <section class="hero is-primary">

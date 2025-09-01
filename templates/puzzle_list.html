@@ -42,9 +42,7 @@
         <h3 class="card-header-title is-size-4">Story</h3>
         {% include "partials/card_toggle_indicator.html" %}
       </header>
-      <div class="card-content content">
-        {{ content.render_live_story | safe }}
-      </div>
+      <div class="card-content content">{{ content.render_live_story | safe }}</div>
     </div>
     {% include "partials/card_toggle_script.html" %}
   {% endif %}
