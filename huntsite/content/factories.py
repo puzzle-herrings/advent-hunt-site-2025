@@ -8,9 +8,12 @@ from huntsite.content import models
 fake = Faker()
 
 
-def content_factory():
+def content_factory(intro: str | None = None):
     nb = random.randint(1, 3)
-    return "\n\n".join(fake.paragraph(nb_sentences=random.randint(8, 12)) for _ in range(nb))
+    out = "\n\n".join(fake.paragraph(nb_sentences=random.randint(8, 12)) for _ in range(nb))
+    if intro:
+        out = " ".join((intro.strip(), out))
+    return out
 
 
 class AboutEntryFactory(factory.django.DjangoModelFactory):
@@ -44,3 +47,14 @@ class UpdateEntryFactory(factory.django.DjangoModelFactory):
         model = models.UpdateEntry
 
     content = factory.LazyFunction(update_entry_content_factory)
+
+
+class StoryContentFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = models.StoryContent
+
+    prehunt_story = factory.LazyFunction(lambda: content_factory("This is the pre-hunt story."))
+    live_story_preview = factory.LazyFunction(
+        lambda: content_factory("This is the live story preview.")
+    )
+    live_story = factory.LazyFunction(lambda: content_factory("This is the live story."))

@@ -7,11 +7,44 @@ import pytest
 
 from huntsite.content.factories import (
     AboutEntryFactory,
+    StoryContentFactory,
     UpdateEntryFactory,
 )
 from huntsite.content.models import WrapupEntry
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
+
+
+def test_home_page(client):
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    assert "Advent Puzzle Hunt" in response.content.decode()
+
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    assert "Advent Puzzle Hunt" in response.content.decode()
+
+
+def test_home_page_story_content(client, settings):
+    """Story content changes based on hunt state."""
+    StoryContentFactory()
+
+    # Prehunt
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    assert "This is the pre-hunt story." in response.content.decode()
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    assert "This is the live story preview." in response.content.decode()
 
 
 def test_about_page(client):

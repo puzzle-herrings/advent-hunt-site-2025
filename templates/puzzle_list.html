@@ -36,23 +36,15 @@
 {% block content %}
   <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
   <h1 class="title is-1 block">Puzzles</h1>
-  {% if 0 in puzzles_by_day %}
-    {% with puzzle=puzzles_by_day|dictget:0 %}
-      <div id="calendar-cell-0"
-           class="puzzle-calendar-cell has-text-centered block">
-        <div class="box {% if puzzle.is_solved %}solved{% else %}available{% endif %}">
-          <p class="day block">Teaser</p>
-          <p class="puzzle-name block">
-            <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
-          </p>
-          <p class="block">
-            {% if puzzle.is_solved %}
-              <strong><span class="available-puzzle-answer mono">{{ puzzle.answer }}</span></strong>
-            {% endif %}
-          </p>
-        </div>
-      </div>
-    {% endwith %}
+  {% if hunt_state >= HuntState.LIVE %}
+    <div class="card block story-card is-toggleable" id="story-card">
+      <header class="card-header">
+        <h3 class="card-header-title is-size-4">Story</h3>
+        {% include "partials/card_toggle_indicator.html" %}
+      </header>
+      <div class="card-content content">{{ content.render_live_story | safe }}</div>
+    </div>
+    {% include "partials/card_toggle_script.html" %}
   {% endif %}
   <div class="calendar-grid grid is-col-min-8 block">
     {% for day in day_spine %}

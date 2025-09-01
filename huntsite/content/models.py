@@ -62,6 +62,24 @@ def _wrapup_entry_available_at_default():
     return timezone.now() + timezone.timedelta(days=30)
 
 
+class StoryContent(SingletonModel):
+    prehunt_story = models.TextField(blank=True, default="")
+    live_story_preview = models.TextField(blank=True, default="")
+    live_story = models.TextField(blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def render_prehunt_story(self):
+        return markdown.markdown(self.prehunt_story)
+
+    def render_live_story_preview(self):
+        return markdown.markdown(self.live_story_preview)
+
+    def render_live_story(self):
+        return markdown.markdown(self.live_story)
+
+
 class WrapupEntry(SingletonModel):
     content = models.TextField()
     available_at = models.DateTimeField(default=_wrapup_entry_available_at_default)

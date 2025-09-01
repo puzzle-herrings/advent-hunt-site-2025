@@ -15,18 +15,6 @@ from huntsite.users.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_home_page(client):
-    response = client.get("/")
-    assert response.status_code == 200
-    assert "Advent Puzzle Hunt" in response.content.decode()
-
-    user = UserFactory()
-    client.force_login(user)
-    response = client.get("/")
-    assert response.status_code == 200
-    assert "Advent Puzzle Hunt" in response.content.decode()
-
-
 def test_hunt_state(settings):
     request_factory = RequestFactory()
 

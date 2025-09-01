@@ -23,4 +23,6 @@ class UpdateEntryAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     ordering = ("-published_at",)
 
 
+admin.site.register(models.StoryContent, SingletonModelAdmin)
+
 admin.site.register(models.WrapupEntry, SingletonModelAdmin)
