@@ -128,13 +128,13 @@ def test_announcement_message(client, settings):
 
     message = "This is an announcement message."
 
-    response = client.get("/")
+    response = client.get(reverse("home"))
     assert response.status_code == 200
     assert not response.context.get("ANNOUNCEMENT_MESSAGE")
     assert message not in response.content.decode()
 
     settings.ANNOUNCEMENT_MESSAGE = message
-    response = client.get("/")
+    response = client.get(reverse("home"))
     assert response.status_code == 200
     assert response.context.get("ANNOUNCEMENT_MESSAGE") == message
     assert message in response.content.decode()
@@ -152,7 +152,7 @@ def test_discord_server_link(settings):
 
     # No discord server link, neither in context nor in navbar
     for user in (anon_client, user1_client):
-        response = user.get("/")
+        response = user.get(reverse("home"))
         assert response.status_code == 200
         assert not response.context.get("DISCORD_SERVER_LINK")
         soup = BeautifulSoup(response.content, "html.parser")
@@ -162,14 +162,14 @@ def test_discord_server_link(settings):
     settings.DISCORD_SERVER_LINK = "https://example.com/discord"
 
     # Anon user still does not see, but it's in context
-    response = anon_client.get("/")
+    response = anon_client.get(reverse("home"))
     assert response.status_code == 200
     assert response.context.get("DISCORD_SERVER_LINK")
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find("a", attrs={"id": "discord-server-link"})
 
     # Logged in user sees
-    response = user1_client.get("/")
+    response = user1_client.get(reverse("home"))
     assert response.status_code == 200
     assert response.context.get("DISCORD_SERVER_LINK")
     soup = BeautifulSoup(response.content, "html.parser")
