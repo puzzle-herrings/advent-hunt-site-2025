@@ -125,14 +125,14 @@ def test_wrapup_navbar(client, settings):
     wrapup_entry.available_at = timezone.now() + timedelta(days=6)
     wrapup_entry.save()
 
-    response = client.get("/")
+    response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find("a", class_="navbar-item", string="Wrap-up")
 
     ## Hint state is ended but before wrapup available
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timedelta(days=2)
-    response = client.get("/")
+    response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find("a", class_="navbar-item", string="Wrap-up")
@@ -140,7 +140,7 @@ def test_wrapup_navbar(client, settings):
     ## Wrapup is available
     wrapup_entry.available_at = timezone.now() - timedelta(days=1)
     wrapup_entry.save()
-    response = client.get("/")
+    response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find("a", class_="navbar-item", string="Wrap-up")

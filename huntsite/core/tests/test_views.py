@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 from django.contrib.messages import get_messages
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 import pytest
@@ -12,6 +13,50 @@ from huntsite.puzzles.factories import FeederPuzzleFactory
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
+
+
+def test_navbar(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    navbar = soup.find("nav")
+    assert "Advent Hunt" in navbar.text
+    assert "Login" in navbar.text
+    assert "Register" in navbar.text
+
+    user = UserFactory(team_name="Test Herrings 🎏")
+    client.force_login(user)
+    response = client.get("/")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    navbar = soup.find("nav")
+    assert "Advent Hunt" in navbar.text
+    assert "Test Herrings 🎏" in navbar.text
+    assert "Logout" in navbar.text
+
+
+def test_navbar_hunt_ended(client, settings):
+    """Navbar should not have any account-related options if hunt is ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get("/")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    navbar = soup.find("nav")
+    assert "Advent Hunt" in navbar.text
+    assert "Login" not in navbar.text
+    assert "Register" not in navbar.text
+
+    user = UserFactory(team_name="Test Herrings 🎏")
+    client.force_login(user)
+    response = client.get("/")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    navbar = soup.find("nav")
+    assert "Advent Hunt" in navbar.text
+    assert "Test Herrings 🎏" not in navbar.text
+    assert "Logout" not in navbar.text
 
 
 def test_tester_controls_in_views(client):
@@ -44,7 +89,7 @@ def test_tester_controls_in_views(client):
         assert soup.find("div", class_="tester-controls-container")
 
 
-def test_time_travel_view(client):
+def test_time_travel_set_view(client):
     user = UserFactory(is_tester=True)
     client.force_login(user)
 
@@ -75,3 +120,57 @@ def test_time_travel_view(client):
     assert response.status_code == 200
     assert get_time_travel_at(response.wsgi_request) == time_travel_to
     assert puzzle.title in response.content.decode()
+
+
+def test_announcement_message(client, settings):
+    settings.ANNOUNCEMENT_MESSAGE = None
+    assert settings.ANNOUNCEMENT_MESSAGE is None
+
+    message = "This is an announcement message."
+
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    assert not response.context.get("ANNOUNCEMENT_MESSAGE")
+    assert message not in response.content.decode()
+
+    settings.ANNOUNCEMENT_MESSAGE = message
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    assert response.context.get("ANNOUNCEMENT_MESSAGE") == message
+    assert message in response.content.decode()
+
+
+def test_discord_server_link(settings):
+    settings.DISCORD_SERVER_LINK = None
+    assert settings.DISCORD_SERVER_LINK is None
+
+    # Set up users
+    anon_client = Client()
+    user1 = UserFactory()
+    user1_client = Client()
+    user1_client.force_login(user1)
+
+    # No discord server link, neither in context nor in navbar
+    for user in (anon_client, user1_client):
+        response = user.get(reverse("home"))
+        assert response.status_code == 200
+        assert not response.context.get("DISCORD_SERVER_LINK")
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find("a", attrs={"id": "discord-server-link"})
+
+    # Set discord server link
+    settings.DISCORD_SERVER_LINK = "https://example.com/discord"
+
+    # Anon user still does not see, but it's in context
+    response = anon_client.get(reverse("home"))
+    assert response.status_code == 200
+    assert response.context.get("DISCORD_SERVER_LINK")
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("a", attrs={"id": "discord-server-link"})
+
+    # Logged in user sees
+    response = user1_client.get(reverse("home"))
+    assert response.status_code == 200
+    assert response.context.get("DISCORD_SERVER_LINK")
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("a", attrs={"id": "discord-server-link"})

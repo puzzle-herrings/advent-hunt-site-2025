@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 import pytest
 from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
@@ -22,7 +23,7 @@ pytestmark = pytest.mark.django_db
 #         for i in range(1, 4 + 1)
 #     ]
 
-#     response = client.get("/puzzles/")
+#     response = client.get(reverse("puzzle_list"))
 #     assert response.status_code == 200
 #     soup = BeautifulSoup(response.content, "html.parser")
 #     puzzle_list_table = soup.find("table", id="puzzle-list")
@@ -54,7 +55,7 @@ pytestmark = pytest.mark.django_db
 #         for i in range(4)
 #     ]
 
-#     response = client.get("/puzzles/")
+#     response = client.get(reverse("puzzle_list"))
 #     assert response.status_code == 200
 #     assert len(re.findall("0 solves", response.content.decode())) == 4
 #     assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
@@ -65,7 +66,7 @@ def test_puzzle_list_view_story(client, settings):
     # Prehunt
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
-    response = client.get("/puzzles/")
+    response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find("div", {"id": "story-card"})
@@ -74,7 +75,7 @@ def test_puzzle_list_view_story(client, settings):
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
 
-    response = client.get("/puzzles/")
+    response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find("div", {"id": "story-card"})
