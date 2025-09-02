@@ -42,7 +42,6 @@ dev = [
   "logfire[sqlite3]",
   "metadata_parser",
   "pytest-django",
-  "pytest-mock",
   "ruff",
   "typer",
   "xxhash",
