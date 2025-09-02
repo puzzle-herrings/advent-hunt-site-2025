@@ -7,6 +7,29 @@ from huntsite.core.utils import HuntState
 from huntsite.users.utils import is_tester
 
 
+def time_travel(request):
+    context = {}
+    context["effective_now"] = request.effective_now
+    if is_tester(request.user):
+        time_traveling_at = request.time_traveling_at
+        form = TimeTravelForm({"time_travel_to": time_traveling_at})
+        context["time_traveling_at"] = time_traveling_at
+        context["time_travel_form"] = form
+    return context
+
+
+def hunt_state(request):
+    """Context processor to set the hunt state."""
+    context = {
+        "HuntState": HuntState,
+        "hunt_state": request.hunt_state,
+    }
+    if request.hunt_state >= HuntState.ENDED:
+        wrapup_entry = WrapupEntry.get_solo()
+        context["wrapup_is_available"] = wrapup_entry.is_available_at(request.effective_now)
+    return context
+
+
 def canonical(request):
     """Add canonical URL for the current page. Used to populate rel="canonical" meta tag."""
     site = get_current_site(request)
@@ -25,18 +48,6 @@ def meta(request):
     }
 
 
-def hunt_state(request):
-    """Context processor to set the hunt state."""
-    context = {
-        "HuntState": HuntState,
-        "hunt_state": request.hunt_state,
-    }
-    if request.hunt_state >= HuntState.ENDED:
-        wrapup_entry = WrapupEntry.get_solo()
-        context["wrapup_is_available"] = wrapup_entry.is_available_at(request.effective_now)
-    return context
-
-
 def announcement_message(request):
     """Context processor to add the announcement message to the context."""
     return {"ANNOUNCEMENT_MESSAGE": settings.ANNOUNCEMENT_MESSAGE}
@@ -45,14 +56,3 @@ def announcement_message(request):
 def discord_server_link(request):
     """Context processor to add the discord server link to the context."""
     return {"DISCORD_SERVER_LINK": settings.DISCORD_SERVER_LINK}
-
-
-def time_travel(request):
-    if is_tester(request.user):
-        time_traveling_at = request.time_traveling_at
-        form = TimeTravelForm({"time_travel_to": time_traveling_at})
-        return {
-            "time_traveling_at": time_traveling_at,
-            "time_travel_form": form,
-        }
-    return {}
