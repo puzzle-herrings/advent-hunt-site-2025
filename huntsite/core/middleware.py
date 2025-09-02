@@ -22,17 +22,17 @@ class TimeTravelMiddleware:
 
 
 class HuntStateMiddleware:
+    """Middleware to determine the current hunt state and attach it to the request.
+    Requires being run after TimeTravelMiddleware.
+    """
+
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        if is_tester(request.user) and request.time_traveling_at:
-            now = request.time_traveling_at
-        else:
-            now = timezone.now()
-
+        # Requires TimeTravelMiddleware to have already run
+        now = request.effective_now
         request.hunt_state = get_hunt_state(now)
-
         response = self.get_response(request)
         return response
 
