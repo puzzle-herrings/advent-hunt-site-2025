@@ -85,11 +85,17 @@ SPACE_REGEX = re.compile(
 )
 
 
-def normalize_team_name(value: str) -> str:
+def normalize_team_name(value: str) -> tuple[str, str]:
+    """Normalize the team name and create a compare key for uniqueness checks."""
+    # Normalize team name
     value = unicodedata.normalize("NFC", value)
     value = SPACE_REGEX.sub(" ", value)  # Replace all space-like characters with spaces
     value = value.strip()  # Trim leading/trailing whitespace
-    return value
+
+    # Create a compare key for uniqueness checks
+    compare_key = value.casefold()
+    compare_key = " ".join(compare_key.split())  # Collapse all whitespace to single spaces
+    return value, compare_key
 
 
 def validate_team_name(value: str) -> str:
@@ -99,12 +105,6 @@ def validate_team_name(value: str) -> str:
         raise ValidationError(
             f"Team name contains disallowed characters: {', '.join(banned_chars)}"
         )
-    return value
-
-
-def create_team_name_compare_key(value: str) -> str:
-    value = value.casefold()
-    value = " ".join(value.split())  # Collapse all whitespace to single spaces
     return value
 
 
@@ -132,8 +132,7 @@ class User(AbstractUser):
     participants = ParticipantManager.from_queryset(UserQuerySet)()
 
     def save(self, *args, **kwargs):
-        self.team_name = normalize_team_name(self.team_name)
-        self.team_name_compare = create_team_name_compare_key(self.team_name)
+        self.team_name, self.team_name_compare = normalize_team_name(self.team_name)
         if self.is_staff:
             self.is_tester = True
             self.is_organizer = True
