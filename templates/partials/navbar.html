@@ -1,5 +1,5 @@
 {% load static %}
-<nav class="navbar is-info" role="navigation" aria-label="main navigation">
+<nav class="navbar is-info" role="navigation" aria-label="main navigation" x-data="{ open: false }">
   <div class="container">
     <div class="navbar-brand">
       <a class="navbar-item merienda" href="{% url 'home' %}">
@@ -34,14 +34,16 @@
          class="navbar-burger"
          data-target="navMenu"
          aria-label="menu"
-         aria-expanded="false">
+         :aria-expanded="open.toString()"
+         :class="{ 'is-active': open }"
+         x-on:click="open = !open">
         <span aria-hidden="true"></span>
         <span aria-hidden="true"></span>
         <span aria-hidden="true"></span>
         <span aria-hidden="true"></span>
       </a>
     </div>
-    <div class="navbar-menu" id="navMenu">
+    <div class="navbar-menu" id="navMenu" :class="{ 'is-active': open }">
       <div class="navbar-start">
         <a class="navbar-item" href="{% url 'home' %}">Home</a>
         <a class="navbar-item" href="{% url 'puzzle_list' %}">Puzzles</a>
