@@ -9,7 +9,6 @@ def populate_team_name_compare(apps, schema_editor):
         if not user.team_name_compare:
             _, user.team_name_compare = normalize_team_name(user.team_name)
             user.save(update_fields=['team_name_compare'])
-        user.save(update_fields=['team_name_compare'])
 
 class Migration(migrations.Migration):
 
