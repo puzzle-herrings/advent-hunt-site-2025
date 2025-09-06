@@ -106,12 +106,13 @@
         </p>
         <p class="has-text-centered">
           {% if puzzle.clipboard_data %}
-            <a class="button is-small is-focused"
-               href="javascript: copyToClipboard();"
-               data-tts
-               aria-label="Copy puzzle content to clipboard">
+            <button type="button"
+                    class="button is-small is-focused"
+                    x-on:click.prevent="navigator.clipboard.writeText(JSON.parse(document.getElementById('puzzle-clipboard-data').textContent))"
+                    data-tts
+                    aria-label="Copy puzzle content to clipboard">
               <span>&nbsp;<i class="bi bi-clipboard"></i>&nbsp;</span>
-            </a>
+            </button>
           {% endif %}
           {% if puzzle.external_links %}
             {% for external_link in puzzle.external_links.all %}
@@ -140,12 +141,13 @@
              aria-label="Download PDF">
             <span>&nbsp;<i class="bi bi-download"></i>&nbsp;</span>
           </a>
-          <a class="button is-small"
-             href="javascript: document.body.scrollIntoView(false);"
-             data-tts
-             aria-label="Jump to bottom">
+          <button type="button"
+                  class="button is-small"
+                  x-on:click.prevent="window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })"
+                  data-tts
+                  aria-label="Jump to bottom">
             <span>&nbsp;<i class="bi bi-chevron-double-down"></i>&nbsp;</span>
-          </a>
+          </button>
         </p>
       </div>
       <div class="has-text-centered block">
@@ -163,11 +165,6 @@
   </section>
   {% if puzzle.clipboard_data %}
     {{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}
-    <script>
-      function copyToClipboard() {
-        navigator.clipboard.writeText(JSON.parse(document.getElementById('puzzle-clipboard-data').textContent));
-      }
-    </script>
   {% endif %}
 {% endblock body %}
 {% block footer %}
