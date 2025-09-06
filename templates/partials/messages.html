@@ -1,20 +1,10 @@
 {% load custom_tags %}
 {% if messages %}
   {% for message in messages %}
-    <div class="notification {% if message.tags %} {% with message.tags|split as tags %} {% for tag in tags %}is-{{ tag }}{% endfor %} {% endwith %} {% endif %}">
-      <button class="delete"></button>
+    <div class="notification {% if message.tags %} {% with message.tags|split as tags %} {% for tag in tags %}is-{{ tag }}{% endfor %} {% endwith %} {% endif %}"
+         x-data="{ open: true }" x-show="open" x-transition.opacity>
+      <button class="delete" x-on:click="open = false"></button>
       {{ message }}
     </div>
   {% endfor %}
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      (document.querySelectorAll('.notification .delete') || []).forEach(($delete) => {
-        const $notification = $delete.parentNode;
-
-        $delete.addEventListener('click', () => {
-          $notification.parentNode.removeChild($notification);
-        });
-      });
-    });
-  </script>
 {% endif %}
