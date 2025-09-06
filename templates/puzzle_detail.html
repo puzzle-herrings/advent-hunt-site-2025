@@ -30,8 +30,8 @@
         </div>
       {% endif %}
       {% if puzzle.errata.exists %}
-        <div id="errata" class="card is-toggleable block">
-          <header class="card-header">
+        <div id="errata" class="card block" x-data="{ open: false }">
+          <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">
               Errata ({{ puzzle.errata.all|length }})
               <span class="has-text-grey-light">&nbsp;—
@@ -40,7 +40,7 @@
             </p>
             {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
           </header>
-          <div class="card-content has-text-left is-hidden">
+          <div class="card-content has-text-left" x-show="open" x-cloak>
             {% for erratum in puzzle.errata.all %}
               <p class="block">
                 <strong><span class="errata-timestamp">{{ erratum.published_at|date:"c" }}</span></strong> — {{ erratum.text }}
@@ -51,12 +51,12 @@
         {% include "partials/timestamp_localize_script.html" with timestamp_class="errata-timestamp" output_format="MMM D, YYYY hh:mm A z" %}
       {% endif %}
       {% if puzzle.canned_hints.exists %}
-        <div id="canned-hints" class="card is-toggleable block">
-          <header class="card-header">
+        <div id="canned-hints" class="card block" x-data="{ open: false }">
+          <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">Hints</p>
             {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
           </header>
-          <div class="card-content has-text-left is-hidden">
+          <div class="card-content has-text-left" x-show="open" x-cloak>
             <table class="table">
               <thead>
                 <tr>
@@ -80,12 +80,12 @@
           </div>
         </div>
       {% endif %}
-      <div id="answer-checker" class="card is-toggleable block">
-        <header class="card-header">
+      <div id="answer-checker" class="card block" x-data="{ open: true }">
+        <header class="card-header is-clickable" x-on:click="open = !open">
           <p class="card-header-title">Check&nbsp;answer</p>
           {% include "partials/card_toggle_indicator.html" %}
         </header>
-        <div class="card-content">
+        <div class="card-content" x-show="open">
           {% if hunt_state < HuntState.ENDED %}
             <!--SERVERSIDE ANSWER CHECKER-->
             <div id="guess-form-container" class="block">{% crispy form %}</div>
@@ -99,7 +99,6 @@
           {% endif %}
         </div>
       </div>
-      {% include "partials/card_toggle_script.html" %}
       <div class="is-flex help-container is-justify-content-space-between block">
         <p class="has-text-grey">
           <i class="bi bi-info-circle"></i>
