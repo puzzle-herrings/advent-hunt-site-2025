@@ -2,11 +2,11 @@
 {% load crispy_forms_tags %}
 {% load custom_tags %}
 <link href="{% static 'css/tester_controls.css' %}" rel="stylesheet" />
-<div class="tester-controls-container">
+<div class="tester-controls-container" x-data="{ ttOpen: false, ansOpen: false }">
   <div class="tester-controls-popup-container block">
     {% comment %} Answer Cheatsheet Popup {% endcomment %}
     {% if puzzle %}
-      <div id="tester-controls-answer-cheatsheet" class="box">
+      <div id="tester-controls-answer-cheatsheet" class="box" x-show="ansOpen" x-transition.duration.200ms x-cloak>
         <p class="block">
           Answer:
           <br>
@@ -32,22 +32,23 @@
       </div>
     {% endif %}
     {% comment %} Time Travel Popup {% endcomment %}
-    <div id="tester-time-travel-form" class="box">{% crispy time_travel_form %}</div>
+    <div id="tester-time-travel-form" class="box" x-show="ttOpen" x-transition.duration.200ms x-cloak>{% crispy time_travel_form %}</div>
     {% comment %} --- {% endcomment %}
   </div>
   <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
     {% comment %} Answer Cheatsheet Toggle {% endcomment %}
     {% if puzzle %}
-      <button type="button" id="tester-answer-toggle" class="button is-danger">
-        <i id="tester-answer-toggle-icon" class="bi bi-dash-lg"></i>&nbsp;
+      <button type="button" id="tester-answer-toggle" class="button is-danger" x-on:click="ansOpen = !ansOpen">
+        <i id="tester-answer-toggle-icon" :class="ansOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
         Reveal Answer
       </button>
     {% endif %}
     {% comment %} Time Travel Toggle {% endcomment %}
     <button type="button"
             id="tester-time-travel-toggle"
-            class="button is-danger ml-4">
-      <i id="tester-time-travel-toggle-icon" class="bi bi-dash-lg"></i>&nbsp;
+            class="button is-danger ml-4"
+            x-on:click="ttOpen = !ttOpen">
+      <i id="tester-time-travel-toggle-icon" :class="ttOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
       {% if time_traveling_at %}
         Time Traveling at {{ time_traveling_at|date:'Y-m-d H\:i' }} UTC
       {% else %}
@@ -57,43 +58,4 @@
     {% comment %} --- {% endcomment %}
   </div>
 </div>
-<script>
-  // Time travel toggle
-  {
-    const button = document.getElementById("tester-time-travel-toggle");
-    const toggleIcon = document.getElementById("tester-time-travel-toggle-icon");
-    const popup = document.getElementById("tester-time-travel-form");
-    popup.style.display = "none";
-
-    button.addEventListener("click", () => {
-      if (popup.style.display === "none") {
-        popup.style.display = "block";
-        toggleIcon.className = "bi bi-chevron-up";
-      } else {
-        popup.style.display = "none";
-        toggleIcon.className = "bi bi-dash-lg";
-      }
-    });
-  }
-</script>
-{% if puzzle %}
-  <script>
-    // Answer cheatsheet toggle
-    {
-      const button = document.getElementById("tester-answer-toggle");
-      const toggleIcon = document.getElementById("tester-answer-toggle-icon");
-      const popup = document.getElementById("tester-controls-answer-cheatsheet");
-      popup.style.display = "none";
-
-      button.addEventListener("click", () => {
-        if (popup.style.display === "none") {
-          popup.style.display = "block";
-          toggleIcon.className = "bi bi-chevron-up";
-        } else {
-          popup.style.display = "none";
-          toggleIcon.className = "bi bi-dash-lg";
-        }
-      });
-    }
-  </script>
-{% endif %}
+<!-- Alpine handles toggles; no inline scripts needed -->
