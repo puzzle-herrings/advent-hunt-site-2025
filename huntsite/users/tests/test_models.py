@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 import pytest
 
 from huntsite.users.factories import UserFactory
@@ -62,6 +63,20 @@ def test_user_model_team_name_cleaning():
         user.full_clean()
 
 
+def test_team_name_compare_uniqueness():
+    user = UserFactory(team_name="team name")
+    assert user.team_name_compare == "team name"
+    # Should resolve to different compare key
+    new_user = UserFactory.build(team_name="Team Nameee")
+    new_user.full_clean()
+    new_user.save()
+    # Should resolve to same compare key
+    with pytest.raises(IntegrityError):
+        new_user = UserFactory.build(team_name="Team   \u3000Name")
+        new_user.full_clean()
+        new_user.save()
+
+
 def test_participants_user_manager():
     assert User.objects.count() == 0
     assert User.participants.count() == 0
@@ -74,3 +89,11 @@ def test_participants_user_manager():
     assert User.objects.count() == 4
     assert User.participants.count() == 1
     assert User.participants.first() == normal_user
+
+
+def test_staff_sets_privileged_flags():
+    u = UserFactory(is_staff=True)
+    u.refresh_from_db()
+    assert u.is_staff is True
+    assert u.is_tester is True
+    assert u.is_organizer is True
