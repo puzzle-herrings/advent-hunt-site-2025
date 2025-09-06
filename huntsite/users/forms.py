@@ -17,25 +17,26 @@ class SignupForm(AllAuthSignupForm):
             "purposes related directly to the hunt."
         )
         self.fields["username"].help_text = "(Private) Used only for logging in."
-        self.fields["team_name"] = forms.CharField(
-            max_length=models.TEAM_NAME_MAX_LENGTH,
-            label="Team Name",
-            help_text="(Public) How your team will be displayed.",
+        self.fields["team_name"] = models.User.team_name.field.formfield(
+            validators=[models.validate_team_name]
         )
+        self.fields["team_name"].label = "Team Name"
+        self.fields["team_name"].help_text = "(Public) How your team will be displayed."
         # Add team_name after username
         field_order = list(self.fields.keys())
         field_order.insert(field_order.index("username") + 1, "team_name")
         set_form_field_order(self, field_order)
 
-    def clean(self):
-        cleaned_data = super().clean()
-        if models.User.objects.filter(team_name=cleaned_data.get("team_name")).exists():
-            self.add_error("team_name", "A team with that name already exists.")
-        return cleaned_data
+    def clean_team_name(self):
+        value = self.cleaned_data.get("team_name", "")
+        normalized, compare_key = models.normalize_team_name(value)
+        if models.User.objects.filter(team_name_compare=compare_key).exists():
+            raise forms.ValidationError("A team with that name already exists.")
+        return normalized
 
 
 class TeamProfileUpdateForm(forms.Form):
-    team_name = models.User.team_name.field.formfield()
+    team_name = models.User.team_name.field.formfield(validators=[models.validate_team_name])
     members = models.TeamProfile.members.field.formfield()
 
     def __init__(self, *args, **kwargs):
@@ -67,6 +68,21 @@ class TeamProfileUpdateForm(forms.Form):
 
     def add_no_changes_message(self):
         self.helper.layout[-1].fields.append(HTML(self._NO_CHANGES_MESSAGE))
+
+    def clean_team_name(self):
+        value = self.cleaned_data["team_name"]
+        normalized, compare_key = models.normalize_team_name(value)
+
+        # Allow unchanged values based on compare key using provided initial data
+        initial_team_name = self.initial.get("team_name")
+        if initial_team_name is not None:
+            _, initial_compare = models.normalize_team_name(initial_team_name)
+            if compare_key == initial_compare:
+                return normalized
+
+        if models.User.objects.filter(team_name_compare=compare_key).exists():
+            raise forms.ValidationError("A team with that name already exists.")
+        return normalized
 
 
 class UsernameUpdateForm(forms.ModelForm):

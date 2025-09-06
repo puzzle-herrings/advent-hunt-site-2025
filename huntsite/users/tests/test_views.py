@@ -9,6 +9,7 @@ pytestmark = pytest.mark.django_db
 
 def test_signup(client):
     """Normal signup under normal conditions."""
+
     response = client.post(
         reverse("account_signup"),
         data={
@@ -29,17 +30,18 @@ def test_signup(client):
 
 
 def test_signup_team_name_errors(client):
+    base_data = {
+        "email": "foo@example.com",
+        "username": "foo",
+        "team_name": "Team Foo",
+        "password1": "foobadoo123!",
+        "password2": "foobadoo123!",
+    }
     # Too long
     team_name = "a" * 200
     response = client.post(
         reverse("account_signup"),
-        data={
-            "email": "foo@example.com",
-            "username": "foo",
-            "team_name": team_name,
-            "password1": "foobadoo123!",
-            "password2": "foobadoo123!",
-        },
+        data=base_data | {"team_name": team_name},
     )
     assert response.status_code == 200
     assert response.context["form"].errors["team_name"] == [
@@ -52,13 +54,7 @@ def test_signup_team_name_errors(client):
     team_name = ""
     response = client.post(
         reverse("account_signup"),
-        data={
-            "email": "foo@example.com",
-            "username": "foo",
-            "team_name": team_name,
-            "password1": "foobadoo123!",
-            "password2": "foobadoo123!",
-        },
+        data=base_data | {"team_name": team_name},
     )
     assert response.status_code == 200
     assert response.context["form"].errors["team_name"] == ["This field is required."]
@@ -69,18 +65,51 @@ def test_signup_team_name_errors(client):
     team_name = "     "
     response = client.post(
         reverse("account_signup"),
-        data={
-            "email": "foo@example.com",
-            "username": "foo",
-            "team_name": team_name,
-            "password1": "foobadoo123!",
-            "password2": "foobadoo123!",
-        },
+        data=base_data | {"team_name": team_name},
     )
     assert response.status_code == 200
     assert response.context["form"].errors["team_name"] == ["This field is required."]
 
     assert User.objects.count() == 0
+
+    # Contains banned codepoint
+    team_name = "Bad\u200bName"
+    response = client.post(
+        reverse("account_signup"),
+        data=base_data | {"team_name": team_name},
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors["team_name"] == [
+        "Team name contains disallowed characters: U+200B"
+    ]
+    assert User.objects.count() == 0
+
+    # User already exists with the same team name
+    UserFactory(team_name="Existing Team Name")
+    assert User.objects.count() == 1
+
+    team_name = "Existing Team Name"
+    response = client.post(
+        reverse("account_signup"),
+        data=base_data | {"team_name": team_name},
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors["team_name"] == [
+        "A team with that name already exists."
+    ]
+    assert User.objects.count() == 1
+
+    # User already exists with the same team name compare key
+    team_name = "Existing    Team Name"
+    response = client.post(
+        reverse("account_signup"),
+        data=base_data | {"team_name": team_name},
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors["team_name"] == [
+        "A team with that name already exists."
+    ]
+    assert User.objects.count() == 1
 
 
 def test_signup_team_name_duplicate(client):
@@ -137,6 +166,38 @@ def test_profile_update(client):
         "team_name": [
             f"Ensure this value has at most {TEAM_NAME_MAX_LENGTH} characters (it has 200)."
         ]
+    }
+
+    # Try to use a banned codepoint, should error
+    team_name = "Bad\u200bName"
+    response = client.post(
+        reverse("account_manage"),
+        data={"team_name": team_name, "members": "Someone, Someone Else"},
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors == {
+        "team_name": ["Team name contains disallowed characters: U+200B"]
+    }
+
+    # Try to use a duplicate team name, should error
+    UserFactory(team_name="Duplicate Team Name")
+    response = client.post(
+        reverse("account_manage"),
+        data={"team_name": "Duplicate Team Name", "members": "Someone, Someone Else"},
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors == {
+        "team_name": ["A team with that name already exists."]
+    }
+
+    # Try to use a duplicate team name by compare key, should error
+    response = client.post(
+        reverse("account_manage"),
+        data={"team_name": "Duplicate    Team Name", "members": "Someone, Someone Else"},
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors == {
+        "team_name": ["A team with that name already exists."]
     }
 
 

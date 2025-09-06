@@ -1,6 +1,10 @@
+import re
+import unicodedata
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DefaultUserManager
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Prefetch
 
@@ -41,6 +45,68 @@ class ParticipantManager(models.Manager):
 
 TEAM_NAME_MAX_LENGTH = 127
 
+BANNED_CODEPOINTS = (
+    0x200B,  # ZERO WIDTH SPACE
+    0x00AD,  # SOFT HYPHEN
+    0xFEFF,  # Byte Order Mark / ZERO WIDTH NO-BREAK SPACE
+    0x2060,  # WORD JOINER
+)
+
+CONTROL_CODE_RANGES = (
+    (0x0000, 0x001F),  # C0 Controls
+    (0x007F, 0x009F),  # C1 Controls
+)
+
+
+def is_banned_character(char):
+    codepoint = ord(char)
+    if codepoint in BANNED_CODEPOINTS:
+        return True
+    if any(start <= codepoint <= end for start, end in CONTROL_CODE_RANGES):
+        return True
+    return False
+
+
+SPACE_CODEPOINTS = (
+    0x00A0,  # NO-BREAK SPACE
+    (0x2000, 0x200A),  # EN QUAD to HAIR SPACE
+    0x202F,  # NARROW NO-BREAK SPACE
+    0x205F,  # MEDIUM MATHEMATICAL SPACE
+    0x3000,  # IDEOGRAPHIC SPACE
+)
+
+SPACE_REGEX = re.compile(
+    r"["
+    + r"".join(
+        rf"\u{cp:04X}" if isinstance(cp, int) else rf"\u{cp[0]:04X}-\u{cp[1]:04X}"
+        for cp in SPACE_CODEPOINTS
+    )
+    + r"]"
+)
+
+
+def normalize_team_name(value: str) -> tuple[str, str]:
+    """Normalize the team name and create a compare key for uniqueness checks."""
+    # Normalize team name
+    value = unicodedata.normalize("NFC", value)
+    value = SPACE_REGEX.sub(" ", value)  # Replace all space-like characters with spaces
+    value = value.strip()  # Trim leading/trailing whitespace
+
+    # Create a compare key for uniqueness checks
+    compare_key = value.casefold()
+    compare_key = " ".join(compare_key.split())  # Collapse all whitespace to single spaces
+    return value, compare_key
+
+
+def validate_team_name(value: str) -> str:
+    value = unicodedata.normalize("NFC", value)
+    banned_chars = [f"U+{ord(c):04X}" for c in value if is_banned_character(c)]
+    if banned_chars:
+        raise ValidationError(
+            f"Team name contains disallowed characters: {', '.join(banned_chars)}"
+        )
+    return value
+
 
 class User(AbstractUser):
     team_name = models.CharField(
@@ -48,6 +114,14 @@ class User(AbstractUser):
         unique=True,
         blank=False,
         help_text="How the team will be publicly displayed.",
+        validators=[validate_team_name],
+    )
+    team_name_compare = models.CharField(
+        max_length=TEAM_NAME_MAX_LENGTH,
+        unique=True,
+        blank=False,
+        editable=False,
+        help_text="A normalized version of the team name for uniqueness checks.",
     )
     is_tester = models.BooleanField(default=False)
     is_organizer = models.BooleanField(default=False)
@@ -58,6 +132,7 @@ class User(AbstractUser):
     participants = ParticipantManager.from_queryset(UserQuerySet)()
 
     def save(self, *args, **kwargs):
+        self.team_name, self.team_name_compare = normalize_team_name(self.team_name)
         if self.is_staff:
             self.is_tester = True
             self.is_organizer = True
