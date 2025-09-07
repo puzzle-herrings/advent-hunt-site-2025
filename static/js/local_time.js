@@ -20,7 +20,7 @@
 
   const renderLocalTimeEl = (el) => {
     const iso = el.dateTime || el.getAttribute('datetime') || el.textContent;
-    const seconds = String(el.dataset.seconds ?? 'true').toLowerCase() === 'true';
+    const seconds = (el.dataset.seconds ?? 'true').toLowerCase() === 'true';
     try { el.textContent = formatLocalTime(iso, { seconds }); } catch {}
   };
 
