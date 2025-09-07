@@ -3,27 +3,33 @@
 {% load custom_tags %}
 {% load partials %}
 {% partialdef calendar_cell_available %}
-<div id="calendar-cell-{{ day }}"
-     class="cell has-text-centered puzzle-calendar-cell">
+<div id="calendar-cell-{{ key }}"
+     class="cell has-text-centered puzzle-calendar-cell"
+     {% if puzzle.puzzle_type == PuzzleType.META %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+     {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
+     {% if puzzle.puzzle_type == PuzzleType.SECRET_META %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+  >
   <div class="box {% if puzzle.is_solved %}solved{% else %}available{% endif %} {% if puzzle.meta_info %}meta{% endif %}">
     <p class="day block">{{ puzzle.calendar_entry.day }}</p>
     <p class="puzzle-name block">
-      <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}
-        {% if not puzzle.is_available %}<span class="tag is-danger">Preview</span>{% endif %}
-      </a>
+      <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
     </p>
     <p class="puzzle-answer block">
       {% if puzzle.is_solved %}<strong><span class="mono">{{ puzzle.answer }}</span></strong>{% endif %}
     </p>
-    {% if puzzle.meta_info %}<div class="meta-icon">{{ puzzle.meta_info.icon|safe }}</div>{% endif %}
+    <div class="meta-icon">{{ puzzle.symbol|safe }}</div>
   </div>
 </div>
 {% endpartialdef calendar_cell_available %}
 {% partialdef calendar_cell_unavailable %}
-<div id="calendar-cell-{{ day }}"
-     class="cell puzzle-calendar-cell has-text-centered">
+<div id="calendar-cell-{{ key }}"
+     class="cell puzzle-calendar-cell has-text-centered"
+    {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+      :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"
+    {% endif %}
+  >
   <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
-    <span class="unavailable-day">{{ day }}</span>
+    <span class="unavailable-symbol">{{ puzzle.symbol }}</span>
   </div>
 </div>
 {% endpartialdef calendar_cell_unavailable %}
@@ -53,21 +59,66 @@
       <div class="card-content content" x-show="open">{{ content.render_live_story | safe }}</div>
     </div>
   {% endif %}
-  <div class="calendar-grid grid is-col-min-8 block">
-    {% for day in day_spine %}
-      {% if day in puzzles_by_day %}
-        {% with puzzle=puzzles_by_day|dictget:day %}
+  <div id="puzzle-grid"
+       class="calendar-grid grid is-col-min-8 block"
+       x-data="gridColumns()"
+       x-init="init">
+    {% for key in feeder_spine %}
+      {% if key in puzzles_map %}
+        {% with puzzle=puzzles_map|dictget:key %}
           {% partial calendar_cell_available %}
         {% endwith %}
       {% else %}
         {% partial calendar_cell_unavailable %}
       {% endif %}
     {% endfor %}
+    {% for key in meta_spine %}
+      {% with puzzle=puzzles_map|dictget:key %}
+        {% partial calendar_cell_available %}
+      {% endwith %}
+    {% endfor %}
+    {% if supermeta_key in puzzles_map %}
+      {% with puzzle=puzzles_map|dictget:supermeta_key %}
+        {% partial calendar_cell_available %}
+      {% endwith %}
+    {% else %}
+      {% partial calendar_cell_unavailable %}
+    {% endif %}
+    {% if secret_meta_key in puzzles_map %}
+      {% with puzzle=puzzles_map|dictget:secret_meta_key %}
+        {% partial calendar_cell_available %}
+      {% endwith %}
+    {% endif %}
   </div>
+  <script>
+  function gridColumns() {
+    return {
+      columns: 0,
+      getColumnCount() {
+        const gridEl = document.getElementById('puzzle-grid');
+        const cols = getComputedStyle(gridEl).gridTemplateColumns;
+        return cols.split(' ').filter(Boolean).length;
+      },
+      init() {
+        // initial read
+        this.columns = this.getColumnCount();
+
+        // update on resize (debounced)
+        let timeout;
+        window.addEventListener('resize', () => {
+          clearTimeout(timeout);
+          timeout = setTimeout(() => {
+            this.columns = this.getColumnCount();
+          }, 100);
+        });
+      }
+    }
+  }
+  </script>
   <h2 class="title is-2 block">List of Puzzles</h2>
   <table id="puzzle-list" class="table block">
     <tbody>
-      {% for puzzle in puzzles %}
+      {% for puzzle in puzzles_map.values %}
         <tr>
           <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
           <td class="puzzle-name">

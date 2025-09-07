@@ -27,6 +27,7 @@ def puzzle_list(request):
     """View to display a list of all puzzles."""
 
     queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
+    # queryset = Puzzle.objects.filter_visible_for
 
     if request.hunt_state < HuntState.ENDED:
         if request.user.is_authenticated:
@@ -42,8 +43,11 @@ def puzzle_list(request):
 
     context = {
         "content": content,
-        "day_spine": list(range(1, 25)),
-        "puzzles": queryset,
+        "feeder_spine": tuple((PuzzleType.FEEDER.value, day) for day in range(1, 25)),
+        "meta_spine": tuple((PuzzleType.META.value, meta_index) for meta_index in range(1, 5)),
+        "supermeta_key": (PuzzleType.SUPERMETA.value,),
+        "secret_meta_key": (PuzzleType.SECRET_META.value,),
+        "puzzles_map": {puzzle.natural_key: puzzle for puzzle in queryset},
         "PuzzleType": PuzzleType,
     }
     return TemplateResponse(request, "puzzle_list.html", context)

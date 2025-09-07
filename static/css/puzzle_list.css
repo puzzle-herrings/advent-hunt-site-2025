@@ -72,7 +72,7 @@
     background-color: var(--red);
 }
 
-.puzzle-calendar-cell .unavailable-day {
+.puzzle-calendar-cell .unavailable-symbol {
     color: var(--white);
     font-size: 2em;
     font-weight: bold;

@@ -103,7 +103,7 @@ class Command(BaseCommand):
 
             # Create metapuzzles
             for i, icon in enumerate(["🤶", "🦌", "🧸", "☃️"]):
-                puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i)
+                puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i + 1)
 
             # Create the secret meta
             puzzle_factories.SecretMetaPuzzleFactory(icon="🔓")

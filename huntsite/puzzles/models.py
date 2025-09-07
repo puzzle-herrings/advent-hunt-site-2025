@@ -3,6 +3,7 @@ import enum
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Count, Q, Subquery, Value
 from django.db.models.functions import Coalesce
@@ -172,6 +173,7 @@ class Puzzle(models.Model):
         null=True,
         help_text="Day of the advent calendar for this puzzle.",
         editable=False,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
     )
     available_at = models.DateTimeField(blank=True, null=True)
 
@@ -179,7 +181,12 @@ class Puzzle(models.Model):
     _META_REQUIRED_FIELDS = ("meta_index", "icon", "pre_story_content", "post_story_content")
     _SECRET_META_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
     _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
-    meta_index = models.PositiveSmallIntegerField(blank=True, null=True, editable=False)
+    meta_index = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        editable=False,
+        validators=[MinValueValidator(1), MaxValueValidator(4)],
+    )
     icon = models.CharField(max_length=255, blank=True)
     pre_story_content = models.TextField(blank=True)
     post_story_content = models.TextField(blank=True)
@@ -198,7 +205,7 @@ class Puzzle(models.Model):
         if self.puzzle_type == PuzzleType.FEEDER:
             return (self.puzzle_type, self.calendar_day)
         elif self.puzzle_type == PuzzleType.META:
-            return (self.puzzle_type, self.order_by)
+            return (self.puzzle_type, self.meta_index)
         elif self.puzzle_type == PuzzleType.SECRET_META:
             return (self.puzzle_type,)
         elif self.puzzle_type == PuzzleType.SUPERMETA:
@@ -222,6 +229,17 @@ class Puzzle(models.Model):
     def get_solution_absolute_url(self):
         """Returns the URL for the detail page of the puzzle."""
         return reverse("puzzle_solution", kwargs={"slug": self.slug})
+
+    def is_visible_for(self, user, as_of: datetime.datetime | None = None):
+        if self.puzzle_type == PuzzleType.FEEDER:
+            as_of = as_of or timezone.now()
+            self.available_at and self.available_at <= as_of
+        elif self.puzzle_type == PuzzleType.META:
+            return True
+        elif self.puzzle_type == PuzzleType.SECRET_META:
+            return user.is_authenticated and user.puzzle_state.has_secret_meta_unlocked
+        elif self.puzzle_type == PuzzleType.SUPERMETA:
+            return user.is_authenticated and user.puzzle_state.has_supermeta_unlocked
 
     def clean(self):
         # Check required fields
