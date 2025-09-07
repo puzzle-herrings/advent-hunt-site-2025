@@ -28,6 +28,10 @@
   <script>
     render_in_local_time = function(data, type, row) {
       // https://datatables.net/manual/data/orthogonal-data#Computed-values
+      // If display or filter data is requested, format the date
+      // Otherwise the data type requested (`type`) is type detection or
+      // sorting data, for which we want to use the integer, so just return
+      // that, unaltered
       if (type === 'display' || type === 'filter') {
         try { return window.formatLocalTime(data, { seconds: true }); }
         catch (e) { return data; }
