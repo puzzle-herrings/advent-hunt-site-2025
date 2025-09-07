@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Count, Q, Subquery, Value
+from django.db.models import BooleanField, Case, Count, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
@@ -17,7 +17,7 @@ from huntsite.puzzles.utils import clean_answer, normalize_answer
 class PuzzleQuerySet(models.QuerySet):
     """Custom QuerySet for the Puzzle model with some useful methods."""
 
-    def filter_visible_for(self, user, as_of: datetime.datetime | None = None):
+    def _get_visibility_for(self, user, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()
         has_secret_meta_unlocked = (
             user.is_authenticated and user.puzzle_state.has_secret_meta_unlocked
@@ -35,7 +35,19 @@ class PuzzleQuerySet(models.QuerySet):
         if has_supermeta_unlocked:
             q |= Q(puzzle_type=PuzzleType.SUPERMETA)
 
-        return self.filter(q)
+        return q
+
+    def filter_visible_for(self, user, as_of: datetime.datetime | None = None):
+        return self.filter(self._get_visibility_for(user, as_of=as_of))
+
+    def with_visibility_for(self, user, as_of: datetime.datetime | None = None):
+        return self.annotate(
+            is_visible=Case(
+                When(self._get_visibility_for(user, as_of=as_of), then=Value(True)),
+                default=Value(False),
+                output_field=BooleanField(),
+            )
+        )
 
     def with_canned_hints(self, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()

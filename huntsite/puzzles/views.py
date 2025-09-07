@@ -26,8 +26,7 @@ from huntsite.users.utils import is_tester
 def puzzle_list(request):
     """View to display a list of all puzzles."""
 
-    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
-    # queryset = Puzzle.objects.filter_visible_for
+    queryset = Puzzle.objects.with_visibility_for(request.user, as_of=request.effective_now)
 
     if request.hunt_state < HuntState.ENDED:
         if request.user.is_authenticated:
