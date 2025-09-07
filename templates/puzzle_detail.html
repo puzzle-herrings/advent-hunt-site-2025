@@ -5,6 +5,10 @@
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
 {% block header_extra %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-persist/3.15.0/cdn.min.js"
+          integrity="sha512-81gk87R2lgVjgYjgsk7fUOiBc6fnLvul+v9GOYTFjpohCKJG/lK7Nwf6mEXffvikrtdPAZ+C7DbAzezn5HRHog=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
 {% endblock header_extra %}
 {% block body %}
   <section class="section no-bottom-padding">
@@ -29,7 +33,9 @@
         </div>
       {% endif %}
       {% if puzzle.errata.exists %}
-        <div id="errata" class="card block" x-data="{ open: false }">
+        <div id="errata"
+             class="card block"
+             x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:errata') }">
           <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">
               Errata ({{ puzzle.errata.all|length }})
@@ -37,7 +43,7 @@
                 {% include "partials/timestamp.html" with value=puzzle.errata.first.published_at cls="errata-timestamp" %}
               </span>
             </p>
-            {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
+            {% include "partials/card_toggle_indicator.html" %}
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
             {% for erratum in puzzle.errata.all %}
@@ -50,10 +56,12 @@
         </div>
       {% endif %}
       {% if puzzle.canned_hints.exists %}
-        <div id="canned-hints" class="card block" x-data="{ open: false }">
+        <div id="canned-hints"
+             class="card block"
+             x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:hints') }">
           <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">Hints</p>
-            {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
+            {% include "partials/card_toggle_indicator.html" %}
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
             <table class="table">
@@ -107,11 +115,17 @@
           {% if puzzle.clipboard_data %}
             <button type="button"
                     class="button is-small is-focused"
-                    x-data="{ data:'{{ puzzle.clipboard_data.text|escapejs }}' }"
-                    x-on:click.prevent="navigator.clipboard.writeText(data)"
+                    x-data
+                    x-on:click.prevent="copyToClipboard()"
                     data-tts
                     aria-label="Copy puzzle content to clipboard">
               <span>&nbsp;<i class="bi bi-clipboard"></i>&nbsp;</span>
+              {{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}
+              <script>
+                function copyToClipboard() {
+                  navigator.clipboard.writeText(JSON.parse(document.getElementById('puzzle-clipboard-data').textContent));
+                }
+              </script>
             </button>
           {% endif %}
           {% if puzzle.external_links %}
