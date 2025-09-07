@@ -33,11 +33,17 @@
 {# djlint:off #}
   {% block og_title %}Puzzles | {{ META_TITLE }}{% endblock og_title %}
 {# djlint:on #}
+{% block header_extra %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-persist/3.15.0/cdn.min.js"
+          integrity="sha512-81gk87R2lgVjgYjgsk7fUOiBc6fnLvul+v9GOYTFjpohCKJG/lK7Nwf6mEXffvikrtdPAZ+C7DbAzezn5HRHog=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+{% endblock header_extra %}
 {% block content %}
   <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
   <h1 class="title is-1 block">Puzzles</h1>
   {% if hunt_state >= HuntState.LIVE %}
-    <div class="card block story-card" id="story-card" x-data="{ open: true }">
+    <div class="card block story-card" id="story-card" x-data="{ open: $persist(true).as('puzzle_list:story') }">
       <header class="card-header is-clickable" x-on:click="open = !open">
         <h3 class="card-header-title is-size-4">Story</h3>
         {% include "partials/card_toggle_indicator.html" %}
