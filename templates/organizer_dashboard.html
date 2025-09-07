@@ -32,7 +32,7 @@
         try { return window.formatLocalTime(data, { seconds: true }); }
         catch (e) { return data; }
       }
-      return data; // sort/type detection
+      return data;
     }
     var recentSolves = {{ recent_solves_json|safe }};
     $('#recent-solves').DataTable({
