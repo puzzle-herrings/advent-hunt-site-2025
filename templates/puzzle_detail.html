@@ -41,7 +41,7 @@
                 {% include "partials/timestamp.html" with value=puzzle.errata.first.published_at cls="errata-timestamp" %}
               </span>
             </p>
-            {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
+            {% include "partials/card_toggle_indicator.html" %}
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
             {% for erratum in puzzle.errata.all %}
@@ -57,7 +57,7 @@
         <div id="canned-hints" class="card block" x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:hints') }">
           <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">Hints</p>
-            {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
+            {% include "partials/card_toggle_indicator.html" %}
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
             <table class="table">

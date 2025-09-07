@@ -1,9 +1,3 @@
 <button class="card-header-icon card-toggle" aria-label="toggle section">
-  {% if start_hidden %}
-    <span class="icon toggle-open" x-show="open" x-cloak><i class="bi bi-caret-down-fill"></i></span>
-    <span class="icon toggle-closed" x-show="!open"><i class="bi bi-caret-left-fill"></i></span>
-  {% else %}
-    <span class="icon toggle-open" x-show="open"><i class="bi bi-caret-down-fill"></i></span>
-    <span class="icon toggle-closed" x-show="!open" x-cloak><i class="bi bi-caret-left-fill"></i></span>
-  {% endif %}
+  <span class="icon"><i :class="open ? 'bi bi-caret-down-fill' : 'bi bi-caret-left-fill'"></i></span>
 </button>
