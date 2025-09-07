@@ -98,7 +98,6 @@
       {% csrf_token %}
       <input type="hidden">
     </form>
-
     {% if user|is_tester %}
       {% include "partials/tester_controls.html" %}
     {% endif %}

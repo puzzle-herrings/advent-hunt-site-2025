@@ -64,9 +64,7 @@
         <tr>
           <td>{{ solve.puzzle.title }}</td>
           {% if is_self %}
-            <td>
-              {% include "partials/timestamp.html" with value=solve.created_at %}
-            </td>
+            <td>{% include "partials/timestamp.html" with value=solve.created_at %}</td>
           {% endif %}
         </tr>
       {% endfor %}

@@ -2,11 +2,16 @@
 {% load crispy_forms_tags %}
 {% load custom_tags %}
 <link href="{% static 'css/tester_controls.css' %}" rel="stylesheet" />
-<div class="tester-controls-container" x-data="{ ttOpen: false, ansOpen: false }">
+<div class="tester-controls-container"
+     x-data="{ ttOpen: false, ansOpen: false }">
   <div class="tester-controls-popup-container block">
     {% comment %} Answer Cheatsheet Popup {% endcomment %}
     {% if puzzle %}
-      <div id="tester-controls-answer-cheatsheet" class="box" x-show="ansOpen" x-transition.duration.200ms x-cloak>
+      <div id="tester-controls-answer-cheatsheet"
+           class="box"
+           x-show="ansOpen"
+           x-transition.duration.200ms
+           x-cloak>
         <p class="block">
           Answer:
           <br>
@@ -32,14 +37,22 @@
       </div>
     {% endif %}
     {% comment %} Time Travel Popup {% endcomment %}
-    <div id="tester-time-travel-form" class="box" x-show="ttOpen" x-transition.duration.200ms x-cloak>{% crispy time_travel_form %}</div>
+    <div id="tester-time-travel-form"
+         class="box"
+         x-show="ttOpen"
+         x-transition.duration.200ms
+         x-cloak>{% crispy time_travel_form %}</div>
     {% comment %} --- {% endcomment %}
   </div>
   <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
     {% comment %} Answer Cheatsheet Toggle {% endcomment %}
     {% if puzzle %}
-      <button type="button" id="tester-answer-toggle" class="button is-danger" x-on:click="ansOpen = !ansOpen">
-        <i id="tester-answer-toggle-icon" :class="ansOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
+      <button type="button"
+              id="tester-answer-toggle"
+              class="button is-danger"
+              x-on:click="ansOpen = !ansOpen">
+        <i id="tester-answer-toggle-icon"
+           :class="ansOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
         Reveal Answer
       </button>
     {% endif %}
@@ -48,7 +61,8 @@
             id="tester-time-travel-toggle"
             class="button is-danger ml-4"
             x-on:click="ttOpen = !ttOpen">
-      <i id="tester-time-travel-toggle-icon" :class="ttOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
+      <i id="tester-time-travel-toggle-icon"
+         :class="ttOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
       {% if time_traveling_at %}
         Time Traveling at {{ time_traveling_at|date:'Y-m-d H\:i' }} UTC
       {% else %}

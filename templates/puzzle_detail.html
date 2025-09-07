@@ -42,10 +42,8 @@
           <div class="card-content has-text-left" x-show="open" x-cloak>
             {% for erratum in puzzle.errata.all %}
               <p class="block">
-                <strong>
-                  {% include "partials/timestamp.html" with value=erratum.published_at cls="errata-timestamp" %}
-                </strong>
-                 — {{ erratum.text }}
+                <strong>{% include "partials/timestamp.html" with value=erratum.published_at cls="errata-timestamp" %}</strong>
+                — {{ erratum.text }}
               </p>
             {% endfor %}
           </div>
@@ -164,9 +162,7 @@
       </div>
     </div>
   </section>
-  {% if puzzle.clipboard_data %}
-    {{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}
-  {% endif %}
+  {% if puzzle.clipboard_data %}{{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}{% endif %}
 {% endblock body %}
 {% block footer %}
 {% endblock footer %}

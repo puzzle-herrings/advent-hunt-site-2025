@@ -2,7 +2,9 @@
 {% if messages %}
   {% for message in messages %}
     <div class="notification {% if message.tags %} {% with message.tags|split as tags %} {% for tag in tags %}is-{{ tag }}{% endfor %} {% endwith %} {% endif %}"
-         x-data="{ open: true }" x-show="open" x-transition.opacity>
+         x-data="{ open: true }"
+         x-show="open"
+         x-transition.opacity>
       <button class="delete" x-on:click="open = false"></button>
       {{ message }}
     </div>
