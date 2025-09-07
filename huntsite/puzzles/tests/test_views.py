@@ -1,7 +1,7 @@
 from bs4 import BeautifulSoup
 from django.test import Client
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import dateformat, timezone
 import pytest
 from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
 
@@ -180,10 +180,10 @@ def test_puzzle_detail_errata(client):
     header = card.find(class_="card-header")
     assert header
     assert "Errata (1)" in header.text
-    assert erratum1.published_at.isoformat() in header.text
+    assert dateformat.format(erratum1.published_at, "M j, Y, g:i A T") in header.text
     entries = card.find(class_="card-content").find_all("p")
     assert len(entries) == 1
-    assert erratum1.published_at.isoformat() in entries[0].text
+    assert dateformat.format(erratum1.published_at, "M j, Y, g:i A T") in entries[0].text
     assert erratum1.text in entries[0].text
 
     ## Add second newer erratum
@@ -200,14 +200,14 @@ def test_puzzle_detail_errata(client):
     assert header
     assert "Errata (2)" in header.text
     # timestamp of newest erratum2 should be in header
-    assert erratum2.published_at.isoformat() in header.text
-    assert erratum1.published_at.isoformat() not in header.text
+    assert dateformat.format(erratum2.published_at, "M j, Y, g:i A T") in header.text
+    assert dateformat.format(erratum1.published_at, "M j, Y, g:i A T") not in header.text
     entries = card.find(class_="card-content").find_all("p")
     assert len(entries) == 2
     # order should be erratum2, erratum1
-    assert erratum2.published_at.isoformat() in entries[0].text
+    assert dateformat.format(erratum2.published_at, "M j, Y, g:i A T") in entries[0].text
     assert erratum2.text in entries[0].text
-    assert erratum1.published_at.isoformat() in entries[1].text
+    assert dateformat.format(erratum1.published_at, "M j, Y, g:i A T") in entries[1].text
     assert erratum1.text in entries[1].text
 
     ## Add third erratum as oldest
@@ -224,17 +224,17 @@ def test_puzzle_detail_errata(client):
     assert header
     assert "Errata (3)" in header.text
     # erratum2 is still the newest
-    assert erratum2.published_at.isoformat() in header.text
-    assert erratum1.published_at.isoformat() not in header.text
-    assert erratum3.published_at.isoformat() not in header.text
+    assert dateformat.format(erratum2.published_at, "M j, Y, g:i A T") in header.text
+    assert dateformat.format(erratum1.published_at, "M j, Y, g:i A T") not in header.text
+    assert dateformat.format(erratum3.published_at, "M j, Y, g:i A T") not in header.text
     entries = card.find(class_="card-content").find_all("p")
     assert len(entries) == 3
     # order should be erratum2, erratum1, erratum3
-    assert erratum2.published_at.isoformat() in entries[0].text
+    assert dateformat.format(erratum2.published_at, "M j, Y, g:i A T") in entries[0].text
     assert erratum2.text in entries[0].text
-    assert erratum1.published_at.isoformat() in entries[1].text
+    assert dateformat.format(erratum1.published_at, "M j, Y, g:i A T") in entries[1].text
     assert erratum1.text in entries[1].text
-    assert erratum3.published_at.isoformat() in entries[2].text
+    assert dateformat.format(erratum3.published_at, "M j, Y, g:i A T") in entries[2].text
     assert erratum3.text in entries[2].text
 
 

@@ -5,7 +5,6 @@
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
 {% block header_extra %}
-  {% include "partials/timestamp_localize_libraries.html" %}
 {% endblock header_extra %}
 {% block body %}
   <section class="section no-bottom-padding">
@@ -30,33 +29,33 @@
         </div>
       {% endif %}
       {% if puzzle.errata.exists %}
-        <div id="errata" class="card is-toggleable block">
-          <header class="card-header">
+        <div id="errata" class="card block" x-data="{ open: false }">
+          <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">
               Errata ({{ puzzle.errata.all|length }})
               <span class="has-text-grey-light">&nbsp;—
-                <span class="errata-timestamp">{{ puzzle.errata.first.published_at|date:"c" }}</span>
+                {% include "partials/timestamp.html" with value=puzzle.errata.first.published_at cls="errata-timestamp" %}
               </span>
             </p>
             {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
           </header>
-          <div class="card-content has-text-left is-hidden">
+          <div class="card-content has-text-left" x-show="open" x-cloak>
             {% for erratum in puzzle.errata.all %}
               <p class="block">
-                <strong><span class="errata-timestamp">{{ erratum.published_at|date:"c" }}</span></strong> — {{ erratum.text }}
+                <strong>{% include "partials/timestamp.html" with value=erratum.published_at cls="errata-timestamp" %}</strong>
+                — {{ erratum.text }}
               </p>
             {% endfor %}
           </div>
         </div>
-        {% include "partials/timestamp_localize_script.html" with timestamp_class="errata-timestamp" output_format="MMM D, YYYY hh:mm A z" %}
       {% endif %}
       {% if puzzle.canned_hints.exists %}
-        <div id="canned-hints" class="card is-toggleable block">
-          <header class="card-header">
+        <div id="canned-hints" class="card block" x-data="{ open: false }">
+          <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">Hints</p>
             {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
           </header>
-          <div class="card-content has-text-left is-hidden">
+          <div class="card-content has-text-left" x-show="open" x-cloak>
             <table class="table">
               <thead>
                 <tr>
@@ -80,12 +79,12 @@
           </div>
         </div>
       {% endif %}
-      <div id="answer-checker" class="card is-toggleable block">
-        <header class="card-header">
+      <div id="answer-checker" class="card block" x-data="{ open: true }">
+        <header class="card-header is-clickable" x-on:click="open = !open">
           <p class="card-header-title">Check&nbsp;answer</p>
           {% include "partials/card_toggle_indicator.html" %}
         </header>
-        <div class="card-content">
+        <div class="card-content" x-show="open">
           {% if hunt_state < HuntState.ENDED %}
             <!--SERVERSIDE ANSWER CHECKER-->
             <div id="guess-form-container" class="block">{% crispy form %}</div>
@@ -99,7 +98,6 @@
           {% endif %}
         </div>
       </div>
-      {% include "partials/card_toggle_script.html" %}
       <div class="is-flex help-container is-justify-content-space-between block">
         <p class="has-text-grey">
           <i class="bi bi-info-circle"></i>
@@ -107,12 +105,14 @@
         </p>
         <p class="has-text-centered">
           {% if puzzle.clipboard_data %}
-            <a class="button is-small is-focused"
-               href="javascript: copyToClipboard();"
-               data-tts
-               aria-label="Copy puzzle content to clipboard">
+            <button type="button"
+                    class="button is-small is-focused"
+                    x-data="{ data:'{{ puzzle.clipboard_data.text|escapejs }}' }"
+                    x-on:click.prevent="navigator.clipboard.writeText(data)"
+                    data-tts
+                    aria-label="Copy puzzle content to clipboard">
               <span>&nbsp;<i class="bi bi-clipboard"></i>&nbsp;</span>
-            </a>
+            </button>
           {% endif %}
           {% if puzzle.external_links %}
             {% for external_link in puzzle.external_links.all %}
@@ -141,12 +141,14 @@
              aria-label="Download PDF">
             <span>&nbsp;<i class="bi bi-download"></i>&nbsp;</span>
           </a>
-          <a class="button is-small"
-             href="javascript: document.body.scrollIntoView(false);"
-             data-tts
-             aria-label="Jump to bottom">
+          <button type="button"
+                  class="button is-small"
+                  x-data
+                  x-on:click.prevent="window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })"
+                  data-tts
+                  aria-label="Jump to bottom">
             <span>&nbsp;<i class="bi bi-chevron-double-down"></i>&nbsp;</span>
-          </a>
+          </button>
         </p>
       </div>
       <div class="has-text-centered block">
@@ -162,14 +164,6 @@
       </div>
     </div>
   </section>
-  {% if puzzle.clipboard_data %}
-    {{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}
-    <script>
-      function copyToClipboard() {
-        navigator.clipboard.writeText(JSON.parse(document.getElementById('puzzle-clipboard-data').textContent));
-      }
-    </script>
-  {% endif %}
 {% endblock body %}
 {% block footer %}
 {% endblock footer %}

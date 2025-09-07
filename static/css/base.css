@@ -242,3 +242,6 @@ footer.footer {
 .spoiler.scheme-background:hover {
     background-color: var(--bulma-scheme-main);
 }
+
+/* Alpine.js x-cloak support */
+[x-cloak] { display: none !important; }

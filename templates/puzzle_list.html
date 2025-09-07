@@ -37,14 +37,13 @@
   <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
   <h1 class="title is-1 block">Puzzles</h1>
   {% if hunt_state >= HuntState.LIVE %}
-    <div class="card block story-card is-toggleable" id="story-card">
-      <header class="card-header">
+    <div class="card block story-card" id="story-card" x-data="{ open: true }">
+      <header class="card-header is-clickable" x-on:click="open = !open">
         <h3 class="card-header-title is-size-4">Story</h3>
         {% include "partials/card_toggle_indicator.html" %}
       </header>
-      <div class="card-content content">{{ content.render_live_story | safe }}</div>
+      <div class="card-content content" x-show="open">{{ content.render_live_story | safe }}</div>
     </div>
-    {% include "partials/card_toggle_script.html" %}
   {% endif %}
   <div class="calendar-grid grid is-col-min-8 block">
     {% for day in day_spine %}

@@ -20,10 +20,9 @@
         </td>
         <td align="center">{{ guess.label }}</td>
         <td align="right" class="nowrap">
-          <span class="timestamp">{{ guess.created_at|date:"c" }}</span>
+          {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
         </td>
       </tr>
     {% endfor %}
   </tbody>
-  {% include "partials/timestamp_localize_script.html" %}
 </table>

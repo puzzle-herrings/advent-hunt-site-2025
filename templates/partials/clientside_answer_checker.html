@@ -106,7 +106,11 @@
     evaluationCell.setAttribute("scope", "col");
     evaluationCell.setAttribute("align", "center");
     const timeCell = newRow.insertCell();
-    timeCell.textContent = moment.tz(Date.now(), userTimeZone).format('MMM D, YYYY hh:mm:ss A z');
+    try {
+      timeCell.textContent = window.formatLocalTime(new Date().toISOString(), { seconds: true });
+    } catch (e) {
+      timeCell.textContent = new Date().toISOString();
+    }
     evaluationCell.setAttribute("scope", "col");
     evaluationCell.setAttribute("align", "center");
     this.reset();

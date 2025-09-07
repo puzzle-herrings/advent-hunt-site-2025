@@ -16,7 +16,6 @@
   <script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"
           integrity="sha384-cDXquhvkdBprgcpTQsrhfhxXRN4wfwmWauQ3wR5ZTyYtGrET2jd68wvJ1LlDqlQG"
           crossorigin="anonymous"></script>
-  {% include "partials/timestamp_localize_libraries.html" %}
 {% endblock header_extra %}
 {% block content %}
   <h1 class="title is-1 block">Secret Hunt Organizer Dashboard 🤫</h1>
@@ -30,12 +29,13 @@
     render_in_local_time = function(data, type, row) {
       // https://datatables.net/manual/data/orthogonal-data#Computed-values
       // If display or filter data is requested, format the date
-      if ( type === 'display' || type === 'filter' ) {
-        return moment.tz(data, userTimeZone).format('{{output_format|default:"MMM D, YYYY hh:mm:ss A z"}}');
-      }
       // Otherwise the data type requested (`type`) is type detection or
       // sorting data, for which we want to use the integer, so just return
       // that, unaltered
+      if (type === 'display' || type === 'filter') {
+        try { return window.formatLocalTime(data, { seconds: true }); }
+        catch (e) { return data; }
+      }
       return data;
     }
     var recentSolves = {{ recent_solves_json|safe }};

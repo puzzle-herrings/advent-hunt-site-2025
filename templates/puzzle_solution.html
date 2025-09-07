@@ -6,7 +6,6 @@
 {% endblock title %}
 {% block header_extra %}
   <meta name="robots" content="noindex">
-  {% include "partials/timestamp_localize_libraries.html" %}
 {% endblock header_extra %}
 {% block body %}
   <section class="section no-bottom-padding">
@@ -43,12 +42,14 @@
                aria-label="Download solution PDF">
               <span>&nbsp;<i class="bi bi-download"></i>&nbsp;</span>
             </a>
-            <a class="button is-small"
-               href="javascript: document.body.scrollIntoView(false);"
-               data-tts
-               aria-label="Jump to bottom">
+            <button type="button"
+                    class="button is-small"
+                    x-data
+                    x-on:click.prevent="window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })"
+                    data-tts
+                    aria-label="Jump to bottom">
               <span>&nbsp;<i class="bi bi-chevron-double-down"></i>&nbsp;</span>
-            </a>
+            </button>
           </p>
         </div>
         <div class="has-text-centered block">
