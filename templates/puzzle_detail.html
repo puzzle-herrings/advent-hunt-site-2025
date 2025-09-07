@@ -33,7 +33,9 @@
         </div>
       {% endif %}
       {% if puzzle.errata.exists %}
-        <div id="errata" class="card block" x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:errata') }">
+        <div id="errata"
+             class="card block"
+             x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:errata') }">
           <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">
               Errata ({{ puzzle.errata.all|length }})
@@ -54,7 +56,9 @@
         </div>
       {% endif %}
       {% if puzzle.canned_hints.exists %}
-        <div id="canned-hints" class="card block" x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:hints') }">
+        <div id="canned-hints"
+             class="card block"
+             x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:hints') }">
           <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">Hints</p>
             {% include "partials/card_toggle_indicator.html" %}

@@ -43,7 +43,9 @@
   <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
   <h1 class="title is-1 block">Puzzles</h1>
   {% if hunt_state >= HuntState.LIVE %}
-    <div class="card block story-card" id="story-card" x-data="{ open: $persist(true).as('puzzle_list:story') }">
+    <div class="card block story-card"
+         id="story-card"
+         x-data="{ open: $persist(true).as('puzzle_list:story') }">
       <header class="card-header is-clickable" x-on:click="open = !open">
         <h3 class="card-header-title is-size-4">Story</h3>
         {% include "partials/card_toggle_indicator.html" %}
