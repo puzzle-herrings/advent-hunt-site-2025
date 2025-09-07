@@ -3,5 +3,9 @@
       title="{{ value|date:'c' }}"
       data-seconds="{{ show_seconds|default_if_none:'false'|lower }}"
       x-init="window.renderLocalTimeEl($el)">
-  {{ value|date:"c" }}
+  {% if show_seconds %}
+    {{ value|date:"M j, Y, g:i:s A T" }}
+  {% else %}
+    {{ value|date:"M j, Y, g:i A T" }}
+  {% endif %}
 </time>
