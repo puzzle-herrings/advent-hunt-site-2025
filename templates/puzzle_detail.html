@@ -5,7 +5,6 @@
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
 {% block header_extra %}
-  {% include "partials/timestamp_localize_libraries.html" %}
 {% endblock header_extra %}
 {% block body %}
   <section class="section no-bottom-padding">
@@ -35,7 +34,7 @@
             <p class="card-header-title">
               Errata ({{ puzzle.errata.all|length }})
               <span class="has-text-grey-light">&nbsp;—
-                <span class="errata-timestamp">{{ puzzle.errata.first.published_at|date:"c" }}</span>
+                {% include "partials/timestamp.html" with value=puzzle.errata.first.published_at cls="errata-timestamp" %}
               </span>
             </p>
             {% include "partials/card_toggle_indicator.html" with start_hidden=True %}
@@ -43,12 +42,14 @@
           <div class="card-content has-text-left" x-show="open" x-cloak>
             {% for erratum in puzzle.errata.all %}
               <p class="block">
-                <strong><span class="errata-timestamp">{{ erratum.published_at|date:"c" }}</span></strong> — {{ erratum.text }}
+                <strong>
+                  {% include "partials/timestamp.html" with value=erratum.published_at cls="errata-timestamp" %}
+                </strong>
+                 — {{ erratum.text }}
               </p>
             {% endfor %}
           </div>
         </div>
-        {% include "partials/timestamp_localize_script.html" with timestamp_class="errata-timestamp" output_format="MMM D, YYYY hh:mm A z" %}
       {% endif %}
       {% if puzzle.canned_hints.exists %}
         <div id="canned-hints" class="card block" x-data="{ open: false }">

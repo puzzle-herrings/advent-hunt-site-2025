@@ -397,6 +397,17 @@ class Guess(models.Model):
         if not self.label:
             self.label = GuessEvaluation(self.evaluation).default_label
 
+    def to_dict(self):
+        """Returns a dictionary representation of the Guess object that can be serialized as
+        JSON."""
+        return {
+            "team": self.user.team_name,
+            "puzzle": self.puzzle.title,
+            "text": self.text,
+            "evaluation": self.label,
+            "timestamp": self.timestamp,
+        }
+
     @property
     def timestamp(self) -> str:
         """Returns the timestamp of when the guess was created."""

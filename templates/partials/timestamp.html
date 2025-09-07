@@ -1,0 +1,7 @@
+<time class="{{ cls|default:'timestamp' }}"
+      datetime="{{ value|date:'c' }}"
+      title="{{ value|date:'c' }}"
+      data-seconds="{{ show_seconds|default_if_none:'false'|lower }}"
+      x-init="window.renderLocalTimeEl($el)">
+  {{ value|date:"c" }}
+</time>
