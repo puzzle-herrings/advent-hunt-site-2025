@@ -213,6 +213,22 @@ class Puzzle(models.Model):
         return self.title
 
     @property
+    def is_feeder(self):
+        return self.puzzle_type == PuzzleType.FEEDER
+
+    @property
+    def is_meta(self):
+        return self.puzzle_type == PuzzleType.META
+
+    @property
+    def is_secret_meta(self):
+        return self.puzzle_type == PuzzleType.SECRET_META
+
+    @property
+    def is_supermeta(self):
+        return self.puzzle_type == PuzzleType.SUPERMETA
+
+    @property
     def natural_key(self):
         if self.puzzle_type == PuzzleType.FEEDER:
             return (self.puzzle_type, self.calendar_day)

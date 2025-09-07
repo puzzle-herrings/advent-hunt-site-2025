@@ -5,15 +5,15 @@
 {% partialdef calendar_cell_available %}
 <div id="calendar-cell-{{ key|join:'-' }}"
      class="cell has-text-centered puzzle-calendar-cell"
-     {% if puzzle.puzzle_type == PuzzleType.META %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
-     {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
-     {% if puzzle.puzzle_type == PuzzleType.SECRET_META %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+     {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+     {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
+     {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
   >
   <div class="box {% if puzzle.is_solved %}solved{% else %}available{% endif %}">
     <p class="day block">
-      {% if puzzle.puzzle_type == PuzzleType.FEEDER %}{{ puzzle.calendar_day }}{% endif %}
-      {% if puzzle.puzzle_type == PuzzleType.META %}Meta{% endif %}
-      {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}Final{% endif %}
+      {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
+      {% if puzzle.is_meta %}Meta{% endif %}
+      {% if puzzle.is_supermeta %}Final{% endif %}
     </p>
     <p class="puzzle-name block">
       <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
@@ -21,21 +21,21 @@
     <p class="puzzle-answer block">
       {% if puzzle.is_solved %}<strong><span class="mono">{{ puzzle.answer }}</span></strong>{% endif %}
     </p>
-    {% if puzzle.puzzle_type == PuzzleType.META %}<div class="meta-icon">{{ puzzle.symbol|safe }}</div>{% endif %}
+    {% if puzzle.is_meta %}<div class="meta-icon">{{ puzzle.symbol|safe }}</div>{% endif %}
   </div>
 </div>
 {% endpartialdef calendar_cell_available %}
 {% partialdef calendar_cell_unavailable %}
 <div id="calendar-cell-{{ key|join:'-' }}"
      class="cell puzzle-calendar-cell has-text-centered"
-    {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+    {% if puzzle.is_supermeta %}
       :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"
     {% endif %}
   >
   <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
     <span class="unavailable-symbol">
-      {% if puzzle.puzzle_type == PuzzleType.FEEDER %}{{ puzzle.calendar_day }}{% endif %}
-      {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}🔒 {{ puzzle.title }}{% endif %}
+      {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
+      {% if puzzle.is_supermeta %}🔒 {{ puzzle.title }}{% endif %}
     </span>
   </div>
 </div>
@@ -130,18 +130,18 @@
   <table id="puzzle-list" class="table block">
     <tbody>
       {% for puzzle in puzzles_map.values %}
-        {% if puzzle.puzzle_type == PuzzleType.SUPERMETA or puzzle.is_visible %}
+        {% if puzzle.is_supermeta or puzzle.is_visible %}
           <tr>
             <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
             <td class="puzzle-name">
-              {% if puzzle.puzzle_type == PuzzleType.SUPERMETA and not puzzle.is_visible %}
+              {% if puzzle.is_supermeta and not puzzle.is_visible %}
                 <span class="tag is-primary">🔒 Final</span>
                 <span class="has-text-grey">{{ puzzle.title }}</span>
               {% else %}
               <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-                {% if puzzle.puzzle_type == PuzzleType.META %}<span class="tag is-danger">Meta</span>{% endif %}
-                {% if puzzle.puzzle_type == PuzzleType.SUPERMETA %}<span class="tag is-danger">Final</span>{% endif %}
-                {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META or puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+                {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
+                {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
+                {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
                   <strong>{{ puzzle.title }}</strong>
                 {% else %}
                   {{ puzzle.title }}
