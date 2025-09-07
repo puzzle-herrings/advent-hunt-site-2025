@@ -107,7 +107,8 @@
           {% if puzzle.clipboard_data %}
             <button type="button"
                     class="button is-small is-focused"
-                    x-on:click.prevent="navigator.clipboard.writeText(JSON.parse(document.getElementById('puzzle-clipboard-data').textContent))"
+                    x-data="{ data:'{{ puzzle.clipboard_data.text|escapejs }}' }"
+                    x-on:click.prevent="navigator.clipboard.writeText(data)"
                     data-tts
                     aria-label="Copy puzzle content to clipboard">
               <span>&nbsp;<i class="bi bi-clipboard"></i>&nbsp;</span>
@@ -162,7 +163,6 @@
       </div>
     </div>
   </section>
-  {% if puzzle.clipboard_data %}{{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}{% endif %}
 {% endblock body %}
 {% block footer %}
 {% endblock footer %}
