@@ -2,18 +2,45 @@
 {% load static %}
 {% load custom_tags %}
 {% load partials %}
+{% partialdef calendar_cell_unavailable %}
+<div id="calendar-cell-{{ key|join:'-' }}"
+     class="cell puzzle-calendar-cell has-text-centered"
+     {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+     {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}>
+  <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
+    <span class="unavailable-symbol">
+      {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
+      {% if puzzle.is_meta %}Meta{% endif %}
+      {% if puzzle.is_supermeta %}Final{% endif %}
+    </span>
+  </div>
+</div>
+{% endpartialdef calendar_cell_unavailable %}
+{% partialdef calendar_cell_locked %}
+<div id="calendar-cell-{{ key|join:'-' }}"
+     class="cell puzzle-calendar-cell has-text-centered"
+     :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`">
+  <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
+    <p class="day block">Secret</p>
+    <p class="puzzle-name block">
+      🔒
+      {{ puzzle.title }}
+    </p>
+  </div>
+</div>
+{% endpartialdef calendar_cell_locked %}
 {% partialdef calendar_cell_available %}
 <div id="calendar-cell-{{ key|join:'-' }}"
      class="cell has-text-centered puzzle-calendar-cell"
      {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
      {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
-     {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
-  >
+     {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}>
   <div class="box {% if puzzle.is_solved %}solved{% else %}available{% endif %}">
     <p class="day block">
       {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
       {% if puzzle.is_meta %}Meta{% endif %}
       {% if puzzle.is_supermeta %}Final{% endif %}
+      {% if puzzle.is_secret_meta %}Secret{% endif %}
     </p>
     <p class="puzzle-name block">
       <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
@@ -25,21 +52,6 @@
   </div>
 </div>
 {% endpartialdef calendar_cell_available %}
-{% partialdef calendar_cell_unavailable %}
-<div id="calendar-cell-{{ key|join:'-' }}"
-     class="cell puzzle-calendar-cell has-text-centered"
-    {% if puzzle.is_supermeta %}
-      :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"
-    {% endif %}
-  >
-  <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
-    <span class="unavailable-symbol">
-      {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
-      {% if puzzle.is_supermeta %}🔒 {{ puzzle.title }}{% endif %}
-    </span>
-  </div>
-</div>
-{% endpartialdef calendar_cell_unavailable %}
 {% block title %}
   Puzzles | {{ META_TITLE }}
 {% endblock title %}
@@ -51,7 +63,10 @@
           integrity="sha512-81gk87R2lgVjgYjgsk7fUOiBc6fnLvul+v9GOYTFjpohCKJG/lK7Nwf6mEXffvikrtdPAZ+C7DbAzezn5HRHog=="
           crossorigin="anonymous"
           referrerpolicy="no-referrer"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-resize/3.15.0/cdn.min.js" integrity="sha512-SeW5ctFnzlXy/1ZB75HEICF1CeO84mZhWlVdn6QHl/LfoZUkViXLETo04/ySjnvfwe2w/17wrKZVc2ijr5aB/A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-resize/3.15.0/cdn.min.js"
+          integrity="sha512-SeW5ctFnzlXy/1ZB75HEICF1CeO84mZhWlVdn6QHl/LfoZUkViXLETo04/ySjnvfwe2w/17wrKZVc2ijr5aB/A=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
 {% endblock header_extra %}
 {% block content %}
   <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
@@ -70,29 +85,41 @@
   <div id="puzzle-grid"
        class="calendar-grid grid is-col-min-8 block"
        x-data="{ columns: 0 }"
-       x-resize.document="columns = getComputedStyle($el).gridTemplateColumns.split(' ').filter(Boolean).length"
-       >
+       x-resize.document="columns = getComputedStyle($el).gridTemplateColumns.split(' ').filter(Boolean).length">
+    {# FEEDER CELLS #}
     {% for key in feeder_spine %}
       {% with puzzle=puzzles_map|dictget:key %}
-          {% if puzzle.is_visible %}
-            {% partial calendar_cell_available %}
-          {% else %}
-            {% partial calendar_cell_unavailable %}
-          {% endif %}
+        {% if puzzle.is_visible %}
+          {% partial calendar_cell_available %}
+        {% else %}
+          {% partial calendar_cell_unavailable %}
+        {% endif %}
       {% endwith %}
     {% endfor %}
+    {# END FEEDER CELLS #}
+    {# META CELLS #}
     {% for key in meta_spine %}
       {% with puzzle=puzzles_map|dictget:key %}
-        {% partial calendar_cell_available %}
+        {% if hunt_state == HuntState.PREHUNT %}
+          {% partial calendar_cell_unavailable %}
+        {% else %}
+          {% partial calendar_cell_available %}
+        {% endif %}
       {% endwith %}
     {% endfor %}
+    {# END META CELLS #}
+    {# SUPERMETA CELL #}
     {% with key=supermeta_key puzzle=puzzles_map|dictget:supermeta_key %}
-      {% if puzzle.is_visible %}
+      {% if hunt_state == HuntState.PREHUNT %}
+        {% partial calendar_cell_unavailable %}
+      {% elif puzzle.is_visible %}
         {% partial calendar_cell_available %}
       {% else %}
-        {% partial calendar_cell_unavailable %}
+        {% partial calendar_cell_locked %}
       {% endif %}
     {% endwith %}
+    {# END SUPERMETA CELL #}
+    {# SECRET META CELL #}
     {% if secret_meta_key in puzzles_map %}
       {% with key=secret_meta_key puzzle=puzzles_map|dictget:secret_meta_key %}
         {% if puzzle.is_visible %}
@@ -100,6 +127,7 @@
         {% endif %}
       {% endwith %}
     {% endif %}
+    {# END SECRET META CELL #}
   </div>
   <script>
   function gridColumns() {
@@ -138,15 +166,15 @@
                 <span class="tag is-primary">🔒 Final</span>
                 <span class="has-text-grey">{{ puzzle.title }}</span>
               {% else %}
-              <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-                {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
-                {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
-                {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
-                  <strong>{{ puzzle.title }}</strong>
-                {% else %}
-                  {{ puzzle.title }}
-                {% endif %}
-              </a>
+                <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                  {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
+                  {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
+                  {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+                    <strong>{{ puzzle.title }}</strong>
+                  {% else %}
+                    {{ puzzle.title }}
+                  {% endif %}
+                </a>
               {% endif %}
             </td>
             <td>
