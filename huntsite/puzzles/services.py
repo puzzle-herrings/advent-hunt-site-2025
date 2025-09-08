@@ -1,11 +1,13 @@
 from typing import Iterable
 
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from loguru import logger
 
 from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, Solve
 from huntsite.puzzles.utils import normalize_answer
 from huntsite.users.models import User
+from huntsite.users.utils import is_tester
 
 ALREADY_SUBMITTED = object()
 """Sentinel object to indicate that a guess has already been submitted."""
@@ -164,6 +166,38 @@ def supermeta_unlock(user: User):
             f"Team '{user.team_name}' ({user.username}) has unlocked the supermeta.",
             event="supermeta_unlocked",
         )
+    return state
+
+
+@transaction.atomic
+def secret_meta_toggle_unlock(user: User):
+    """Toggle the secret meta unlock status for a user."""
+    if not is_tester(user):
+        raise PermissionDenied
+    state = user.puzzle_state
+    state.has_secret_meta_unlocked = not state.has_secret_meta_unlocked
+    state.save(update_fields=["has_secret_meta_unlocked"])
+    logger.info(
+        f"Tester '{user.team_name}' ({user.username}) has toggled their secret meta unlock status "
+        f"to {state.has_secret_meta_unlocked}.",
+        event="secret_meta_toggle_unlock",
+    )
+    return state
+
+
+@transaction.atomic
+def supermeta_toggle_unlock(user: User):
+    """Toggle the supermeta unlock status for a user."""
+    if not is_tester(user):
+        raise PermissionDenied
+    state = user.puzzle_state
+    state.has_supermeta_unlocked = not state.has_supermeta_unlocked
+    state.save(update_fields=["has_supermeta_unlocked"])
+    logger.info(
+        f"Tester '{user.team_name}' ({user.username}) has toggled their supermeta unlock status "
+        f"to {state.has_supermeta_unlocked}.",
+        event="supermeta_toggle_unlock",
+    )
     return state
 
 

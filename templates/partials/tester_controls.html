@@ -3,9 +3,9 @@
 {% load custom_tags %}
 <link href="{% static 'css/tester_controls.css' %}" rel="stylesheet" />
 <div class="tester-controls-container"
-     x-data="{ ttOpen: false, ansOpen: false }">
+     x-data="{ ttOpen: false, ansOpen: false, unlockOpen: false }">
   <div class="tester-controls-popup-container block">
-    {% comment %} Answer Cheatsheet Popup {% endcomment %}
+    {# Answer Cheatsheet Popup #}
     {% if puzzle %}
       <div id="tester-controls-answer-cheatsheet"
            class="box"
@@ -36,16 +36,33 @@
         {% endif %}
       </div>
     {% endif %}
-    {% comment %} Time Travel Popup {% endcomment %}
+    {# End Answer Cheatsheet Popup #}
+    {# Time Travel Popup #}
     <div id="tester-time-travel-form"
          class="box"
          x-show="ttOpen"
          x-transition.duration.200ms
          x-cloak>{% crispy time_travel_form %}</div>
-    {% comment %} --- {% endcomment %}
+    {# End Time Travel Popup #}
+    {# Unlock Popup #}
+    <div id="tester-unlock-panel"
+         class="box"
+         x-show="unlockOpen"
+         x-transition.duration.200ms
+         x-cloak>
+      <form hx-post="{% url 'supermeta_toggle_unlock' %}">
+        {% csrf_token %}
+        <button type="submit" class="button is-primary">Toggle Supermeta</button>
+      </form>
+      <form hx-post="{% url 'secret_meta_toggle_unlock' %}">
+        {% csrf_token %}
+        <button type="submit" class="button is-primary">Toggle ???</button>
+      </form>
+    </div>
+    {# End Unlock Popup #}
   </div>
   <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
-    {% comment %} Answer Cheatsheet Toggle {% endcomment %}
+    {# Answer Cheatsheet Toggle #}
     {% if puzzle %}
       <button type="button"
               id="tester-answer-toggle"
@@ -56,7 +73,8 @@
         Reveal Answer
       </button>
     {% endif %}
-    {% comment %} Time Travel Toggle {% endcomment %}
+    {# End Answer Cheatsheet Toggle #}
+    {# Time Travel Toggle #}
     <button type="button"
             id="tester-time-travel-toggle"
             class="button is-danger ml-4"
@@ -69,6 +87,16 @@
         Time Travel
       {% endif %}
     </button>
-    {% comment %} --- {% endcomment %}
+    {# End Time Travel Toggle #}
+    {# Unlock Toggle #}
+    <button type="button"
+            id="tester-unlock-toggle"
+            class="button is-danger ml-4"
+            x-on:click="unlockOpen = !unlockOpen">
+      <i id="tester-unlock-toggle-icon"
+         :class="unlockOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
+      Unlock
+    </button>
+    {# End Unlock Toggle #}
   </div>
 </div>

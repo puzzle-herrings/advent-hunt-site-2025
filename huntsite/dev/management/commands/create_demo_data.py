@@ -106,7 +106,7 @@ class Command(BaseCommand):
                 puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i + 1)
 
             # Create the secret meta
-            puzzle_factories.SecretMetaPuzzleFactory(icon="🔓")
+            puzzle_factories.SecretMetaPuzzleFactory(icon="❓")
 
             # Create the supermeta
             puzzle_factories.SuperMetaPuzzleFactory(icon="🎅")

@@ -1,12 +1,13 @@
 import base64
 import json
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from loguru import logger
 
 from huntsite.content.models import StoryContent
@@ -19,7 +20,7 @@ from huntsite.puzzles.models import (
     PuzzleType,
 )
 import huntsite.puzzles.services as puzzle_services
-from huntsite.users.utils import is_tester
+from huntsite.users.utils import is_tester, tester_required
 
 
 @require_safe
@@ -173,3 +174,25 @@ def puzzle_solution(request, slug: str):
         "puzzle": puzzle,
     }
     return TemplateResponse(request, "puzzle_solution.html", context)
+
+
+@tester_required
+@require_POST
+def supermeta_toggle_unlock(request):
+    state = puzzle_services.supermeta_toggle_unlock(request.user)
+    msg = f"Supermeta unlock state toggled to {state.has_supermeta_unlocked}."
+    messages.success(request, msg)
+    response = HttpResponse(msg)
+    response["HX-Refresh"] = "true"
+    return response
+
+
+@tester_required
+@require_POST
+def secret_meta_toggle_unlock(request):
+    state = puzzle_services.secret_meta_toggle_unlock(request.user)
+    msg = f"Secret meta unlock state toggled to {state.has_secret_meta_unlocked}."
+    messages.success(request, msg)
+    response = HttpResponse(msg)
+    response["HX-Refresh"] = "true"
+    return response

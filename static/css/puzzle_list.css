@@ -8,11 +8,11 @@
     position: relative;
 }
 
-.puzzle-calendar-cell .day {
+.puzzle-calendar-cell .label {
     font-size: 1.1em;
 }
 
-.puzzle-calendar-cell .puzzle-name>a {
+.puzzle-calendar-cell .puzzle-name {
     font-size: 1.15em;
     font-weight: bold;
 }
@@ -21,13 +21,39 @@
     margin-bottom: 0.25em;
 }
 
+/* Unavailable puzzle */
+
+.puzzle-calendar-cell>.unavailable {
+    background-color: var(--red);
+}
+
+.puzzle-calendar-cell .unavailable-symbol {
+    color: var(--white);
+    font-size: 2em;
+    font-weight: bold;
+}
+
+/* Locked puzzle */
+
+.puzzle-calendar-cell>.locked {
+    background-color: var(--red);
+}
+
+.puzzle-calendar-cell>.locked>.label {
+    color: var(--white);
+}
+
+.puzzle-calendar-cell>.locked>.puzzle-name {
+    color: var(--white);
+}
+
 /* Available Puzzle */
 
 .puzzle-calendar-cell>.available {
     background-color: var(--hunter-green);
 }
 
-.puzzle-calendar-cell>.available>.day {
+.puzzle-calendar-cell>.available>.label {
     color: var(--white);
 }
 
@@ -41,7 +67,7 @@
     background-color: var(--yellow-green);
 }
 
-.puzzle-calendar-cell>.solved>.day {
+.puzzle-calendar-cell>.solved>.label {
     color: var(--dark-green);
 }
 
@@ -63,17 +89,4 @@
     position: absolute;
     top: 0em;
     right: .25em;
-}
-
-
-/* Unavailable puzzle */
-
-.puzzle-calendar-cell>.unavailable {
-    background-color: var(--red);
-}
-
-.puzzle-calendar-cell .unavailable-symbol {
-    color: var(--white);
-    font-size: 2em;
-    font-weight: bold;
 }

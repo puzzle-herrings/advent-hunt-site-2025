@@ -7,7 +7,7 @@
      class="cell puzzle-calendar-cell has-text-centered"
      {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
      {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}>
-  <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
+  <div class="box unavailable">
     <span class="unavailable-symbol">
       {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
       {% if puzzle.is_meta %}Meta{% endif %}
@@ -20,8 +20,8 @@
 <div id="calendar-cell-{{ key|join:'-' }}"
      class="cell puzzle-calendar-cell has-text-centered"
      :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`">
-  <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
-    <p class="day block">Secret</p>
+  <div class="box locked">
+    <p class="label block">Final</p>
     <p class="puzzle-name block">
       🔒
       {{ puzzle.title }}
@@ -35,8 +35,8 @@
      {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
      {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
      {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}>
-  <div class="box {% if puzzle.is_solved %}solved{% else %}available{% endif %}">
-    <p class="day block">
+  <div class="box {% if puzzle.is_solved or puzzle.is_secret_solved %}solved{% else %}available{% endif %}">
+    <p class="label block">
       {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
       {% if puzzle.is_meta %}Meta{% endif %}
       {% if puzzle.is_supermeta %}Final{% endif %}
@@ -46,8 +46,17 @@
       <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
     </p>
     <p class="puzzle-answer block">
-      {% if puzzle.is_solved %}<strong><span class="mono">{{ puzzle.answer }}</span></strong>{% endif %}
+      {% if puzzle.is_solved %}
+        ✅ <strong><span class="mono">{{ puzzle.answer }}</span></strong>
+      {% else %}
+        <strong><span class="mono">?</span></strong>
+      {% endif %}
     </p>
+    {% if puzzle.is_secret_solved %}
+      <p class="puzzle-answer block">
+        🔍 <strong><span class="mono">{{ puzzle.secret_answer }}</span></strong>
+      </p>
+    {% endif %}
     {% if puzzle.is_meta %}<div class="meta-icon">{{ puzzle.symbol|safe }}</div>{% endif %}
   </div>
 </div>
@@ -178,14 +187,14 @@
               {% endif %}
             </td>
             <td>
-              {% if puzzle.is_solved %}<span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
+              {% if puzzle.is_solved %}✅ <span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
             </td>
             {% if hunt_state >= HuntState.ENDED %}
               <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
               <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
             {% endif %}
             <td>
-              {% if puzzle.is_secret_solved %}🔓 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
+              {% if puzzle.is_secret_solved %}🔍 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
             </td>
           </tr>
         {% endif %}

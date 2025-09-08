@@ -2,8 +2,13 @@ from django.urls import path
 
 import huntsite.puzzles.views as views
 
-urlpatterns = [
+puzzles_urlpatterns = [
     path("", views.puzzle_list, name="puzzle_list"),
     path("<str:slug>/", views.puzzle_detail, name="puzzle_detail"),
     path("<str:slug>/solution/", views.puzzle_solution, name="puzzle_solution"),
+]
+
+unlock_urlpatterns = [
+    path("unlock/supermeta/", views.supermeta_toggle_unlock, name="supermeta_toggle_unlock"),
+    path("unlock/secret-meta/", views.secret_meta_toggle_unlock, name="secret_meta_toggle_unlock"),
 ]
