@@ -12,9 +12,14 @@ from huntsite.puzzles.factories import (
     ErratumFactory,
     FeederPuzzleFactory,
     MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.services import guess_list_for_puzzle_and_user, supermeta_unlock
+from huntsite.puzzles.services import (
+    guess_list_for_puzzle_and_user,
+    secret_meta_unlock,
+    supermeta_unlock,
+)
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -146,6 +151,46 @@ def test_puzzle_list_view_supermeta(client, settings):
     assert supermeta.title in puzzle_list_table.text
     list_row = soup.find(id="list-row-supermeta")
     assert list_row.find("a")
+
+
+def test_puzzle_list_view_secret_meta(client, settings):
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Anonymous user: secret meta should not be displayed in calendar or list table
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    assert secret_meta.title not in response.content.decode()
+    calendar_cell = soup.find(id="calendar-cell-secret_meta")
+    assert not calendar_cell
+    list_row = soup.find(id="list-row-secret_meta")
+    assert not list_row
+
+    # Logged in user: secret meta should still not be displayed in calendar or list table
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    assert secret_meta.title not in response.content.decode()
+    calendar_cell = soup.find(id="calendar-cell-secret_meta")
+    assert not calendar_cell
+    list_row = soup.find(id="list-row-secret_meta")
+    assert not list_row
+
+    # Now unlock the secret meta for the user
+    secret_meta_unlock(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    calendar_cell = soup.find(id="calendar-cell-secret_meta")
+    assert "available" in calendar_cell.find("div").attrs.get("class")
+    assert secret_meta.title in calendar_cell.text
+    list_row = soup.find(id="list-row-secret_meta")
+    assert secret_meta.title in list_row.text
 
 
 def test_puzzle_list_view_hunt_ended(client, settings):
