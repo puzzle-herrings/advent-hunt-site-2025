@@ -259,17 +259,6 @@ class Puzzle(models.Model):
         """Returns the URL for the detail page of the puzzle."""
         return reverse("puzzle_solution", kwargs={"slug": self.slug})
 
-    def is_visible_for(self, user, as_of: datetime.datetime | None = None):
-        if self.puzzle_type == PuzzleType.FEEDER:
-            as_of = as_of or timezone.now()
-            self.available_at and self.available_at <= as_of
-        elif self.puzzle_type == PuzzleType.META:
-            return True
-        elif self.puzzle_type == PuzzleType.SECRET_META:
-            return user.is_authenticated and user.puzzle_state.has_secret_meta_unlocked
-        elif self.puzzle_type == PuzzleType.SUPERMETA:
-            return user.is_authenticated and user.puzzle_state.has_supermeta_unlocked
-
     def clean(self):
         # Check required fields
         for puzzle_type, required_fields in [
