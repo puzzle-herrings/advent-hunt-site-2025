@@ -536,3 +536,102 @@ def test_puzzle_solution_page(settings):
     # Both users can access puzzle detail page
     for client in (anon_client, user_client):
         assert client.get(puzzle.get_solution_absolute_url()).status_code == 200
+
+
+def test_supermeta_toggle_unlock(client):
+    """Test that supermeta toggle unlock view works correctly."""
+    # Anonymous user should get 404
+    response = client.post(reverse("supermeta_toggle_unlock"))
+    assert response.status_code == 404
+
+    user = UserFactory()
+    client.force_login(user)
+    state = user.puzzle_state
+    assert not state.has_supermeta_unlocked
+
+    # Regular user should 404
+    response = client.get(reverse("supermeta_toggle_unlock"))
+    assert response.status_code == 404
+    assert not state.has_supermeta_unlocked
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    response = client.post(reverse("supermeta_toggle_unlock"))
+    assert response.status_code == 200
+    assert "Supermeta unlock state toggled to True." in response.content.decode()
+
+    state.refresh_from_db()
+    assert state.has_supermeta_unlocked
+
+    response = client.post(reverse("supermeta_toggle_unlock"))
+    assert response.status_code == 200
+    assert "Supermeta unlock state toggled to False." in response.content.decode()
+
+    state.refresh_from_db()
+    assert not state.has_supermeta_unlocked
+
+
+def test_secret_meta_toggle_unlock(client):
+    # Anonymous user should get 404
+    response = client.post(reverse("secret_meta_toggle_unlock"))
+    assert response.status_code == 404
+
+    user = UserFactory()
+    client.force_login(user)
+    state = user.puzzle_state
+    assert not state.has_secret_meta_unlocked
+
+    # Regular user should 404
+    response = client.get(reverse("secret_meta_toggle_unlock"))
+    assert response.status_code == 404
+    assert not state.has_secret_meta_unlocked
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    response = client.post(reverse("secret_meta_toggle_unlock"))
+    assert response.status_code == 200
+    assert "Secret meta unlock state toggled to True." in response.content.decode()
+
+    state.refresh_from_db()
+    assert state.has_secret_meta_unlocked
+
+    response = client.post(reverse("secret_meta_toggle_unlock"))
+    assert response.status_code == 200
+    assert "Secret meta unlock state toggled to False." in response.content.decode()
+
+    state.refresh_from_db()
+    assert not state.has_secret_meta_unlocked
+
+
+def test_tester_controls_unlock_appears(client):
+    """Test that tester controls appear in puzzle list view for testers."""
+    # Anonymous user should not see tester controls
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="tester-unlock-toggle")
+    assert not soup.find(id="tester-unlock-panel")
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Regular user should not see tester controls
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="tester-unlock-toggle")
+    assert not soup.find(id="tester-unlock-panel")
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-unlock-toggle")
+    assert soup.find(id="tester-unlock-panel")

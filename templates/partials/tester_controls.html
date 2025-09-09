@@ -57,7 +57,9 @@
            x-transition.duration.200ms
            x-cloak>
         <div class="box">
-          <form class="block" hx-post="{% url 'supermeta_toggle_unlock' %}">
+          <form id="tester-unlock-form-supermeta"
+                class="block"
+                hx-post="{% url 'supermeta_toggle_unlock' %}">
             {% csrf_token %}
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
               Supermeta status:&nbsp;
@@ -69,7 +71,8 @@
               <button type="submit" class="button is-primary ml-2">Toggle</button>
             </div>
           </form>
-          <form class="block is-flex is-align-items-center is-align-content-center is-justify-content-right"
+          <form id="tester-unlock-form-secret-meta"
+                class="block"
                 hx-post="{% url 'secret_meta_toggle_unlock' %}">
             {% csrf_token %}
             {% csrf_token %}
