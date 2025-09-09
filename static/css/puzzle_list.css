@@ -9,12 +9,16 @@
 }
 
 .puzzle-calendar-cell .label {
-    font-size: 1.1em;
+    font-size: 0.9em;
 }
 
 .puzzle-calendar-cell .puzzle-name {
     font-size: 1.15em;
     font-weight: bold;
+}
+
+.puzzle-calendar-cell .puzzle-answer {
+    font-size: 1.0em;
 }
 
 .puzzle-calendar-cell .block:not(:last-child) {
@@ -59,6 +63,10 @@
 
 .puzzle-calendar-cell>.available>.puzzle-name>a {
     color: var(--gold);
+}
+
+.puzzle-calendar-cell>.available>.puzzle-answer {
+    color: var(--white);
 }
 
 /* Solved Puzzle */

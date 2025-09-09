@@ -50,6 +50,8 @@ def puzzle_list(request):
         "puzzles_map": {puzzle.natural_key: puzzle for puzzle in queryset},
         "PuzzleType": PuzzleType,
     }
+    if is_tester(request.user):
+        context["user_puzzle_state"] = request.user.puzzle_state
     return TemplateResponse(request, "puzzle_list.html", context)
 
 
