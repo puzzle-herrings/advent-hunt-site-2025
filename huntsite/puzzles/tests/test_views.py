@@ -1,3 +1,5 @@
+import re
+
 from bs4 import BeautifulSoup
 from django.test import Client
 from django.urls import reverse
@@ -5,60 +7,99 @@ from django.utils import dateformat, timezone
 import pytest
 from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
 
-from huntsite.puzzles.factories import CannedHintFactory, ErratumFactory, FeederPuzzleFactory
+from huntsite.puzzles.factories import (
+    CannedHintFactory,
+    ErratumFactory,
+    FeederPuzzleFactory,
+    MetaPuzzleFactory,
+)
 from huntsite.puzzles.services import guess_list_for_puzzle_and_user
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
 
-# def test_puzzle_list_view(client):
-#     """Puzzle list view displays only available puzzles in calendar and in list table."""
+def test_puzzle_list_view_feeders(client):
+    """Puzzle list view displays only available feeders in calendar and in list table based on
+    available_at date."""
 
-#     puzzles = [
-#         FeederPuzzleFactory(
-#             calendar_day=i,
-#             available_at=timezone.now() + timezone.timedelta(days=i - 2.5),
-#         )
-#         for i in range(1, 4 + 1)
-#     ]
+    puzzles = {
+        i: FeederPuzzleFactory(
+            calendar_day=i,
+            available_at=timezone.now() + timezone.timedelta(days=i - 3.5),
+        )
+        for i in range(1, 4 + 1)
+    }
 
-#     response = client.get(reverse("puzzle_list"))
-#     assert response.status_code == 200
-#     soup = BeautifulSoup(response.content, "html.parser")
-#     puzzle_list_table = soup.find("table", id="puzzle-list")
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
 
-#     # Only puzzles 1, 2, 3 should be displayed in calendar
-#     for i in (1, 2, 3):
-#         calendar_cell = soup.find("div", id=f"calendar-cell-{i}")
-#         assert "available" in calendar_cell.find("div").attrs.get("class")
-#         assert puzzles[i].title in calendar_cell.text
-#         assert puzzles[i].title in puzzle_list_table.text
+    # Only puzzles 1, 2, 3 should be displayed in calendar
+    for i in (1, 2, 3):
+        calendar_cell = soup.find(id=f"calendar-cell-feeder-{i}")
+        assert "available" in calendar_cell.find("div").attrs.get("class")
+        assert puzzles[i].title in calendar_cell.text
+        assert puzzles[i].title in puzzle_list_table.text
 
-#     # Puzzle 4 should not be displayed in calendar
-#     calendar_cell = soup.find("div", id="calendar-cell-4")
-#     assert "unavailable" in calendar_cell.find("div").attrs.get("class")
-#     assert puzzles[4].title not in calendar_cell.text
-#     assert puzzles[4].title not in puzzle_list_table.text
+    # Puzzle 4 should not be displayed in calendar
+    calendar_cell = soup.find("div", id="calendar-cell-feeder-4")
+    assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+    assert puzzles[4].title not in calendar_cell.text
+    assert puzzles[4].title not in puzzle_list_table.text
 
 
-# def test_puzzle_list_view_hunt_ended(client, settings):
-#     """Stats are shown in list view"""
-#     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
-#     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+def test_puzzle_list_view_metas(client, settings):
+    metapuzzles = {i: MetaPuzzleFactory(meta_index=i) for i in range(1, 4 + 1)}
 
-#     _ = [
-#         FeederPuzzleFactory(
-#             calendar_entry__day=i,
-#             available_at=timezone.now() + timezone.timedelta(days=i - 10),
-#         )
-#         for i in range(4)
-#     ]
+    # Prehunt: no metapuzzles should be displayed in calendar or list table
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
 
-#     response = client.get(reverse("puzzle_list"))
-#     assert response.status_code == 200
-#     assert len(re.findall("0 solves", response.content.decode())) == 4
-#     assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    # No metapuzzles should be displayed in calendar or list table
+    for i in (1, 2, 3, 4):
+        calendar_cell = soup.find(id=f"calendar-cell-meta-{i}")
+        assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+        assert metapuzzles[i].title not in calendar_cell.text
+        assert metapuzzles[i].title not in puzzle_list_table.text
+
+    # Hunt live: all metapuzzles should be displayed in calendar and list table
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    for i in (1, 2, 3, 4):
+        calendar_cell = soup.find(id=f"calendar-cell-meta-{i}")
+        assert "available" in calendar_cell.find("div").attrs.get("class")
+        assert metapuzzles[i].title in calendar_cell.text
+        assert metapuzzles[i].title in puzzle_list_table.text
+
+
+def test_puzzle_list_view_hunt_ended(client, settings):
+    """Stats are shown in list view"""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    _ = [
+        FeederPuzzleFactory(
+            calendar_day=i + 1,
+            available_at=timezone.now() + timezone.timedelta(days=i - 10),
+        )
+        for i in range(4)
+    ]
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert len(re.findall("0 solves", response.content.decode())) == 4
+    assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
 
 
 def test_puzzle_list_view_story(client, settings):

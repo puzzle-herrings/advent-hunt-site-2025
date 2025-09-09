@@ -119,10 +119,10 @@
     {# META CELLS #}
     {% for key in meta_spine %}
       {% with puzzle=puzzles_map|dictget:key %}
-        {% if hunt_state == HuntState.PREHUNT %}
-          {% partial calendar_cell_unavailable %}
-        {% else %}
+        {% if puzzle.is_visible %}
           {% partial calendar_cell_available %}
+        {% else %}
+          {% partial calendar_cell_unavailable %}
         {% endif %}
       {% endwith %}
     {% endfor %}

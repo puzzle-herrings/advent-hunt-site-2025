@@ -11,6 +11,8 @@ from django.urls import reverse
 from django.utils import timezone
 import markdown
 
+from huntsite.core.enums import HuntState
+from huntsite.core.utils import get_hunt_state
 from huntsite.puzzles.utils import clean_answer, normalize_answer
 
 
@@ -19,17 +21,16 @@ class PuzzleQuerySet(models.QuerySet):
 
     def _get_visibility_for(self, user, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()
+        hunt_state = get_hunt_state(as_of)
         has_secret_meta_unlocked = (
             user.is_authenticated and user.puzzle_state.has_secret_meta_unlocked
         )
         has_supermeta_unlocked = user.is_authenticated and user.puzzle_state.has_supermeta_unlocked
 
-        q = (
-            # Filter feeders by available_at
-            Q(puzzle_type=PuzzleType.FEEDER, available_at__lte=as_of)
-            # Metas always available
-            | Q(puzzle_type=PuzzleType.META)
-        )
+        # Filter feeders by available_at
+        q = Q(puzzle_type=PuzzleType.FEEDER, available_at__lte=as_of)
+        if hunt_state >= HuntState.LIVE:
+            q |= Q(puzzle_type=PuzzleType.META)
         if has_secret_meta_unlocked:
             q |= Q(puzzle_type=PuzzleType.SECRET_META)
         if has_supermeta_unlocked:
