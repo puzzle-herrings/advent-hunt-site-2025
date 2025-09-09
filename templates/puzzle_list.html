@@ -129,10 +129,10 @@
     {# END META CELLS #}
     {# SUPERMETA CELL #}
     {% with key=supermeta_key puzzle=puzzles_map|dictget:supermeta_key %}
-      {% if hunt_state == HuntState.PREHUNT %}
-        {% partial calendar_cell_unavailable %}
-      {% elif puzzle.is_visible %}
+      {% if puzzle.is_visible %}
         {% partial calendar_cell_available %}
+      {% elif hunt_state == HuntState.PREHUNT %}
+        {% partial calendar_cell_unavailable %}
       {% else %}
         {% partial calendar_cell_locked %}
       {% endif %}
@@ -152,8 +152,8 @@
   <table id="puzzle-list" class="table block">
     <tbody>
       {% for puzzle in puzzles_map.values %}
-        {% if puzzle.is_supermeta or puzzle.is_visible %}
-          <tr>
+        {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
+          <tr id="list-row-{{ puzzle.natural_key|join:'-' }}">
             <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
             <td class="puzzle-name">
               {% if puzzle.is_supermeta and not puzzle.is_visible %}

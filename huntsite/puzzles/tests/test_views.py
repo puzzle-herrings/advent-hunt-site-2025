@@ -12,8 +12,9 @@ from huntsite.puzzles.factories import (
     ErratumFactory,
     FeederPuzzleFactory,
     MetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.services import guess_list_for_puzzle_and_user
+from huntsite.puzzles.services import guess_list_for_puzzle_and_user, supermeta_unlock
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -81,6 +82,70 @@ def test_puzzle_list_view_metas(client, settings):
         assert "available" in calendar_cell.find("div").attrs.get("class")
         assert metapuzzles[i].title in calendar_cell.text
         assert metapuzzles[i].title in puzzle_list_table.text
+
+
+def test_puzzle_list_view_supermeta(client, settings):
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Prehunt: supermeta should not be displayed in calendar or list table
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title not in calendar_cell.text
+    assert supermeta.title not in puzzle_list_table.text
+
+    # Hunt live: supermeta should be displayed in calendar and list table but as locked
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    # Anonymous user
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "locked" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+    assert not calendar_cell.find("a")
+    assert supermeta.title in puzzle_list_table.text
+    list_row = soup.find(id="list-row-supermeta")
+    assert not list_row.find("a")
+
+    # Logged in user
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "locked" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+    assert supermeta.title in puzzle_list_table.text
+    list_row = soup.find(id="list-row-supermeta")
+    assert not list_row.find("a")
+
+    # Now unlock the supermeta for the user
+    supermeta_unlock(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "available" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+    assert supermeta.title in puzzle_list_table.text
+    list_row = soup.find(id="list-row-supermeta")
+    assert list_row.find("a")
 
 
 def test_puzzle_list_view_hunt_ended(client, settings):
