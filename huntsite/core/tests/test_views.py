@@ -86,7 +86,10 @@ def test_tester_controls_in_views(client):
         response = client.get(url)
         assert response.status_code == 200
         soup = BeautifulSoup(response.content, "html.parser")
-        assert soup.find("div", class_="tester-controls-container")
+        tester_controls_div = soup.find("div", class_="tester-controls-container")
+        assert tester_controls_div
+        # Hunt state appears in tester controls for test user
+        assert response.context["hunt_state"].name.upper() in tester_controls_div.text
 
 
 def test_time_travel_set_view(client):

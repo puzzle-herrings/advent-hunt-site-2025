@@ -8,7 +8,7 @@ register = template.Library()
 
 @register.filter
 def dictget(dict, key):
-    return dict[key]
+    return dict.get(key)
 
 
 @register.filter()

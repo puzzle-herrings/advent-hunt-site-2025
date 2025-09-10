@@ -1,5 +1,11 @@
+.calendar-grid-container {
+    margin-bottom: var(--bulma-block-spacing) !important;
+}
+
 .calendar-grid {
-    grid-auto-rows: 1fr
+    grid-auto-rows: 1fr;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
 }
 
 .puzzle-calendar-cell>.box {
@@ -8,17 +14,47 @@
     position: relative;
 }
 
-.puzzle-calendar-cell .day {
-    font-size: 1.1em;
+.puzzle-calendar-cell .label {
+    font-size: 0.9em;
 }
 
-.puzzle-calendar-cell .puzzle-name>a {
+.puzzle-calendar-cell .puzzle-name {
     font-size: 1.15em;
     font-weight: bold;
 }
 
+.puzzle-calendar-cell .puzzle-answer {
+    font-size: 1.0em;
+}
+
 .puzzle-calendar-cell .block:not(:last-child) {
     margin-bottom: 0.25em;
+}
+
+/* Unavailable puzzle */
+
+.puzzle-calendar-cell>.unavailable {
+    background-color: var(--red);
+}
+
+.puzzle-calendar-cell .unavailable-symbol {
+    color: var(--white);
+    font-size: 2em;
+    font-weight: bold;
+}
+
+/* Locked puzzle */
+
+.puzzle-calendar-cell>.locked {
+    background-color: var(--red);
+}
+
+.puzzle-calendar-cell>.locked>.label {
+    color: var(--white);
+}
+
+.puzzle-calendar-cell>.locked>.puzzle-name {
+    color: var(--white);
 }
 
 /* Available Puzzle */
@@ -27,12 +63,16 @@
     background-color: var(--hunter-green);
 }
 
-.puzzle-calendar-cell>.available>.day {
+.puzzle-calendar-cell>.available>.label {
     color: var(--white);
 }
 
 .puzzle-calendar-cell>.available>.puzzle-name>a {
     color: var(--gold);
+}
+
+.puzzle-calendar-cell>.available>.puzzle-answer {
+    color: var(--white);
 }
 
 /* Solved Puzzle */
@@ -41,7 +81,7 @@
     background-color: var(--yellow-green);
 }
 
-.puzzle-calendar-cell>.solved>.day {
+.puzzle-calendar-cell>.solved>.label {
     color: var(--dark-green);
 }
 
@@ -63,17 +103,4 @@
     position: absolute;
     top: 0em;
     right: .25em;
-}
-
-
-/* Unavailable puzzle */
-
-.puzzle-calendar-cell>.unavailable {
-    background-color: var(--red);
-}
-
-.puzzle-calendar-cell .unavailable-day {
-    color: var(--white);
-    font-size: 2em;
-    font-weight: bold;
 }

@@ -2,31 +2,75 @@
 {% load static %}
 {% load custom_tags %}
 {% load partials %}
-{% partialdef calendar_cell_available %}
-<div id="calendar-cell-{{ day }}"
-     class="cell has-text-centered puzzle-calendar-cell">
-  <div class="box {% if puzzle.is_solved %}solved{% else %}available{% endif %} {% if puzzle.meta_info %}meta{% endif %}">
-    <p class="day block">{{ puzzle.calendar_entry.day }}</p>
-    <p class="puzzle-name block">
-      <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}
-        {% if not puzzle.is_available %}<span class="tag is-danger">Preview</span>{% endif %}
-      </a>
-    </p>
-    <p class="puzzle-answer block">
-      {% if puzzle.is_solved %}<strong><span class="mono">{{ puzzle.answer }}</span></strong>{% endif %}
-    </p>
-    {% if puzzle.meta_info %}<div class="meta-icon">{{ puzzle.meta_info.icon|safe }}</div>{% endif %}
-  </div>
-</div>
-{% endpartialdef calendar_cell_available %}
+{# Unavailable Cell #}
 {% partialdef calendar_cell_unavailable %}
-<div id="calendar-cell-{{ day }}"
-     class="cell puzzle-calendar-cell has-text-centered">
-  <div class="box unavailable is-flex is-justify-content-center is-align-items-center">
-    <span class="unavailable-day">{{ day }}</span>
+<div id="calendar-cell-{{ key|join:'-' }}"
+     class="cell puzzle-calendar-cell has-text-centered"
+     {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+     {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}>
+  <div class="box unavailable is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
+    <span class="unavailable-symbol">
+      {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
+      {% if puzzle.is_meta %}Meta{% endif %}
+      {% if puzzle.is_supermeta %}Final{% endif %}
+    </span>
   </div>
 </div>
 {% endpartialdef calendar_cell_unavailable %}
+{# END Unavailable Cell #}
+{# Locked Cell #}
+{% partialdef calendar_cell_locked %}
+<div id="calendar-cell-{{ key|join:'-' }}"
+     class="cell puzzle-calendar-cell has-text-centered"
+     :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`">
+  <div class="box locked is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
+    <p class="label block">Final</p>
+    <p class="puzzle-name block">
+      🔒
+      {{ puzzle.title }}
+    </p>
+  </div>
+</div>
+{% endpartialdef calendar_cell_locked %}
+{# END Locked Cell #}
+{# Available Cell #}
+{% partialdef calendar_cell_available %}
+<div id="calendar-cell-{{ key|join:'-' }}"
+     class="cell has-text-centered puzzle-calendar-cell"
+     {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
+     {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
+     {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}>
+  {# djlint:off #}
+  <div class="box
+              is-flex is-justify-content-center is-align-items-center is-flex-direction-column
+              {% if puzzle.is_solved or puzzle.is_secret_solved %}solved{% else %}available{% endif %}">
+  {# djlint:on #}
+  <p class="label block">
+    {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
+    {% if puzzle.is_meta %}Meta{% endif %}
+    {% if puzzle.is_supermeta %}Final{% endif %}
+    {% if puzzle.is_secret_meta %}Secret{% endif %}
+  </p>
+  <p class="puzzle-name block">
+    <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
+  </p>
+  <p class="puzzle-answer block">
+    {% if puzzle.is_solved %}
+      ✅ <b><span class="mono">{{ puzzle.answer }}</span></b>
+    {% else %}
+      <b><span class="mono">?</span></b>
+    {% endif %}
+  </p>
+  {% if puzzle.is_secret_solved %}
+    <p class="puzzle-answer block">
+      🔍 <b><span class="mono">{{ puzzle.secret_answer }}</span></b>
+    </p>
+  {% endif %}
+  {% if puzzle.is_meta %}<div class="meta-icon">{{ puzzle.symbol|safe }}</div>{% endif %}
+</div>
+</div>
+{% endpartialdef calendar_cell_available %}
+{# END Available Cell #}
 {% block title %}
   Puzzles | {{ META_TITLE }}
 {% endblock title %}
@@ -36,6 +80,10 @@
 {% block header_extra %}
   <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-persist/3.15.0/cdn.min.js"
           integrity="sha512-81gk87R2lgVjgYjgsk7fUOiBc6fnLvul+v9GOYTFjpohCKJG/lK7Nwf6mEXffvikrtdPAZ+C7DbAzezn5HRHog=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-resize/3.15.0/cdn.min.js"
+          integrity="sha512-SeW5ctFnzlXy/1ZB75HEICF1CeO84mZhWlVdn6QHl/LfoZUkViXLETo04/ySjnvfwe2w/17wrKZVc2ijr5aB/A=="
           crossorigin="anonymous"
           referrerpolicy="no-referrer"></script>
 {% endblock header_extra %}
@@ -53,43 +101,96 @@
       <div class="card-content content" x-show="open">{{ content.render_live_story | safe }}</div>
     </div>
   {% endif %}
-  <div class="calendar-grid grid is-col-min-8 block">
-    {% for day in day_spine %}
-      {% if day in puzzles_by_day %}
-        {% with puzzle=puzzles_by_day|dictget:day %}
-          {% partial calendar_cell_available %}
+  <div class="calendar-grid-container columns is-centered is-multiline block">
+    {# FEEDER GRID #}
+    <div id="feeder-grid"
+         class="calendar-grid grid is-col-min-8 column is-full">
+      {% for key in feeder_spine %}
+        {% with puzzle=puzzles_map|dictget:key %}
+          {% if puzzle.is_visible %}
+            {% partial calendar_cell_available %}
+          {% else %}
+            {% partial calendar_cell_unavailable %}
+          {% endif %}
         {% endwith %}
-      {% else %}
-        {% partial calendar_cell_unavailable %}
-      {% endif %}
-    {% endfor %}
+      {% endfor %}
+    </div>
+    {# END FEEDER GRID #}
+    {# META GRID #}
+    <div id="meta-grid"
+         class="calendar-grid grid is-col-min-19 column is-full">
+      {% for key in meta_spine %}
+        {% with puzzle=puzzles_map|dictget:key %}
+          {% if puzzle.is_visible %}
+            {% partial calendar_cell_available %}
+          {% else %}
+            {% partial calendar_cell_unavailable %}
+          {% endif %}
+        {% endwith %}
+      {% endfor %}
+    </div>
+    {# END META GRID #}
+    {# SECRET META GRID #}
+    {% if secret_meta_key in puzzles_map %}
+      {% with key=secret_meta_key puzzle=puzzles_map|dictget:secret_meta_key %}
+        {% if puzzle.is_visible %}
+          <div id="secret-meta-grid"
+               class="calendar-grid grid is-col-min-19 column is-7">{% partial calendar_cell_available %}</div>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+    {# END SECRET META GRID #}
+    {# SUPERMETA GRID #}
+    <div id="supermeta-grid"
+         class="calendar-grid grid is-col-min-19 column is-7">
+      {% with key=supermeta_key puzzle=puzzles_map|dictget:supermeta_key %}
+        {% if puzzle.is_visible %}
+          {% partial calendar_cell_available %}
+        {% elif hunt_state == HuntState.PREHUNT %}
+          {% partial calendar_cell_unavailable %}
+        {% else %}
+          {% partial calendar_cell_locked %}
+        {% endif %}
+      {% endwith %}
+    </div>
+    {# END SUPERMETA GRID #}
   </div>
   <h2 class="title is-2 block">List of Puzzles</h2>
   <table id="puzzle-list" class="table block">
     <tbody>
-      {% for puzzle in puzzles %}
-        <tr>
-          <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
-          <td class="puzzle-name">
-            <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-              {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META or puzzle.puzzle_type == PuzzleType.SUPERMETA %}
-                <strong>{{ puzzle.title }}</strong>
+      {% for puzzle in puzzles_map.values %}
+        {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
+          <tr id="list-row-{{ puzzle.natural_key|join:'-' }}">
+            <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
+            <td class="puzzle-name">
+              {% if puzzle.is_supermeta and not puzzle.is_visible %}
+                <span class="tag is-primary">🔒 Final</span>
+                <span class="has-text-grey">{{ puzzle.title }}</span>
               {% else %}
-                {{ puzzle.title }}
+                <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                  {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
+                  {% if puzzle.is_secret_meta %}<span class="tag is-danger">Secret</span>{% endif %}
+                  {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
+                  {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+                    <strong>{{ puzzle.title }}</strong>
+                  {% else %}
+                    {{ puzzle.title }}
+                  {% endif %}
+                </a>
               {% endif %}
-            </a>
-          </td>
-          <td>
-            {% if puzzle.is_solved %}<span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
-          </td>
-          {% if hunt_state >= HuntState.ENDED %}
-            <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
-            <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
-          {% endif %}
-          <td>
-            {% if puzzle.is_secret_solved %}🔓 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
-          </td>
-        </tr>
+            </td>
+            <td>
+              {% if puzzle.is_solved %}✅ <span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
+            </td>
+            {% if hunt_state >= HuntState.ENDED %}
+              <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
+              <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
+            {% endif %}
+            <td>
+              {% if puzzle.is_secret_solved %}🔍 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
+            </td>
+          </tr>
+        {% endif %}
       {% endfor %}
     </tbody>
   </table>

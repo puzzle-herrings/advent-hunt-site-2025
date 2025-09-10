@@ -126,7 +126,34 @@ def test_puzzle_manager_with_guess_stats():
     )
 
 
-def test_puzzle_filter_visible_for():
+def test_puzzle_filter_visible_for_prehunt(settings):
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    _ = [
+        FeederPuzzleFactory(
+            title=f"Feeder {i}",
+            available_at=timezone.now() + timezone.timedelta(days=i + 1),
+        )
+        for i in range(5)
+    ]
+    _ = [MetaPuzzleFactory(title=f"Meta {i}", meta_index=i + 1) for i in range(4)]
+    _ = SecretMetaPuzzleFactory(title="Secret Meta")
+    _ = SuperMetaPuzzleFactory(title="Supermeta")
+
+    anonymous_user = AnonymousUser()
+    results = Puzzle.objects.filter_visible_for(anonymous_user, as_of=timezone.now())
+    assert len(results) == 0
+
+    user = UserFactory()
+    results = Puzzle.objects.filter_visible_for(user, as_of=timezone.now())
+    assert len(results) == 0
+
+
+def test_puzzle_filter_visible_for_hunt_live(settings):
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
     N = 3
     past_feeders = [
         FeederPuzzleFactory(

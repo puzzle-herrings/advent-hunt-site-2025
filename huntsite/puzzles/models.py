@@ -3,38 +3,52 @@ import enum
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Count, Q, Subquery, Value
+from django.db.models import BooleanField, Case, Count, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 import markdown
 
+from huntsite.core.enums import HuntState
+from huntsite.core.utils import get_hunt_state
 from huntsite.puzzles.utils import clean_answer, normalize_answer
 
 
 class PuzzleQuerySet(models.QuerySet):
     """Custom QuerySet for the Puzzle model with some useful methods."""
 
-    def filter_visible_for(self, user, as_of: datetime.datetime | None = None):
+    def _get_visibility_for(self, user, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()
+        hunt_state = get_hunt_state(as_of)
         has_secret_meta_unlocked = (
             user.is_authenticated and user.puzzle_state.has_secret_meta_unlocked
         )
         has_supermeta_unlocked = user.is_authenticated and user.puzzle_state.has_supermeta_unlocked
 
-        q = (
-            # Filter feeders by available_at
-            Q(puzzle_type=PuzzleType.FEEDER, available_at__lte=as_of)
-            # Metas always available
-            | Q(puzzle_type=PuzzleType.META)
-        )
+        # Filter feeders by available_at
+        q = Q(puzzle_type=PuzzleType.FEEDER, available_at__lte=as_of)
+        if hunt_state >= HuntState.LIVE:
+            q |= Q(puzzle_type=PuzzleType.META)
         if has_secret_meta_unlocked:
             q |= Q(puzzle_type=PuzzleType.SECRET_META)
         if has_supermeta_unlocked:
             q |= Q(puzzle_type=PuzzleType.SUPERMETA)
 
-        return self.filter(q)
+        return q
+
+    def filter_visible_for(self, user, as_of: datetime.datetime | None = None):
+        return self.filter(self._get_visibility_for(user, as_of=as_of))
+
+    def with_visibility_for(self, user, as_of: datetime.datetime | None = None):
+        return self.annotate(
+            is_visible=Case(
+                When(self._get_visibility_for(user, as_of=as_of), then=Value(True)),
+                default=Value(False),
+                output_field=BooleanField(),
+            )
+        )
 
     def with_canned_hints(self, as_of: datetime.datetime | None = None):
         as_of = as_of or timezone.now()
@@ -172,6 +186,7 @@ class Puzzle(models.Model):
         null=True,
         help_text="Day of the advent calendar for this puzzle.",
         editable=False,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
     )
     available_at = models.DateTimeField(blank=True, null=True)
 
@@ -179,7 +194,12 @@ class Puzzle(models.Model):
     _META_REQUIRED_FIELDS = ("meta_index", "icon", "pre_story_content", "post_story_content")
     _SECRET_META_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
     _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
-    meta_index = models.PositiveSmallIntegerField(blank=True, null=True, editable=False)
+    meta_index = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        editable=False,
+        validators=[MinValueValidator(1), MaxValueValidator(4)],
+    )
     icon = models.CharField(max_length=255, blank=True)
     pre_story_content = models.TextField(blank=True)
     post_story_content = models.TextField(blank=True)
@@ -194,11 +214,27 @@ class Puzzle(models.Model):
         return self.title
 
     @property
+    def is_feeder(self):
+        return self.puzzle_type == PuzzleType.FEEDER
+
+    @property
+    def is_meta(self):
+        return self.puzzle_type == PuzzleType.META
+
+    @property
+    def is_secret_meta(self):
+        return self.puzzle_type == PuzzleType.SECRET_META
+
+    @property
+    def is_supermeta(self):
+        return self.puzzle_type == PuzzleType.SUPERMETA
+
+    @property
     def natural_key(self):
         if self.puzzle_type == PuzzleType.FEEDER:
             return (self.puzzle_type, self.calendar_day)
         elif self.puzzle_type == PuzzleType.META:
-            return (self.puzzle_type, self.order_by)
+            return (self.puzzle_type, self.meta_index)
         elif self.puzzle_type == PuzzleType.SECRET_META:
             return (self.puzzle_type,)
         elif self.puzzle_type == PuzzleType.SUPERMETA:

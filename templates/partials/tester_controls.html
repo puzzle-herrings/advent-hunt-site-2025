@@ -3,9 +3,10 @@
 {% load custom_tags %}
 <link href="{% static 'css/tester_controls.css' %}" rel="stylesheet" />
 <div class="tester-controls-container"
-     x-data="{ ttOpen: false, ansOpen: false }">
+     x-data="{ ttOpen: false, ansOpen: false, unlockOpen: false }">
+  {# --- Popups ---#}
   <div class="tester-controls-popup-container block">
-    {% comment %} Answer Cheatsheet Popup {% endcomment %}
+    {# Answer Cheatsheet Popup #}
     {% if puzzle %}
       <div id="tester-controls-answer-cheatsheet"
            class="box"
@@ -36,16 +37,75 @@
         {% endif %}
       </div>
     {% endif %}
-    {% comment %} Time Travel Popup {% endcomment %}
+    {# End Answer Cheatsheet Popup #}
+    {# Time Travel Popup #}
     <div id="tester-time-travel-form"
          class="box"
          x-show="ttOpen"
          x-transition.duration.200ms
-         x-cloak>{% crispy time_travel_form %}</div>
-    {% comment %} --- {% endcomment %}
+         x-cloak>
+      {% crispy time_travel_form %}
+      <p class="block">
+        Active hunt state: <strong>{{ hunt_state|upper }}</strong>
+      </p>
+    </div>
+    {# End Time Travel Popup #}
+    {# Unlock Popup #}
+    {% if user_puzzle_state %}
+      <div id="tester-unlock-panel"
+           x-show="unlockOpen"
+           x-transition.duration.200ms
+           x-cloak>
+        <div class="box">
+          <form id="tester-unlock-form-supermeta"
+                class="block"
+                hx-post="{% url 'supermeta_toggle_unlock' %}">
+            {% csrf_token %}
+            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+              Supermeta status:&nbsp;
+              {% if user_puzzle_state.has_supermeta_unlocked %}
+                <strong>UNLOCKED</strong>
+              {% else %}
+                <strong>LOCKED</strong>
+              {% endif %}
+              <button type="submit" class="button is-primary ml-2">Toggle</button>
+            </div>
+          </form>
+          <form id="tester-unlock-form-secret-meta"
+                class="block"
+                hx-post="{% url 'secret_meta_toggle_unlock' %}">
+            {% csrf_token %}
+            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+              ??? status:&nbsp;
+              {% if user_puzzle_state.has_secret_meta_unlocked %}
+                <strong>UNLOCKED</strong>
+              {% else %}
+                <strong>LOCKED</strong>
+              {% endif %}
+              <button type="submit" class="button is-primary ml-2">Toggle</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+    {# End Unlock Popup #}
   </div>
+  {# --- End Popups ---#}
+  {# --- Toggle Buttons ---#}
   <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
-    {% comment %} Answer Cheatsheet Toggle {% endcomment %}
+    {# Unlock Toggle #}
+    {% if user_puzzle_state %}
+      <button type="button"
+              id="tester-unlock-toggle"
+              class="button is-danger ml-4"
+              x-on:click="unlockOpen = !unlockOpen">
+        <i id="tester-unlock-toggle-icon"
+           :class="unlockOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
+        Unlock
+      </button>
+    {% endif %}
+    {# End Unlock Toggle #}
+    {# Answer Cheatsheet Toggle #}
     {% if puzzle %}
       <button type="button"
               id="tester-answer-toggle"
@@ -56,7 +116,8 @@
         Reveal Answer
       </button>
     {% endif %}
-    {% comment %} Time Travel Toggle {% endcomment %}
+    {# End Answer Cheatsheet Toggle #}
+    {# Time Travel Toggle #}
     <button type="button"
             id="tester-time-travel-toggle"
             class="button is-danger ml-4"
@@ -69,6 +130,7 @@
         Time Travel
       {% endif %}
     </button>
-    {% comment %} --- {% endcomment %}
+    {# End Time Travel Toggle #}
   </div>
+  {# --- End Toggle Buttons ---#}
 </div>
