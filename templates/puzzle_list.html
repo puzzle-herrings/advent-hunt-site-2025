@@ -101,35 +101,37 @@
       <div class="card-content content" x-show="open">{{ content.render_live_story | safe }}</div>
     </div>
   {% endif %}
-  <div id="feeder-grid" class="calendar-grid grid is-col-min-8 block">
-    {# FEEDER CELLS #}
-    {% for key in feeder_spine %}
-      {% with puzzle=puzzles_map|dictget:key %}
-        {% if puzzle.is_visible %}
-          {% partial calendar_cell_available %}
-        {% else %}
-          {% partial calendar_cell_unavailable %}
-        {% endif %}
-      {% endwith %}
-    {% endfor %}
-    {# END FEEDER CELLS #}
-  </div>
-  <div id="meta-grid" class="calendar-grid grid is-col-min-19 block">
-    {# META CELLS #}
-    {% for key in meta_spine %}
-      {% with puzzle=puzzles_map|dictget:key %}
-        {% if puzzle.is_visible %}
-          {% partial calendar_cell_available %}
-        {% else %}
-          {% partial calendar_cell_unavailable %}
-        {% endif %}
-      {% endwith %}
-    {% endfor %}
-    {# END META CELLS #}
-  </div>
-  <div class="columns is-centered">
+  <div class="columns is-centered is-multiline is-mobile block">
+    <div id="feeder-grid"
+         class="calendar-grid grid is-col-min-8 column is-full">
+      {# FEEDER CELLS #}
+      {% for key in feeder_spine %}
+        {% with puzzle=puzzles_map|dictget:key %}
+          {% if puzzle.is_visible %}
+            {% partial calendar_cell_available %}
+          {% else %}
+            {% partial calendar_cell_unavailable %}
+          {% endif %}
+        {% endwith %}
+      {% endfor %}
+      {# END FEEDER CELLS #}
+    </div>
+    <div id="meta-grid"
+         class="calendar-grid grid is-col-min-19 column is-full">
+      {# META CELLS #}
+      {% for key in meta_spine %}
+        {% with puzzle=puzzles_map|dictget:key %}
+          {% if puzzle.is_visible %}
+            {% partial calendar_cell_available %}
+          {% else %}
+            {% partial calendar_cell_unavailable %}
+          {% endif %}
+        {% endwith %}
+      {% endfor %}
+      {# END META CELLS #}
+    </div>
     <div id="supermeta-grid"
-         class="calendar-grid grid is-col-min-8 column is-two-thirds block">
+         class="calendar-grid grid is-col-min-8 column is-two-thirds">
       {# SUPERMETA CELL #}
       {% with key=supermeta_key puzzle=puzzles_map|dictget:supermeta_key %}
         {% if puzzle.is_visible %}
@@ -142,10 +144,8 @@
       {% endwith %}
       {# END SUPERMETA CELL #}
     </div>
-  </div>
-  <div class="columns is-centered">
     <div id="secret-meta-grid"
-         class="calendar-grid grid is-col-min-8 column is-half block">
+         class="calendar-grid grid is-col-min-8 column is-half">
       {# SECRET META CELL #}
       {% if secret_meta_key in puzzles_map %}
         {% with key=secret_meta_key puzzle=puzzles_map|dictget:secret_meta_key %}
