@@ -166,6 +166,8 @@ def test_puzzle_list_view_secret_meta(client, settings):
     assert not calendar_cell
     list_row = soup.find(id="list-row-secret_meta")
     assert not list_row
+    assert "secret_meta" not in response.content.decode()
+    assert "secret-meta" not in response.content.decode()
 
     # Logged in user: secret meta should still not be displayed in calendar or list table
     user = UserFactory()
@@ -179,6 +181,8 @@ def test_puzzle_list_view_secret_meta(client, settings):
     assert not calendar_cell
     list_row = soup.find(id="list-row-secret_meta")
     assert not list_row
+    assert "secret_meta" not in response.content.decode()
+    assert "secret-meta" not in response.content.decode()
 
     # Now unlock the secret meta for the user
     secret_meta_unlock(user)
