@@ -1,8 +1,10 @@
-# Advent Hunt Site
+# Advent Hunt Site 2025
 
-This is a Django web application that runs a puzzle hunt website. It was used for the [Advent Puzzle Hunt](https://2024.adventhunt.com) website in 2024. You can find additional discussion about design choices and deployment in [this blog post](https://www.jayqi.com/blog/advent-hunt-site-design-notes/).
+This is the Django web application that runs the puzzle hunt website used for the [Advent Puzzle Hunt 2025](https://2025.adventhunt.com).
 
-Developed on and deployed on Python 3.11.9.
+For the 2024 hunt website, see [puzzle-herrings/advent-hunt-site](https://github.com/puzzle-herrings/advent-hunt-site).
+
+Developed on and deployed on Python 3.13.7.
 
 ## Development
 
@@ -24,15 +26,13 @@ Developed on and deployed on Python 3.11.9.
 
 ### Python environment setup
 
-1. Create and activate a Python 3.11.9 virtual environment. You can do this with your virtual environment tool of your choice. For example:
-    ```bash
-    python -m venv .venv
-    source .venv/bin/activate
-    ```
-2. Install development dependencies:
-    ```bash
-    just requirements    # requires uv
-    ```
+This project's Python package dependencies are specified in the [`pyproject.toml`](./pyproject.toml) file. Production dependencies are declared under the `project.dependencies` key and development dependencies use PEP 735 `dependency-groups`. The following instructions assume Just and uv are installed and will be used. To set up the environment, run in your shell
+
+```bash
+just sync
+```
+
+You can alternatively use any other tool of your choice that can create and activate a Python 3.13.7 virtual environment and can install all dependencies and dependency groups (e.g., `virtualenv` and `pip`).
 
 ### Running the site locally
 
@@ -72,12 +72,12 @@ just demo-data
 ├── justfile        # Convenience command definitions
 ├── manage.py       # Django command-line utility
 ├── project/        # Project settings (settings.py, wsgi.py)
-├── pyproject.toml  # Tool configuration
+├── pyproject.toml  # Dependency and tool configuration
 ├── render.yaml     # Deployment blueprint for Render hosting service
-├── requirements/   # Package dependencies
 ├── scripts/        # Scripts for deployment, testing, etc.
 ├── static/         # Static assets
-└── templates/      # View templates
+├── templates/      # View templates
+└── uv.lock/        # Lockfile for Python dependencies (automatically generated)
 ```
 
 ### Making migrations
@@ -90,11 +90,13 @@ just migrate
 
 ### Compiling requirements (lockfile)
 
-If you update any of the dependencies required by the application, you'll need to update the lockfiles. This requires either uv or pip-tools. Depending on which you're using, run:
+To update dependencies, you should modify the abstract dependencies in `pyproject.toml`. Production dependencies are declared under the `project.dependencies` key and development dependencies use PEP 735 `dependency-groups`. After updating the abstract dependencies, run
 
 ```bash
-just compile-requirements    # requires uv
+just sync
 ```
+
+to both update the lockfile and to update your local virtual environment.
 
 ## Deployment
 
