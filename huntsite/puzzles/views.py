@@ -191,6 +191,17 @@ def supermeta_toggle_unlock(request):
 
 @tester_required
 @require_POST
+def discovered_secrets_toggle_status(request):
+    state = puzzle_services.discovered_secrets_toggle(request.user)
+    msg = f"Discovered secrets toggle state toggled to {state.has_discovered_secrets}."
+    messages.success(request, msg)
+    response = HttpResponse(msg)
+    response["HX-Refresh"] = "true"
+    return response
+
+
+@tester_required
+@require_POST
 def secret_meta_toggle_unlock(request):
     state = puzzle_services.secret_meta_toggle_unlock(request.user)
     msg = f"Secret meta unlock state toggled to {state.has_secret_meta_unlocked}."

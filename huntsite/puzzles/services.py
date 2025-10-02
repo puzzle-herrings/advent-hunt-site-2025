@@ -170,6 +170,22 @@ def supermeta_unlock(user: User):
 
 
 @transaction.atomic
+def discovered_secrets_toggle(user: User):
+    """Toggle the discovered secrets status for a user."""
+    if not is_tester(user):
+        raise PermissionDenied
+    state = user.puzzle_state
+    state.has_discovered_secrets = not state.has_discovered_secrets
+    state.save(update_fields=["has_discovered_secrets"])
+    logger.info(
+        f"Tester '{user.team_name}' ({user.username}) has toggled their discovered secrets status "
+        f"to {state.has_discovered_secrets}.",
+        event="discovered_secrets_toggle",
+    )
+    return state
+
+
+@transaction.atomic
 def secret_meta_toggle_unlock(user: User):
     """Toggle the secret meta unlock status for a user."""
     if not is_tester(user):
