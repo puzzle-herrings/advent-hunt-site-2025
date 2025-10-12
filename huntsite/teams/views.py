@@ -1,4 +1,5 @@
 from collections import defaultdict
+from enum import StrEnum
 import random
 from typing import NamedTuple
 
@@ -53,6 +54,7 @@ def team_list(request):
         puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES
     )
 
+    # Calculate leaderboard ranking
     solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
     meta_solve_count_by_team = defaultdict(int)
@@ -122,6 +124,19 @@ def team_list(request):
     return TemplateResponse(request, "team_list.html", context)
 
 
+class ColumnVisibility(StrEnum):
+    HIDDEN = "hidden"
+    HINTED = "hinted"
+    VISIBLE = "visible"
+
+    @property
+    def do_not_call_in_templates(self):
+        """Turn off calling in templates, otherwise value access doesn't work properly.
+        https://stackoverflow.com/questions/35953132/how-to-access-enum-types-in-django-templates
+        """
+        return True
+
+
 @require_safe
 def secret_leaderboard(request):
     """View to display the secret leaderboard."""
@@ -132,7 +147,6 @@ def secret_leaderboard(request):
     if not has_discovered_secrets and not is_organizer(request.user):
         raise Http404
 
-    teams = User.participants.with_flairs().all()
     solves = (
         puzzle_models.Solve.objects.exclude(user__is_tester=True)
         .filter(
@@ -143,12 +157,18 @@ def secret_leaderboard(request):
         )
         .annotate(puzzle_type=F("puzzle__puzzle_type"))
     )
-    puzzles = puzzle_models.Puzzle.objects.filter(
-        # Has a secret answer
-        Q(secret_answer__gt="")
-        # OR is the secret meta
-        | Q(puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+    teams = User.participants.with_flairs().filter(solves__in=solves).distinct()
+    feeder_puzzles = puzzle_models.Puzzle.objects.filter(
+        puzzle_type=puzzle_models.PuzzleType.FEEDER,
+        secret_answer__gt="",
     )
+    secret_meta_puzzle = puzzle_models.Puzzle.objects.filter(
+        puzzle_type=puzzle_models.PuzzleType.SECRET_META
+    ).first()
+    supermeta_puzzle = puzzle_models.Puzzle.objects.filter(
+        puzzle_type=puzzle_models.PuzzleType.SUPERMETA
+    ).first()
+    puzzles = list(feeder_puzzles) + [secret_meta_puzzle] + [supermeta_puzzle]
 
     solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
@@ -212,12 +232,54 @@ def secret_leaderboard(request):
         ),
     )
 
-    if not is_organizer(request.user):
-        # Only show puzzles that viewer has solved
-        puzzles = puzzles.filter(id__in=solves_by_team[request.user.id])
+    # Figure out which columns to show
+    feeder_column_visibility = [
+        ColumnVisibility.VISIBLE
+        if puzzle.id in solves_by_team[request.user.id]
+        else ColumnVisibility.HIDDEN
+        for puzzle in feeder_puzzles
+    ]
+    first_solve = None
+    last_solve = None
+    for i in range(len(feeder_column_visibility)):
+        if feeder_column_visibility[i] == ColumnVisibility.VISIBLE:
+            first_solve = i
+            break
+        elif feeder_column_visibility[i + 1] == ColumnVisibility.VISIBLE:
+            feeder_column_visibility[i] = ColumnVisibility.HINTED
+            first_solve = i + 1
+            break
+    for i in range(len(feeder_column_visibility) - 1, -1, -1):
+        if feeder_column_visibility[i] == ColumnVisibility.VISIBLE:
+            last_solve = i
+            break
+        elif feeder_column_visibility[i - 1] == ColumnVisibility.VISIBLE:
+            feeder_column_visibility[i] = ColumnVisibility.HINTED
+            last_solve = i - 1
+            break
+    if first_solve is not None and first_solve != last_solve:
+        for i in range(first_solve, last_solve + 1):
+            if feeder_column_visibility[i] == ColumnVisibility.HIDDEN:
+                feeder_column_visibility[i] = ColumnVisibility.HINTED
+    column_visibility = {
+        feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_column_visibility)
+    }
+    column_visibility[secret_meta_puzzle.id] = (
+        ColumnVisibility.VISIBLE
+        if secret_meta_solves_by_team[request.user.id]
+        else ColumnVisibility.HIDDEN
+    )
+    column_visibility[supermeta_puzzle.id] = (
+        ColumnVisibility.VISIBLE
+        if supermeta_solves_by_team[request.user.id]
+        else ColumnVisibility.HIDDEN
+    )
 
     context = {
         "puzzles": puzzles,
+        "column_visibility": column_visibility,
+        "ColumnVisibility": ColumnVisibility,
         "leaderboard_data": leaderboard_data,
+        "puzzle_ids": [puzzle.id for puzzle in puzzles],
     }
     return TemplateResponse(request, "secret_leaderboard.html", context)

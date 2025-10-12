@@ -461,7 +461,9 @@ class Guess(models.Model):
 
 
 class Solve(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, editable=False, related_name="solves"
+    )
     puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE, editable=False)
     is_secret = models.BooleanField(default=False, editable=False)
 

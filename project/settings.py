@@ -157,6 +157,7 @@ TEMPLATES = [
                 "huntsite.core.context_processors.time_travel",
                 "huntsite.core.context_processors.announcement_message",
                 "huntsite.core.context_processors.discord_server_link",
+                "huntsite.puzzles.context_processors.user_puzzle_state",
             ],
         },
     },
