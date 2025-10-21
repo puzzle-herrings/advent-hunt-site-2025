@@ -371,7 +371,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
     assert header_cells[3]["data-col-vis"] == feeders[-2].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "hinted"
 
-    # Now  Team 2 solves the third feeder
+    # Now Team 2 solves the third feeder
     guess_submit(puzzle=feeders[2], user=team2, guess_text=feeders[2].secret_answer)
     response = client.get(reverse("secret_leaderboard"))
     assert response.status_code == 200
