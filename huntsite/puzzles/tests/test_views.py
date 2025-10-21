@@ -714,7 +714,7 @@ def test_navbar_secret_leaderboard_link(client):
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find("a", id="nav-secret-leaderboard")
 
-    # Now unlock the user discovers a secret answer
+    # Now the user discovers a secret answer
     guess_submit(puzzle, user, "SECRET ANSWER")
     user.puzzle_state.refresh_from_db()
     assert user.puzzle_state.has_discovered_secrets
