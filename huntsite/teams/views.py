@@ -168,11 +168,7 @@ def secret_leaderboard(request):
     supermeta_puzzle = puzzle_models.Puzzle.objects.filter(
         puzzle_type=puzzle_models.PuzzleType.SUPERMETA
     ).first()
-    puzzles = list(feeder_puzzles)
-    if secret_meta_puzzle is not None:
-        puzzles.append(secret_meta_puzzle)
-    if supermeta_puzzle is not None:
-        puzzles.append(supermeta_puzzle)
+    puzzles = list(feeder_puzzles) + [secret_meta_puzzle, supermeta_puzzle]
 
     solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
