@@ -230,7 +230,7 @@ class Puzzle(models.Model):
         return self.puzzle_type == PuzzleType.SUPERMETA
 
     @property
-    def natural_key(self):
+    def natural_key(self) -> tuple:
         if self.puzzle_type == PuzzleType.FEEDER:
             return (self.puzzle_type, self.calendar_day)
         elif self.puzzle_type == PuzzleType.META:
@@ -239,6 +239,10 @@ class Puzzle(models.Model):
             return (self.puzzle_type,)
         elif self.puzzle_type == PuzzleType.SUPERMETA:
             return (self.puzzle_type,)
+
+    @property
+    def natural_key_slug(self):
+        return "-".join(str(part) for part in self.natural_key)
 
     @property
     def symbol(self):

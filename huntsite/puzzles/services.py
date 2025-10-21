@@ -219,4 +219,4 @@ def supermeta_toggle_unlock(user: User):
 
 def solve_list_for_user(user: User) -> Iterable[Solve]:
     """Function to return all solves by a team."""
-    return user.solve_set.order_by("-created_at")
+    return user.solves.order_by("-created_at")

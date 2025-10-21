@@ -241,25 +241,34 @@ def secret_leaderboard(request):
     ]
     first_solve = None
     last_solve = None
+    # Find first solve and mark previous column as hinted
     for i in range(len(feeder_column_visibility)):
         if feeder_column_visibility[i] == ColumnVisibility.VISIBLE:
             first_solve = i
             break
-        elif feeder_column_visibility[i + 1] == ColumnVisibility.VISIBLE:
+        elif (
+            i < len(feeder_column_visibility) - 1
+            and feeder_column_visibility[i + 1] == ColumnVisibility.VISIBLE
+        ):
             feeder_column_visibility[i] = ColumnVisibility.HINTED
             first_solve = i + 1
             break
+    # Find last solve and mark next column as hinted
     for i in range(len(feeder_column_visibility) - 1, -1, -1):
         if feeder_column_visibility[i] == ColumnVisibility.VISIBLE:
             last_solve = i
             break
-        elif feeder_column_visibility[i - 1] == ColumnVisibility.VISIBLE:
+        elif i > 0 and feeder_column_visibility[i - 1] == ColumnVisibility.VISIBLE:
             feeder_column_visibility[i] = ColumnVisibility.HINTED
             last_solve = i - 1
             break
+    # Mark one in-between column as hinted between any two solves
     if first_solve is not None and first_solve != last_solve:
         for i in range(first_solve, last_solve + 1):
-            if feeder_column_visibility[i] == ColumnVisibility.HIDDEN:
+            if (
+                feeder_column_visibility[i] == ColumnVisibility.HIDDEN
+                and feeder_column_visibility[i - 1] == ColumnVisibility.VISIBLE
+            ):
                 feeder_column_visibility[i] = ColumnVisibility.HINTED
     column_visibility = {
         feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_column_visibility)
