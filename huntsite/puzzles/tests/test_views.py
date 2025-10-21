@@ -163,9 +163,9 @@ def test_puzzle_list_view_secret_meta(client, settings):
     soup = BeautifulSoup(response.content, "html.parser")
 
     assert secret_meta.title not in response.content.decode()
-    calendar_cell = soup.find(id="calendar-cell-secret_meta")
+    calendar_cell = soup.find(id="calendar-cell-secret-meta")
     assert not calendar_cell
-    list_row = soup.find(id="list-row-secret_meta")
+    list_row = soup.find(id="list-row-secret-meta")
     assert not list_row
     assert "secret_meta" not in response.content.decode()
     assert "secret-meta" not in response.content.decode()
@@ -178,9 +178,9 @@ def test_puzzle_list_view_secret_meta(client, settings):
     soup = BeautifulSoup(response.content, "html.parser")
 
     assert secret_meta.title not in response.content.decode()
-    calendar_cell = soup.find(id="calendar-cell-secret_meta")
+    calendar_cell = soup.find(id="calendar-cell-secret-meta")
     assert not calendar_cell
-    list_row = soup.find(id="list-row-secret_meta")
+    list_row = soup.find(id="list-row-secret-meta")
     assert not list_row
     assert "secret_meta" not in response.content.decode()
     assert "secret-meta" not in response.content.decode()
@@ -191,10 +191,10 @@ def test_puzzle_list_view_secret_meta(client, settings):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
 
-    calendar_cell = soup.find(id="calendar-cell-secret_meta")
+    calendar_cell = soup.find(id="calendar-cell-secret-meta")
     assert "available" in calendar_cell.find("div").attrs.get("class")
     assert secret_meta.title in calendar_cell.text
-    list_row = soup.find(id="list-row-secret_meta")
+    list_row = soup.find(id="list-row-secret-meta")
     assert secret_meta.title in list_row.text
 
 

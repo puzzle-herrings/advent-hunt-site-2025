@@ -4,7 +4,7 @@
 {% load partials %}
 {# Unavailable Cell #}
 {% partialdef calendar_cell_unavailable %}
-<div id="calendar-cell-{{ key|join:'-' }}"
+<div id="calendar-cell-{{ puzzle.natural_key_slug }}"
      class="cell puzzle-calendar-cell has-text-centered"
      {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
      {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}>
@@ -20,7 +20,7 @@
 {# END Unavailable Cell #}
 {# Locked Cell #}
 {% partialdef calendar_cell_locked %}
-<div id="calendar-cell-{{ key|join:'-' }}"
+<div id="calendar-cell-{{ puzzle.natural_key_slug }}"
      class="cell puzzle-calendar-cell has-text-centered"
      :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`">
   <div class="box locked is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
@@ -35,7 +35,7 @@
 {# END Locked Cell #}
 {# Available Cell #}
 {% partialdef calendar_cell_available %}
-<div id="calendar-cell-{{ key|join:'-' }}"
+<div id="calendar-cell-{{ puzzle.natural_key_slug }}"
      class="cell has-text-centered puzzle-calendar-cell"
      {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
      {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
@@ -160,7 +160,7 @@
     <tbody>
       {% for puzzle in puzzles_map.values %}
         {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
-          <tr id="list-row-{{ puzzle.natural_key|join:'-' }}">
+          <tr id="list-row-{{ puzzle.natural_key_slug }}">
             <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
             <td class="puzzle-name">
               {% if puzzle.is_supermeta and not puzzle.is_visible %}

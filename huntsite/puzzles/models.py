@@ -242,7 +242,7 @@ class Puzzle(models.Model):
 
     @property
     def natural_key_slug(self):
-        return "-".join(str(part) for part in self.natural_key)
+        return "-".join(str(part) for part in self.natural_key).replace("_", "-")
 
     @property
     def symbol(self):
