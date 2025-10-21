@@ -17,6 +17,7 @@ from huntsite.puzzles.factories import (
 )
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
+    guess_submit,
     secret_meta_unlock,
     supermeta_unlock,
 )
@@ -691,6 +692,37 @@ def test_puzzle_solution_page(settings):
     # Both users can access puzzle detail page
     for client in (anon_client, user_client):
         assert client.get(puzzle.get_solution_absolute_url()).status_code == 200
+
+
+def test_navbar_secret_leaderboard_link(client):
+    """Secret leaderboard link in navbar appears under expected conditions."""
+    puzzle = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1), secret_answer="SECRET ANSWER"
+    )
+
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("a", id="nav-secret-leaderboard")
+
+    # User has not discovered any secret answers yet
+    user = UserFactory()
+    client.force_login(user)
+    assert not user.puzzle_state.has_discovered_secrets
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("a", id="nav-secret-leaderboard")
+
+    # Now the user discovers a secret answer
+    guess_submit(puzzle, user, "SECRET ANSWER")
+    user.puzzle_state.refresh_from_db()
+    assert user.puzzle_state.has_discovered_secrets
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    link = soup.find("a", id="nav-secret-leaderboard")
+    assert link
 
 
 def test_supermeta_toggle_unlock(client):

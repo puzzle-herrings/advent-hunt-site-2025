@@ -62,8 +62,22 @@
                 hx-post="{% url 'supermeta_toggle_unlock' %}">
             {% csrf_token %}
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              Supermeta status:&nbsp;
+              Supermeta unlock status:&nbsp;
               {% if user_puzzle_state.has_supermeta_unlocked %}
+                <strong>UNLOCKED</strong>
+              {% else %}
+                <strong>LOCKED</strong>
+              {% endif %}
+              <button type="submit" class="button is-primary ml-2">Toggle</button>
+            </div>
+          </form>
+          <form id="tester-unlock-form-discovered-secrets"
+                class="block"
+                hx-post="{% url 'discovered_secrets_toggle_status' %}">
+            {% csrf_token %}
+            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+              ? discovery status:&nbsp;
+              {% if user_puzzle_state.has_discovered_secrets %}
                 <strong>UNLOCKED</strong>
               {% else %}
                 <strong>LOCKED</strong>
@@ -76,7 +90,7 @@
                 hx-post="{% url 'secret_meta_toggle_unlock' %}">
             {% csrf_token %}
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              ??? status:&nbsp;
+              ??? unlock status:&nbsp;
               {% if user_puzzle_state.has_secret_meta_unlocked %}
                 <strong>UNLOCKED</strong>
               {% else %}

@@ -11,4 +11,9 @@ puzzles_urlpatterns = [
 unlock_urlpatterns = [
     path("unlock/supermeta/", views.supermeta_toggle_unlock, name="supermeta_toggle_unlock"),
     path("unlock/secret-meta/", views.secret_meta_toggle_unlock, name="secret_meta_toggle_unlock"),
+    path(
+        "unlock/discovered-secrets/",
+        views.discovered_secrets_toggle_status,
+        name="discovered_secrets_toggle_status",
+    ),
 ]
