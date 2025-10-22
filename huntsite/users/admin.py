@@ -37,12 +37,14 @@ class UserAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         "email_display",
         "team_name",
         "is_tester",
+        "is_supertester",
+        "is_organizer",
         "is_staff",
         "is_active",
         "last_login",
         "date_joined",
     )
-    list_filter = ("is_staff", "is_active")
+    list_filter = ("is_tester", "is_supertester", "is_organizer", "is_staff", "is_active")
     search_fields = ("username", "email", "team_name")
     ordering = ("-date_joined",)
     actions = [clear_user_passwords, deactivate_users]
