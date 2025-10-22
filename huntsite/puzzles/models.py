@@ -107,6 +107,7 @@ class PuzzleQuerySet(models.QuerySet):
                 user__is_active=True,
                 user__is_staff=False,
                 user__is_tester=False,
+                user__is_organizer=False,
             )
             .values("puzzle")
             .annotate(c=Count("*"))
@@ -123,6 +124,7 @@ class PuzzleQuerySet(models.QuerySet):
             user__is_active=True,
             user__is_staff=False,
             user__is_tester=False,
+            user__is_organizer=False,
         )
         if filter_evaluations is not None:
             guesses = guesses.filter(evaluation__in=filter_evaluations)

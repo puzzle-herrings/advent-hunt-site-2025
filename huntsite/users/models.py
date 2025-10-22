@@ -124,6 +124,7 @@ class User(AbstractUser):
         help_text="A normalized version of the team name for uniqueness checks.",
     )
     is_tester = models.BooleanField(default=False)
+    is_supertester = models.BooleanField(default=False)
     is_organizer = models.BooleanField(default=False)
 
     REQUIRED_FIELDS = ["team_name"]
@@ -135,7 +136,10 @@ class User(AbstractUser):
         self.team_name, self.team_name_compare = normalize_team_name(self.team_name)
         if self.is_staff:
             self.is_tester = True
+            self.is_supertester = True
             self.is_organizer = True
+        if self.is_supertester:
+            self.is_tester = True
         super().save(*args, **kwargs)
 
 

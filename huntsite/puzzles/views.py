@@ -20,7 +20,7 @@ from huntsite.puzzles.models import (
     PuzzleType,
 )
 import huntsite.puzzles.services as puzzle_services
-from huntsite.users.utils import is_tester, tester_required
+from huntsite.users.utils import is_supertester, is_tester, supertester_required
 
 
 @require_safe
@@ -50,8 +50,6 @@ def puzzle_list(request):
         "puzzles_map": {puzzle.natural_key: puzzle for puzzle in queryset},
         "PuzzleType": PuzzleType,
     }
-    if is_tester(request.user):
-        context["user_puzzle_state"] = request.user.puzzle_state
     return TemplateResponse(request, "puzzle_list.html", context)
 
 
@@ -168,7 +166,7 @@ def puzzle_detail_clientside(request, slug: str):
 
 @require_safe
 def puzzle_solution(request, slug: str):
-    if not is_tester(request.user) and request.hunt_state < HuntState.ENDED:
+    if not is_supertester(request.user) and request.hunt_state < HuntState.ENDED:
         raise Http404
 
     puzzle = get_object_or_404(Puzzle, slug=slug)
@@ -178,7 +176,7 @@ def puzzle_solution(request, slug: str):
     return TemplateResponse(request, "puzzle_solution.html", context)
 
 
-@tester_required
+@supertester_required
 @require_POST
 def supermeta_toggle_unlock(request):
     state = puzzle_services.supermeta_toggle_unlock(request.user)
@@ -189,7 +187,7 @@ def supermeta_toggle_unlock(request):
     return response
 
 
-@tester_required
+@supertester_required
 @require_POST
 def discovered_secrets_toggle_status(request):
     state = puzzle_services.discovered_secrets_toggle(request.user)
@@ -200,7 +198,7 @@ def discovered_secrets_toggle_status(request):
     return response
 
 
-@tester_required
+@supertester_required
 @require_POST
 def secret_meta_toggle_unlock(request):
     state = puzzle_services.secret_meta_toggle_unlock(request.user)

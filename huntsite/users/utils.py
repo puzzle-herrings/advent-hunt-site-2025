@@ -25,12 +25,29 @@ def is_tester(user):
     return user.is_authenticated and user.is_tester
 
 
+def is_supertester(user):
+    """Check if a user is a supertester."""
+    return user.is_authenticated and user.is_supertester
+
+
 def tester_required(view_func):
     """Decorator to require that the user is a tester."""
 
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         if not is_tester(request.user):
+            raise Http404
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped_view
+
+
+def supertester_required(view_func):
+    """Decorator to require that the user is a supertester."""
+
+    @wraps(view_func)
+    def _wrapped_view(request, *args, **kwargs):
+        if not is_supertester(request.user):
             raise Http404
         return view_func(request, *args, **kwargs)
 

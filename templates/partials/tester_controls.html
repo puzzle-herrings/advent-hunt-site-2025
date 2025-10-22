@@ -2,12 +2,13 @@
 {% load crispy_forms_tags %}
 {% load custom_tags %}
 <link href="{% static 'css/tester_controls.css' %}" rel="stylesheet" />
-<div class="tester-controls-container"
+<div id="tester-controls-container"
+     class="tester-controls-container"
      x-data="{ ttOpen: false, ansOpen: false, unlockOpen: false }">
   {# --- Popups ---#}
   <div class="tester-controls-popup-container block">
     {# Answer Cheatsheet Popup #}
-    {% if puzzle %}
+    {% if puzzle and user.is_supertester %}
       <div id="tester-controls-answer-cheatsheet"
            class="box"
            x-show="ansOpen"
@@ -20,7 +21,7 @@
         </p>
         {% if puzzle.secret_answer %}
           <p class="block">
-            ???:
+            Secret answer:
             <br>
             <strong><span class="mono spoiler scheme-background">{{ puzzle.secret_answer }}</span></strong>
           </p>
@@ -51,7 +52,7 @@
     </div>
     {# End Time Travel Popup #}
     {# Unlock Popup #}
-    {% if user_puzzle_state %}
+    {% if user_puzzle_state and user.is_supertester %}
       <div id="tester-unlock-panel"
            x-show="unlockOpen"
            x-transition.duration.200ms
@@ -76,7 +77,7 @@
                 hx-post="{% url 'discovered_secrets_toggle_status' %}">
             {% csrf_token %}
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              ? discovery status:&nbsp;
+              Secrets discovery status:&nbsp;
               {% if user_puzzle_state.has_discovered_secrets %}
                 <strong>UNLOCKED</strong>
               {% else %}
@@ -90,7 +91,7 @@
                 hx-post="{% url 'secret_meta_toggle_unlock' %}">
             {% csrf_token %}
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              ??? unlock status:&nbsp;
+              Secret meta unlock status:&nbsp;
               {% if user_puzzle_state.has_secret_meta_unlocked %}
                 <strong>UNLOCKED</strong>
               {% else %}
@@ -108,7 +109,7 @@
   {# --- Toggle Buttons ---#}
   <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
     {# Unlock Toggle #}
-    {% if user_puzzle_state %}
+    {% if user_puzzle_state and user.is_supertester %}
       <button type="button"
               id="tester-unlock-toggle"
               class="button is-danger ml-4"
@@ -120,7 +121,7 @@
     {% endif %}
     {# End Unlock Toggle #}
     {# Answer Cheatsheet Toggle #}
-    {% if puzzle %}
+    {% if puzzle and user.is_supertester %}
       <button type="button"
               id="tester-answer-toggle"
               class="button is-danger"

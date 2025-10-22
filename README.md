@@ -162,3 +162,19 @@ This app is set up with the Sentry SDK to send errors and performance data to a 
 - `ANNOUNCEMENT_MESSAGE` — If set, will display a message in a notification block at the top of all pages.
 - `DISCORD_SERVER_LINK` — If set, logged in users will see this link in the navbar. Used for the hunt community Discord server invite link.
 - `ROBOTS_DISALLOW_ALL` — Setting to `True` will set the `robots.txt` file to disallow everything. This will prevent search engines from crawling your site, and is useful if your site is deployed but you're still developing stuff and are not ready for real users.
+
+## Roles
+
+There are the following roles implemented. These are controlled by flags on the user model.
+
+* Tester — `is_tester`
+    * Can time travel to view and test puzzles before real releases
+    * Hidden from leaderboard
+* Supertester - `is_supertester`
+    * Automatically also a tester
+    * Can view answer key and solution for puzzles
+    * Can toggle their own team's hunt state (secret unlocks, supermeta unlock)
+* Organizer - `is_organizer`
+    * Can view organizer dashboard
+* Staff - `is_staff` (default Django role)
+    * Can view admin dashboard
