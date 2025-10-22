@@ -10,6 +10,7 @@ from huntsite.users.utils import is_tester
 def time_travel(request):
     context = {}
     context["effective_now"] = request.effective_now
+    # Only testers can time travel
     if is_tester(request.user):
         time_traveling_at = request.time_traveling_at
         form = TimeTravelForm({"time_travel_to": time_traveling_at})
