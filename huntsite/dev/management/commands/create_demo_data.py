@@ -120,6 +120,15 @@ class Command(BaseCommand):
                         username=f"tester{i}", password="hohohomerrychristmas!", is_tester=True
                     )
                 )
+            supertesters = []
+            for i in trange(10):
+                supertesters.append(
+                    team_factories.UserFactory(
+                        username=f"tester{i}",
+                        password="hohohomerrychristmas!",
+                        is_supertester=True,
+                    )
+                )
 
             # Teams
             logger.info("Creating regular users...")
