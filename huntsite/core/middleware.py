@@ -4,7 +4,7 @@ import shortuuid
 
 import huntsite.core.sessions as sessions
 from huntsite.core.utils import get_hunt_state
-from huntsite.users.utils import is_tester
+from huntsite.users.utils import is_organizer, is_supertester, is_tester
 
 
 class TimeTravelMiddleware:
@@ -12,6 +12,7 @@ class TimeTravelMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Only testers can time travel
         if is_tester(request.user):
             request.time_traveling_at = sessions.get_time_travel_at(request)
         else:
@@ -60,10 +61,9 @@ class LogContextMiddleware:
             user_id=request.user.id if request.user.is_authenticated else None,
             username=request.user.username if request.user.is_authenticated else None,
             team_name=request.user.team_name if request.user.is_authenticated else None,
-            user_is_tester=request.user.is_tester if request.user.is_authenticated else False,
-            user_is_organizer=(
-                request.user.is_organizer if request.user.is_authenticated else False
-            ),
+            user_is_tester=is_tester(request.user),
+            user_is_supertester=is_supertester(request.user),
+            user_is_organizer=is_organizer(request.user),
             user_is_staff=request.user.is_staff if request.user.is_authenticated else False,
             time_traveling_at=(
                 request.time_traveling_at.isoformat() if request.time_traveling_at else None
