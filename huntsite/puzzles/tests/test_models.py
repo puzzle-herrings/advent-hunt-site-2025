@@ -213,6 +213,7 @@ def test_puzzle_solve_stats_and_guess_stats():
     users = [UserFactory() for _ in range(10)]
     admin = UserFactory(is_staff=True)
     tester = UserFactory(is_tester=True)
+    organizer = UserFactory(is_organizer=True)
     inactive = UserFactory(is_active=False)
 
     # puzzle1 has no solves, no guesses
@@ -229,7 +230,7 @@ def test_puzzle_solve_stats_and_guess_stats():
     for i in range(7):
         guess_submit(puzzle3, users[i], puzzle3.answer + string.ascii_uppercase[i])
     guess_submit(puzzle3, users[-1], puzzle3.answer)
-    for user in (admin, tester, inactive):
+    for user in (admin, tester, organizer, inactive):
         guess_submit(puzzle3, user, puzzle3.answer + "WRONG")
         guess_submit(puzzle3, user, puzzle3.answer)
 
