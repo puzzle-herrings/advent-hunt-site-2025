@@ -124,7 +124,7 @@ class Command(BaseCommand):
             for i in trange(10):
                 supertesters.append(
                     team_factories.UserFactory(
-                        username=f"tester{i}",
+                        username=f"supertester{i}",
                         password="hohohomerrychristmas!",
                         is_supertester=True,
                     )
