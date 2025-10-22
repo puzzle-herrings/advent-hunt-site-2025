@@ -745,6 +745,16 @@ def test_supermeta_toggle_unlock(client):
     user.is_tester = True
     user.save()
 
+    # Tester should still 404
+    response = client.get(reverse("supermeta_toggle_unlock"))
+    assert response.status_code == 404
+    assert not state.has_supermeta_unlocked
+
+    # Set user to supertester
+    user.is_supertester = True
+    user.save()
+
+    # Now toggle should succeed
     response = client.post(reverse("supermeta_toggle_unlock"))
     assert response.status_code == 200
     assert "Supermeta unlock state toggled to True." in response.content.decode()
@@ -779,6 +789,15 @@ def test_secret_meta_toggle_unlock(client):
     user.is_tester = True
     user.save()
 
+    # Tester should still 404
+    response = client.get(reverse("secret_meta_toggle_unlock"))
+    assert response.status_code == 404
+    assert not state.has_secret_meta_unlocked
+
+    # Set user to supertester
+    user.is_supertester = True
+    user.save()
+
     response = client.post(reverse("secret_meta_toggle_unlock"))
     assert response.status_code == 200
     assert "Secret meta unlock state toggled to True." in response.content.decode()
@@ -794,24 +813,22 @@ def test_secret_meta_toggle_unlock(client):
     assert not state.has_secret_meta_unlocked
 
 
-def test_tester_controls_unlock_appears(client):
-    """Test that tester controls appear in puzzle list view for testers."""
+def test_puzzle_list_tester_controls(client):
+    """Test that tester controls appear in puzzle list view for testers and supertesters."""
     # Anonymous user should not see tester controls
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find(id="tester-unlock-toggle")
-    assert not soup.find(id="tester-unlock-panel")
+    assert not soup.find(id="tester-controls-container")
 
     user = UserFactory()
     client.force_login(user)
 
-    # Regular user should not see tester controls
+    # Regular user should not see tester controls at all
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find(id="tester-unlock-toggle")
-    assert not soup.find(id="tester-unlock-panel")
+    assert not soup.find(id="tester-controls-container")
 
     # Set user to tester
     user.is_tester = True
@@ -820,5 +837,74 @@ def test_tester_controls_unlock_appears(client):
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-controls-container")
+    # Tester should see time travel controls but not toggle state controls
+    assert soup.find(id="tester-time-travel-toggle")
+    assert soup.find(id="tester-time-travel-form")
+    assert not soup.find(id="tester-unlock-toggle")
+    assert not soup.find(id="tester-unlock-panel")
+
+    # Now set user to supertester
+    user.is_supertester = True
+    user.save()
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-controls-container")
+    # Supertester should see both time travel controls and toggle state controls
+    assert soup.find(id="tester-time-travel-toggle")
+    assert soup.find(id="tester-time-travel-form")
     assert soup.find(id="tester-unlock-toggle")
     assert soup.find(id="tester-unlock-panel")
+    # Superuser should not see answer cheatsheet in list view
+    assert not soup.find(id="tester-answer-toggle")
+    assert not soup.find(id="tester-controls-answer-cheatsheet")
+
+
+def test_puzzle_detail_tester_controls(client):
+    """Test that tester controls appear in puzzle detail view for testers and supertesters."""
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+
+    # Anonymous user should not see tester controls
+    response = client.get(puzzle.get_absolute_url(), follow=True)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="tester-controls-container")
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Regular user should not see tester controls at all
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="tester-controls-container")
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-controls-container")
+    # Tester should see time travel controls but not answer cheatsheet
+    assert soup.find(id="tester-time-travel-toggle")
+    assert soup.find(id="tester-time-travel-form")
+    assert not soup.find(id="tester-answer-toggle")
+    assert not soup.find(id="tester-controls-answer-cheatsheet")
+
+    # Now set user to supertester
+    user.is_supertester = True
+    user.save()
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-controls-container")
+    # Supertester should see both time travel controls and toggle state controls
+    assert soup.find(id="tester-time-travel-toggle")
+    assert soup.find(id="tester-time-travel-form")
+    assert soup.find(id="tester-answer-toggle")
+    assert soup.find(id="tester-controls-answer-cheatsheet")
