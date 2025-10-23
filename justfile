@@ -61,6 +61,9 @@ createsuperuser:
 demo-data:
     uv run manage.py create_demo_data
 
+seed-puzzles:
+    uv run manage.py seed_puzzles
+
 # Locust load testing - browsing
 locust-browsing:
     uv run locust -f scripts/locustfile.py --tags browsing
