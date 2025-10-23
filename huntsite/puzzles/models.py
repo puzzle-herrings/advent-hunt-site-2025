@@ -265,6 +265,7 @@ class Puzzle(models.Model):
             return "✪"
         else:
             raise ValueError(f"Unknown puzzle type: {self.puzzle_type}")
+
     @property
     def is_hints_available(self):
         return self.canned_hints_available_at and self.canned_hints_available_at <= timezone.now()
