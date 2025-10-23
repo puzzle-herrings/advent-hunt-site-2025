@@ -28,7 +28,11 @@
         <th align="right">Rank</th>
         <th>Team Name</th>
         <th align="right">Solves</th>
-        {% for puzzle in puzzles %}<th align="center">{{ puzzle.symbol }}</th>{% endfor %}
+        {% if hunt_state == HuntState.PREHUNT %}
+          {% for puzzle in puzzles %}<th align="center">{{ puzzle.symbol_spoilerfree }}</th>{% endfor %}
+        {% else %}
+          {% for puzzle in puzzles %}<th align="center">{{ puzzle.symbol }}</th>{% endfor %}
+        {% endif %}
       </tr>
     </thead>
     <tbody>
