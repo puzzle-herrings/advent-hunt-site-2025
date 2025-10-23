@@ -263,7 +263,8 @@ class Puzzle(models.Model):
             raise Exception("Secret meta has no spoiler-free symbol")
         elif self.puzzle_type == PuzzleType.SUPERMETA:
             return "✪"
-
+        else:
+            raise ValueError(f"Unknown puzzle type: {self.puzzle_type}")
     @property
     def is_hints_available(self):
         return self.canned_hints_available_at and self.canned_hints_available_at <= timezone.now()
