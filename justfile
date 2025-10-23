@@ -24,9 +24,9 @@ drop-db:
 
 # Delete all migrations and regenerate them. Blunt instrument for squashing migrations. Will drop the database.
 delete-migrations: drop-db
-    rm huntsite/content/migrations/0*.py || true
-    rm huntsite/puzzles/migrations/0*.py || true
-    rm huntsite/teams/migrations/0*.py || true
+    for app in content core dev organizers puzzles teams users; do \
+        rm huntsite/$app/migrations/0*.py || true; \
+    done
 
 # Collect static files
 collectstatic:
