@@ -254,6 +254,19 @@ class Puzzle(models.Model):
             return self.icon
 
     @property
+    def symbol_spoilerfree(self):
+        if self.puzzle_type == PuzzleType.FEEDER:
+            return str(self.calendar_day)
+        elif self.puzzle_type == PuzzleType.META:
+            return "M"
+        elif self.puzzle_type == PuzzleType.SECRET_META:
+            raise Exception("Secret meta has no spoiler-free symbol")
+        elif self.puzzle_type == PuzzleType.SUPERMETA:
+            return "✪"
+        else:
+            raise ValueError(f"Unknown puzzle type: {self.puzzle_type}")
+
+    @property
     def is_hints_available(self):
         return self.canned_hints_available_at and self.canned_hints_available_at <= timezone.now()
 

@@ -2,6 +2,7 @@ from string import ascii_uppercase
 
 from bs4 import BeautifulSoup
 from django.urls import reverse
+from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import (
@@ -111,6 +112,31 @@ def test_team_list_view_tiebreak(client):
         (team3, team2, team1),
         (team3, team1, team2),
     }
+
+
+def test_team_list_view_spoilerfree(client, settings):
+    """Meta and supermeta icons should not be displayed if in Prehunt state."""
+    UserFactory(team_name="Team 1")
+    MetaPuzzleFactory(icon="🦉")
+    SuperMetaPuzzleFactory(icon="🦅")
+
+    # Prehunt state
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead").find("tr")
+    assert "🦉" not in header.text
+    assert "🦅" not in header.text
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead").find("tr")
+    assert "🦉" in header.text
+    assert "🦅" in header.text
 
 
 def test_team_detail_view(client):
