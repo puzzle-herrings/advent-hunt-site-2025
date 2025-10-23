@@ -104,6 +104,7 @@ class Command(BaseCommand):
                 "title": "Supermeta",
                 "slug": "supermeta",
                 "answer": "SUPERMETA ANSWER",
+                "secret_answer": "SUPERMETA SECRET ANSWER",
                 "pdf_url": "https://storage.adventhunt.com/PLACEHOLDER.pdf",
                 "icon": "❗",
                 "pre_story_content": "This is the pre-story content for the Supermeta.",
