@@ -355,7 +355,7 @@ LOGIN_REDIRECT_URL = "puzzle_list"
 # allauth
 
 ACCOUNT_ADAPTER = "huntsite.users.adapter.AccountAdapter"
-ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "team_name*", "password1*", "password2*"]
 ACCOUNT_FORMS = {"signup": "huntsite.users.forms.SignupForm"}
 
 # Custom
