@@ -20,7 +20,36 @@ from huntsite.users.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_puzzle_list_view_feeders(client):
+def test_puzzle_list_view_list_table_hunt_state(client, settings):
+    """Puzzle list view displays no puzzles in calendar or list table before hunt is live."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=30)
+
+    _ = [
+        FeederPuzzleFactory(
+            title=f"Feeder Puzzle {i + 1}",
+            calendar_day=i + 1,
+            available_at=timezone.now() + timezone.timedelta(days=i + 1),
+        )
+        for i in range(4)
+    ]
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    # List table should not exist
+    assert not soup.find("table", id="puzzle-list")
+
+    # Now hunt is live, table should be there
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("table", id="puzzle-list")
+
+
+def test_puzzle_list_view_feeders(client, settings):
     """Puzzle list view displays only available feeders in calendar and in list table based on
     available_at date."""
 
@@ -32,19 +61,21 @@ def test_puzzle_list_view_feeders(client):
         for i in range(1, 4 + 1)
     }
 
+    settings.HUNT_IS_LIVE_DATETIME = puzzles[1].available_at
+
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list_table = soup.find("table", id="puzzle-list")
 
-    # Only puzzles 1, 2, 3 should be displayed in calendar
+    # Only puzzles 1, 2, 3 should be displayed in calendar and table
     for i in (1, 2, 3):
         calendar_cell = soup.find(id=f"calendar-cell-feeder-{i}")
         assert "available" in calendar_cell.find("div").attrs.get("class")
         assert puzzles[i].title in calendar_cell.text
         assert puzzles[i].title in puzzle_list_table.text
 
-    # Puzzle 4 should not be displayed in calendar
+    # Puzzle 4 should not be displayed in calendar and table
     calendar_cell = soup.find("div", id="calendar-cell-feeder-4")
     assert "unavailable" in calendar_cell.find("div").attrs.get("class")
     assert puzzles[4].title not in calendar_cell.text
@@ -54,21 +85,19 @@ def test_puzzle_list_view_feeders(client):
 def test_puzzle_list_view_metas(client, settings):
     metapuzzles = {i: MetaPuzzleFactory(meta_index=i) for i in range(1, 4 + 1)}
 
-    # Prehunt: no metapuzzles should be displayed in calendar or list table
+    # Prehunt: no metapuzzles should be displayed in calendar; no list table
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
 
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    puzzle_list_table = soup.find("table", id="puzzle-list")
 
-    # No metapuzzles should be displayed in calendar or list table
+    # No metapuzzles should be displayed in calendar
     for i in (1, 2, 3, 4):
         calendar_cell = soup.find(id=f"calendar-cell-meta-{i}")
         assert "unavailable" in calendar_cell.find("div").attrs.get("class")
         assert metapuzzles[i].title not in calendar_cell.text
-        assert metapuzzles[i].title not in puzzle_list_table.text
 
     # Hunt live: all metapuzzles should be displayed in calendar and list table
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
@@ -87,19 +116,17 @@ def test_puzzle_list_view_metas(client, settings):
 def test_puzzle_list_view_supermeta(client, settings):
     supermeta = SuperMetaPuzzleFactory()
 
-    # Prehunt: supermeta should not be displayed in calendar or list table
+    # Prehunt: supermeta should not be displayed in calendar; no list table
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
 
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    puzzle_list_table = soup.find("table", id="puzzle-list")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "unavailable" in calendar_cell.find("div").attrs.get("class")
     assert supermeta.title not in calendar_cell.text
-    assert supermeta.title not in puzzle_list_table.text
 
     # Hunt live: supermeta should be displayed in calendar and list table but as locked
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
@@ -150,6 +177,8 @@ def test_puzzle_list_view_supermeta(client, settings):
 
 def test_puzzle_list_view_secret_meta(client, settings):
     secret_meta = SecretMetaPuzzleFactory()
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
 
     # Anonymous user: secret meta should not be displayed in calendar or list table
     response = client.get(reverse("puzzle_list"))
