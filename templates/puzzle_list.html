@@ -155,43 +155,47 @@
     </div>
     {# END SUPERMETA GRID #}
   </div>
-  <h2 class="title is-2 block">List of Puzzles</h2>
-  <table id="puzzle-list" class="table block">
-    <tbody>
-      {% for puzzle in puzzles_map.values %}
-        {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
-          <tr id="list-row-{{ puzzle.natural_key_slug }}">
-            <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
-            <td class="puzzle-name">
-              {% if puzzle.is_supermeta and not puzzle.is_visible %}
-                <span class="tag is-primary">🔒 Final</span>
-                <span class="has-text-grey">{{ puzzle.title }}</span>
-              {% else %}
-                <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-                  {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
-                  {% if puzzle.is_secret_meta %}<span class="tag is-danger">Secret</span>{% endif %}
-                  {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
-                  {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
-                    <strong>{{ puzzle.title }}</strong>
-                  {% else %}
-                    {{ puzzle.title }}
-                  {% endif %}
-                </a>
+  {# BEGIN PUZZLE LIST #}
+  {% if hunt_state >= HuntState.LIVE %}
+    <h2 class="title is-2 block">List of Puzzles</h2>
+    <table id="puzzle-list" class="table block">
+      <tbody>
+        {% for puzzle in puzzles_map.values %}
+          {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
+            <tr id="list-row-{{ puzzle.natural_key_slug }}">
+              <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
+              <td class="puzzle-name">
+                {% if puzzle.is_supermeta and not puzzle.is_visible %}
+                  <span class="tag is-primary">🔒 Final</span>
+                  <span class="has-text-grey">{{ puzzle.title }}</span>
+                {% else %}
+                  <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                    {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
+                    {% if puzzle.is_secret_meta %}<span class="tag is-danger">Secret</span>{% endif %}
+                    {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
+                    {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+                      <strong>{{ puzzle.title }}</strong>
+                    {% else %}
+                      {{ puzzle.title }}
+                    {% endif %}
+                  </a>
+                {% endif %}
+              </td>
+              <td>
+                {% if puzzle.is_solved %}✅ <span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
+              </td>
+              {% if hunt_state >= HuntState.ENDED %}
+                <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
+                <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
               {% endif %}
-            </td>
-            <td>
-              {% if puzzle.is_solved %}✅ <span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
-            </td>
-            {% if hunt_state >= HuntState.ENDED %}
-              <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
-              <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
-            {% endif %}
-            <td>
-              {% if puzzle.is_secret_solved %}🔍 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
-            </td>
-          </tr>
-        {% endif %}
-      {% endfor %}
-    </tbody>
-  </table>
+              <td>
+                {% if puzzle.is_secret_solved %}🔍 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
+              </td>
+            </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  {# END PUZZLE LIST #}
 {% endblock content %}
