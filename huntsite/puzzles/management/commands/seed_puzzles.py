@@ -60,6 +60,15 @@ class Command(BaseCommand):
                     "icon": meta_icons[meta_index - 1],
                     "pre_story_content": f"This is the pre-story content for Meta {meta_index}.",
                     "post_story_content": f"This is the post-story content for Meta {meta_index}.",
+                    "canned_hints_available_at": datetime(
+                        year=2025,
+                        month=12,
+                        day=25,
+                        hour=11,
+                        minute=0,
+                        second=0,
+                        tzinfo=timezone.utc,
+                    ),
                 }
                 puzzle, was_created = Puzzle.objects.get_or_create(
                     puzzle_type=PuzzleType.META,
