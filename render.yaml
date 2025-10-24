@@ -5,12 +5,12 @@ services:
     envVars:
       - key: DATABASE_URL
         fromDatabase:
-          name: advent-hunt-db
+          name: advent-hunt-2025-db
           property: connectionString
       - key: REDIS_URL
         fromService:
           type: redis
-          name: advent-hunt-redis
+          name: advent-hunt-2025-redis
           property: connectionString
       - key: SECRET_KEY
         generateValue: true
