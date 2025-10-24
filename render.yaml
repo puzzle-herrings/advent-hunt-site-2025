@@ -1,5 +1,5 @@
 services:
-  - name: advent-hunt-web
+  - name: advent-hunt-2025-web
     buildCommand: "./scripts/build.sh"
     runtime: python
     envVars:
@@ -22,13 +22,13 @@ services:
     healthCheckPath: "/health/"
 
   - type: redis
-    name: advent-hunt-redis
+    name: advent-hunt-2025-redis
     plan: free
     region: ohio
     ipAllowList: []
 
 databases:
-  - name: advent-hunt-db
+  - name: advent-hunt-2025-db
     databaseName: project_db
     ipAllowList: []
     plan: basic-256mb
