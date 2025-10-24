@@ -96,7 +96,6 @@ INSTALLED_APPS = [
     "allauth.account",
     "crispy_forms",
     "crispy_bulma",
-    "debug_toolbar",
     "django_admin_action_forms",
     "django_no_queryset_admin_actions",
     "robots",
@@ -132,8 +131,6 @@ MIDDLEWARE = [
     "huntsite.core.middleware.LogContextMiddleware",
 ]
 
-if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
-    MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
 
 ROOT_URLCONF = "project.urls"
 
@@ -162,6 +159,12 @@ TEMPLATES = [
         },
     },
 ]
+
+if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+    # Debug toolbar
+    INSTALLED_APPS.append("debug_toolbar")
+    MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
+
 
 WSGI_APPLICATION = "project.wsgi.application"
 
