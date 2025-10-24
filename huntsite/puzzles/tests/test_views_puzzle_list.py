@@ -1,0 +1,280 @@
+import re
+
+from bs4 import BeautifulSoup
+from django.urls import reverse
+from django.utils import timezone
+import pytest
+
+from huntsite.puzzles.factories import (
+    FeederPuzzleFactory,
+    MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
+)
+from huntsite.puzzles.services import (
+    secret_meta_unlock,
+    supermeta_unlock,
+)
+from huntsite.users.factories import UserFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def test_puzzle_list_view_feeders(client):
+    """Puzzle list view displays only available feeders in calendar and in list table based on
+    available_at date."""
+
+    puzzles = {
+        i: FeederPuzzleFactory(
+            calendar_day=i,
+            available_at=timezone.now() + timezone.timedelta(days=i - 3.5),
+        )
+        for i in range(1, 4 + 1)
+    }
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    # Only puzzles 1, 2, 3 should be displayed in calendar
+    for i in (1, 2, 3):
+        calendar_cell = soup.find(id=f"calendar-cell-feeder-{i}")
+        assert "available" in calendar_cell.find("div").attrs.get("class")
+        assert puzzles[i].title in calendar_cell.text
+        assert puzzles[i].title in puzzle_list_table.text
+
+    # Puzzle 4 should not be displayed in calendar
+    calendar_cell = soup.find("div", id="calendar-cell-feeder-4")
+    assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+    assert puzzles[4].title not in calendar_cell.text
+    assert puzzles[4].title not in puzzle_list_table.text
+
+
+def test_puzzle_list_view_metas(client, settings):
+    metapuzzles = {i: MetaPuzzleFactory(meta_index=i) for i in range(1, 4 + 1)}
+
+    # Prehunt: no metapuzzles should be displayed in calendar or list table
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    # No metapuzzles should be displayed in calendar or list table
+    for i in (1, 2, 3, 4):
+        calendar_cell = soup.find(id=f"calendar-cell-meta-{i}")
+        assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+        assert metapuzzles[i].title not in calendar_cell.text
+        assert metapuzzles[i].title not in puzzle_list_table.text
+
+    # Hunt live: all metapuzzles should be displayed in calendar and list table
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    for i in (1, 2, 3, 4):
+        calendar_cell = soup.find(id=f"calendar-cell-meta-{i}")
+        assert "available" in calendar_cell.find("div").attrs.get("class")
+        assert metapuzzles[i].title in calendar_cell.text
+        assert metapuzzles[i].title in puzzle_list_table.text
+
+
+def test_puzzle_list_view_supermeta(client, settings):
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Prehunt: supermeta should not be displayed in calendar or list table
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "unavailable" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title not in calendar_cell.text
+    assert supermeta.title not in puzzle_list_table.text
+
+    # Hunt live: supermeta should be displayed in calendar and list table but as locked
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    # Anonymous user
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "locked" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+    assert not calendar_cell.find("a")
+    assert supermeta.title in puzzle_list_table.text
+    list_row = soup.find(id="list-row-supermeta")
+    assert not list_row.find("a")
+
+    # Logged in user
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "locked" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+    assert supermeta.title in puzzle_list_table.text
+    list_row = soup.find(id="list-row-supermeta")
+    assert not list_row.find("a")
+
+    # Now unlock the supermeta for the user
+    supermeta_unlock(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "available" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+    assert supermeta.title in puzzle_list_table.text
+    list_row = soup.find(id="list-row-supermeta")
+    assert list_row.find("a")
+
+
+def test_puzzle_list_view_secret_meta(client, settings):
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Anonymous user: secret meta should not be displayed in calendar or list table
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    assert secret_meta.title not in response.content.decode()
+    calendar_cell = soup.find(id="calendar-cell-secret-meta")
+    assert not calendar_cell
+    list_row = soup.find(id="list-row-secret-meta")
+    assert not list_row
+    assert "secret_meta" not in response.content.decode()
+    assert "secret-meta" not in response.content.decode()
+
+    # Logged in user: secret meta should still not be displayed in calendar or list table
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    assert secret_meta.title not in response.content.decode()
+    calendar_cell = soup.find(id="calendar-cell-secret-meta")
+    assert not calendar_cell
+    list_row = soup.find(id="list-row-secret-meta")
+    assert not list_row
+    assert "secret_meta" not in response.content.decode()
+    assert "secret-meta" not in response.content.decode()
+
+    # Now unlock the secret meta for the user
+    secret_meta_unlock(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    calendar_cell = soup.find(id="calendar-cell-secret-meta")
+    assert "available" in calendar_cell.find("div").attrs.get("class")
+    assert secret_meta.title in calendar_cell.text
+    list_row = soup.find(id="list-row-secret-meta")
+    assert secret_meta.title in list_row.text
+
+
+def test_puzzle_list_view_hunt_ended(client, settings):
+    """Stats are shown in list view"""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    _ = [
+        FeederPuzzleFactory(
+            calendar_day=i + 1,
+            available_at=timezone.now() + timezone.timedelta(days=i - 10),
+        )
+        for i in range(4)
+    ]
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert len(re.findall("0 solves", response.content.decode())) == 4
+    assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
+
+
+def test_puzzle_list_view_story(client, settings):
+    """Story content changes based on hunt state."""
+    # Prehunt
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("div", {"id": "story-card"})
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", {"id": "story-card"})
+
+
+def test_puzzle_list_tester_controls(client):
+    """Test that tester controls appear in puzzle list view for testers and supertesters."""
+    # Anonymous user should not see tester controls
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="tester-controls-container")
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Regular user should not see tester controls at all
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="tester-controls-container")
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-controls-container")
+    # Tester should see time travel controls but not toggle state controls
+    assert soup.find(id="tester-time-travel-toggle")
+    assert soup.find(id="tester-time-travel-form")
+    assert not soup.find(id="tester-unlock-toggle")
+    assert not soup.find(id="tester-unlock-panel")
+
+    # Now set user to supertester
+    user.is_supertester = True
+    user.save()
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="tester-controls-container")
+    # Supertester should see both time travel controls and toggle state controls
+    assert soup.find(id="tester-time-travel-toggle")
+    assert soup.find(id="tester-time-travel-form")
+    assert soup.find(id="tester-unlock-toggle")
+    assert soup.find(id="tester-unlock-panel")
+    # Superuser should not see answer cheatsheet in list view
+    assert not soup.find(id="tester-answer-toggle")
+    assert not soup.find(id="tester-controls-answer-cheatsheet")
