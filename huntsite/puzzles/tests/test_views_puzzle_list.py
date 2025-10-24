@@ -135,14 +135,14 @@ def test_puzzle_list_view_supermeta(client, settings):
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    puzzle_list_table = soup.find("table", id="puzzle-list")
-    list_row = puzzle_list_table.find(id="list-row-supermeta")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "locked" in calendar_cell.find("div").attrs.get("class")
     assert supermeta.title not in calendar_cell.text
     assert "🔒" in calendar_cell.text
     assert not calendar_cell.find("a")
+
+    list_row = soup.find(id="list-row-supermeta")
     assert supermeta.title not in list_row.text
     assert "🔒" in list_row.text
     assert not list_row.find("a")
@@ -153,13 +153,13 @@ def test_puzzle_list_view_supermeta(client, settings):
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    puzzle_list_table = soup.find("table", id="puzzle-list")
-    list_row = puzzle_list_table.find(id="list-row-supermeta")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "locked" in calendar_cell.find("div").attrs.get("class")
     assert supermeta.title not in calendar_cell.text
     assert "🔒" in calendar_cell.text
+
+    list_row = soup.find(id="list-row-supermeta")
     assert supermeta.title not in list_row.text
     assert "🔒" in list_row.text
     assert not list_row.find("a")
@@ -169,12 +169,12 @@ def test_puzzle_list_view_supermeta(client, settings):
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    puzzle_list_table = soup.find("table", id="puzzle-list")
-    list_row = puzzle_list_table.find(id="list-row-supermeta")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "available" in calendar_cell.find("div").attrs.get("class")
     assert supermeta.title in calendar_cell.text
+
+    list_row = soup.find(id="list-row-supermeta")
     assert supermeta.title in list_row.text
     assert list_row.find("a")
 
