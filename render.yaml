@@ -31,6 +31,6 @@ databases:
   - name: advent-hunt-db
     databaseName: project_db
     ipAllowList: []
-    plan: starter
+    plan: basic-256mb
     region: ohio
     user: project_db_user
