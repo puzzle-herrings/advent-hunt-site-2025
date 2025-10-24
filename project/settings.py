@@ -72,7 +72,7 @@ if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION:
 
 SITE_ID = 1
 
-SITE_DOMAIN = env("SITE_DOMAIN", "www.adventhunt.com")
+SITE_DOMAIN = env("SITE_DOMAIN", "2025.adventhunt.com")
 
 ROBOTS_DISALLOW_ALL = env.bool("ROBOTS_DISALLOW_ALL", default=False)
 
