@@ -24,11 +24,8 @@
      class="cell puzzle-calendar-cell has-text-centered"
      :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`">
   <div class="box locked is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
-    <p class="label block">Final</p>
-    <p class="puzzle-name block">
-      🔒
-      {{ puzzle.title }}
-    </p>
+    <p class="label block">Finale</p>
+    <p class="puzzle-name block">🔒</p>
   </div>
 </div>
 {% endpartialdef calendar_cell_locked %}
@@ -166,13 +163,13 @@
               <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
               <td class="puzzle-name">
                 {% if puzzle.is_supermeta and not puzzle.is_visible %}
-                  <span class="tag is-primary">🔒 Final</span>
-                  <span class="has-text-grey">{{ puzzle.title }}</span>
+                  <span class="tag is-primary">Finale</span>
+                  <span class="has-text-grey">🔒</span>
                 {% else %}
                   <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
                     {% if puzzle.is_meta %}<span class="tag is-danger">Meta</span>{% endif %}
                     {% if puzzle.is_secret_meta %}<span class="tag is-danger">Secret</span>{% endif %}
-                    {% if puzzle.is_supermeta %}<span class="tag is-danger">Final</span>{% endif %}
+                    {% if puzzle.is_supermeta %}<span class="tag is-danger">Finale</span>{% endif %}
                     {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
                       <strong>{{ puzzle.title }}</strong>
                     {% else %}

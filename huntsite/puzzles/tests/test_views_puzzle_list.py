@@ -136,13 +136,15 @@ def test_puzzle_list_view_supermeta(client, settings):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list_table = soup.find("table", id="puzzle-list")
+    list_row = puzzle_list_table.find(id="list-row-supermeta")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "locked" in calendar_cell.find("div").attrs.get("class")
-    assert supermeta.title in calendar_cell.text
+    assert supermeta.title not in calendar_cell.text
+    assert "🔒" in calendar_cell.text
     assert not calendar_cell.find("a")
-    assert supermeta.title in puzzle_list_table.text
-    list_row = soup.find(id="list-row-supermeta")
+    assert supermeta.title not in list_row.text
+    assert "🔒" in list_row.text
     assert not list_row.find("a")
 
     # Logged in user
@@ -152,12 +154,14 @@ def test_puzzle_list_view_supermeta(client, settings):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list_table = soup.find("table", id="puzzle-list")
+    list_row = puzzle_list_table.find(id="list-row-supermeta")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "locked" in calendar_cell.find("div").attrs.get("class")
-    assert supermeta.title in calendar_cell.text
-    assert supermeta.title in puzzle_list_table.text
-    list_row = soup.find(id="list-row-supermeta")
+    assert supermeta.title not in calendar_cell.text
+    assert "🔒" in calendar_cell.text
+    assert supermeta.title not in list_row.text
+    assert "🔒" in list_row.text
     assert not list_row.find("a")
 
     # Now unlock the supermeta for the user
@@ -166,12 +170,12 @@ def test_puzzle_list_view_supermeta(client, settings):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list_table = soup.find("table", id="puzzle-list")
+    list_row = puzzle_list_table.find(id="list-row-supermeta")
 
     calendar_cell = soup.find(id="calendar-cell-supermeta")
     assert "available" in calendar_cell.find("div").attrs.get("class")
     assert supermeta.title in calendar_cell.text
-    assert supermeta.title in puzzle_list_table.text
-    list_row = soup.find(id="list-row-supermeta")
+    assert supermeta.title in list_row.text
     assert list_row.find("a")
 
 
