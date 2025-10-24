@@ -14,7 +14,7 @@ services:
           property: connectionString
       - key: SECRET_KEY
         generateValue: true
-    plan: free
+    plan: starter
     region: ohio
     startCommand: "./scripts/deploy.sh"
     type: web
@@ -31,6 +31,6 @@ databases:
   - name: advent-hunt-db
     databaseName: project_db
     ipAllowList: []
-    plan: free
+    plan: starter
     region: ohio
     user: project_db_user
