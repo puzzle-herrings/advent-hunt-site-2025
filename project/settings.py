@@ -161,11 +161,10 @@ TEMPLATES = [
 ]
 
 if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+    # Debug toolbar
     INSTALLED_APPS.append("debug_toolbar")
     MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
-    TEMPLATES[0]["OPTIONS"]["context_processors"].append(
-        "django.template.context_processors.debug"
-    )
+
 
 WSGI_APPLICATION = "project.wsgi.application"
 
