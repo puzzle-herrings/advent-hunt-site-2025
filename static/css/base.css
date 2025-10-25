@@ -67,43 +67,6 @@ samp {
 
 /* Override Bulma colors */
 :root {
-
-    --red-h: 359deg;
-    --red-s: 47%;
-    --red-l: 51%;
-    --red-l-invert: 93%;
-    --red: hsl(var(--red-h), var(--red-s), var(--red-l));
-
-    --hunter-green-h: 132deg;
-    --hunter-green-s: 29%;
-    --hunter-green-l: 31%;
-    --hunter-green-l-invert: 93%;
-    --hunter-green: hsl(var(--hunter-green-h), var(--hunter-green-s), var(--hunter-green-l));
-
-    --green-h: 98deg;
-    --green-s: 32%;
-    --green-l: 45%;
-    --green-l-invert: 93%;
-    --green: hsl(var(--green-h), var(--green-s), var(--green-l));
-
-    --yellow-green-h: 78deg;
-    --yellow-green-s: 51%;
-    --yellow-green-l: 56%;
-    --yellow-green-l-invert: 7%;
-    --yellow-green: hsl(var(--yellow-green-h), var(--yellow-green-s), var(--yellow-green-l));
-
-    --parchment-h: 43deg;
-    --parchment-s: 57%;
-    --parchment-l: 88%;
-    --parchment-l-invert: 7%;
-    --parchment: hsl(var(--parchment-h), var(--parchment-s), var(--parchment-l));
-
-    --dark-green-h: 133deg;
-    --dark-green-s: 29%;
-    --dark-green-l: 16%;
-    --dark-green-l-invert: 5%;
-    --dark-green: hsl(var(--dark-green-h), var(--dark-green-s), var(--dark-green-l));
-
     --white-h: 0deg;
     --white-s: 0%;
     --white-l: 93%;
@@ -116,69 +79,140 @@ samp {
     --black-l-invert: 93%;
     --black: hsl(var(--black-h), var(--black-s), var(--black-l));
 
-    --gold: hsla(51, 100%, 50%, 1);
     --rosy-brown: hsla(10, 47%, 72%, 1);
     --teal: hsla(190, 47%, 36%, 1);
 
+    /* persian-orange: #e98d47 */
+    --persian-orange-h: 26deg;
+    --persian-orange-s: 79%;
+    --persian-orange-l: 60%;
+    --persian-orange-l-invert: 7%;
+    --persian-orange: hsl(var(--persian-orange-h), var(--persian-orange-s), var(--persian-orange-l));
+
+    /* air-superiority-blue: #6799bb */
+    --air-superiority-blue-h: 204deg;
+    --air-superiority-blue-s: 38%;
+    --air-superiority-blue-l: 57%;
+    --air-superiority-blue-l-invert: 7%;
+    --air-superiority-blue: hsl(var(--air-superiority-blue-h), var(--air-superiority-blue-s), var(--air-superiority-blue-l));
+
+    /* anti-flash-white: #eff1f3 */
+    --anti-flash-white-h: 210deg;
+    --anti-flash-white-s: 14%;
+    --anti-flash-white-l: 95%;
+    --anti-flash-white-l-invert: 7%;
+    --anti-flash-white: hsl(var(--anti-flash-white-h), var(--anti-flash-white-s), var(--anti-flash-white-l));
+
+    /* sky-blue: #9DD0E6 */
+    --sky-blue-h: 198deg;
+    --sky-blue-s: 59%;
+    --sky-blue-l: 76%;
+    --sky-blue-l-invert: 7%;
+    --sky-blue: hsl(var(--sky-blue-h), var(--sky-blue-s), var(--sky-blue-l));
+
+    /* night: #151516 */
+    --night-h: 240deg;
+    --night-s: 2%;
+    --night-l: 8%;
+    --night-l-invert: 93%;
+    --night: hsl(var(--night-h), var(--night-s), var(--night-l));
+
+    /* gunmetal: #253237 */
+    --gunmetal-h: 197deg;
+    --gunmetal-s: 20%;
+    --gunmetal-l: 18%;
+    --gunmetal-l-invert: 93%;
+    --gunmetal: hsl(var(--gunmetal-h), var(--gunmetal-s), var(--gunmetal-l));
+
+    /* dark-cerulean: #005A8C */
+    --dark-cerulean-h: 201deg;
+    --dark-cerulean-s: 100%;
+    --dark-cerulean-l: 27%;
+    --dark-cerulean-l-invert: 93%;
+    --dark-cerulean: hsl(var(--dark-cerulean-h), var(--dark-cerulean-s), var(--dark-cerulean-l));
+
+    /* gold: #FFD700 */
+    --gold-h: 51deg;
+    --gold-s: 100%;
+    --gold-l: 50%;
+    --gold-l-invert: 7%;
+    --gold: hsl(var(--gold-h), var(--gold-s), var(--gold-l));
+
+    /* engineering-orange: #BB2D1D */
+    --engineering-orange-h: 6deg;
+    --engineering-orange-s: 73%;
+    --engineering-orange-l: 42%;
+    --engineering-orange-l-invert: 93%;
+    --engineering-orange: hsl(var(--engineering-orange-h), var(--engineering-orange-s), var(--engineering-orange-l));
+
+    /* midnight-green: #0A5D6F */
+    --midnight-green-h: 191deg;
+    --midnight-green-s: 83%;
+    --midnight-green-l: 24%;
+    --midnight-green-l-invert: 93%;
+    --midnight-green: hsl(var(--midnight-green-h), var(--midnight-green-s), var(--midnight-green-l));
+
     /* Bulma variables */
-    --bulma-body-background-color: var(--parchment);
-    --bulma-box-background-color: var(--white);
-    --bulma-card-background-color: var(--white);
-    --bulma-card-header-background-color: var(--white);
-    --bulma-card-content-background-color: var(--white);
+    --bulma-body-background-color: var(--sky-blue);
+    --bulma-box-background-color: var(--anti-flash-white);
+    --bulma-card-background-color: var(--anti-flash-white);
+    --bulma-card-header-background-color: var(--anti-flash-white);
+    --bulma-card-content-background-color: var(--anti-flash-white);
 
-    --bulma-text-h: var(--dark-green-h);
-    --bulma-text-s: var(--dark-green-s);
-    --bulma-text-l: var(--dark-green-l);
-    --bulma-text-invert-l: var(--dark-green-l-invert);
+    --bulma-text-h: var(--night-h);
+    --bulma-text-s: var(--night-s);
+    --bulma-text-l: var(--night-l);
+    --bulma-text-invert-l: var(--night-l-invert);
 
-    --bulma-primary-h: var(--red-h);
-    --bulma-primary-s: var(--red-s);
-    --bulma-primary-l: var(--red-l);
-    --bulma-primary-invert-l: var(--red-l-invert);
+    --bulma-link-text: var(--dark-cerulean);
 
-    --bulma-link-h: var(--hunter-green-h);
-    --bulma-link-s: var(--hunter-green-s);
-    --bulma-link-l: var(--hunter-green-l);
-    --bulma-link-invert-l: var(--hunter-green-l-invert);
+    --bulma-primary-h: var(--gunmetal-h);
+    --bulma-primary-s: var(--gunmetal-s);
+    --bulma-primary-l: var(--gunmetal-l);
+    --bulma-primary-invert-l: var(--gunmetal-l-invert);
 
-    --bulma-info-h: var(--green-h);
-    --bulma-info-s: var(--green-s);
-    --bulma-info-l: var(--green-l);
-    --bulma-info-invert-l: var(--green-l-invert);
+    --bulma-link-h: var(--dark-cerulean-h);
+    --bulma-link-s: var(--dark-cerulean-s);
+    --bulma-link-l: var(--dark-cerulean-l);
+    --bulma-link-invert-l: var(--dark-cerulean-l-invert);
 
-    --bulma-success-h: var(--yellow-green-h);
-    --bulma-success-s: var(--yellow-green-s);
-    --bulma-success-l: var(--yellow-green-l);
-    --bulma-success-invert-l: var(--yellow-green-l-invert);
+    --bulma-info-h: var(--air-superiority-blue-h);
+    --bulma-info-s: var(--air-superiority-blue-s);
+    --bulma-info-l: var(--air-superiority-blue-l);
+    --bulma-info-invert-l: var(--air-superiority-blue-l-invert);
 
-    --bulma-warning-h: var(--yellow-green-h);
-    --bulma-warning-s: var(--yellow-green-s);
-    --bulma-warning-l: var(--yellow-green-l);
-    --bulma-warning-invert-l: var(--yellow-green-l-invert);
+    --bulma-success-h: var(--persian-orange-h);
+    --bulma-success-s: var(--persian-orange-s);
+    --bulma-success-l: var(--persian-orange-l);
+    --bulma-success-invert-l: var(--persian-orange-l-invert);
 
-    --bulma-danger-h: var(--yellow-green-h);
-    --bulma-danger-s: var(--yellow-green-s);
-    --bulma-danger-l: var(--yellow-green-l);
-    --bulma-danger-invert-l: var(--yellow-green-l-invert);
+    --bulma-warning-h: var(--gold-h);
+    --bulma-warning-s: var(--gold-s);
+    --bulma-warning-l: var(--gold-l);
+    --bulma-warning-invert-l: var(--gold-l-invert);
+
+    --bulma-danger-h: var(--engineering-orange-h);
+    --bulma-danger-s: var(--engineering-orange-s);
+    --bulma-danger-l: var(--engineering-orange-l);
+    --bulma-danger-invert-l: var(--engineering-orange-l-invert);
 }
 
 .table {
-    --bulma-table-background-color: hsla(var(--parchment-h), var(--parchment-s), var(--parchment-l), 0);
-    --bulma-table-body-background-color: hsla(var(--parchment-h), var(--parchment-s), var(--parchment-l), 0);
-    --bulma-table-cell-background-color: hsla(var(--parchment-h), var(--parchment-s), var(--parchment-l), 0);
-    --bulma-table-striped-row-even-background-color: hsla(var(--parchment-h), var(--parchment-s), var(--parchment-l-invert), 0.035);
+    --bulma-table-background-color: hsla(var(--sky-blue-h), var(--sky-blue-s), var(--sky-blue-l), 0);
+    --bulma-table-body-background-color: hsla(var(--sky-blue-h), var(--sky-blue-s), var(--sky-blue-l), 0);
+    --bulma-table-cell-background-color: hsla(var(--sky-blue-h), var(--sky-blue-s), var(--sky-blue-l), 0);
+    --bulma-table-striped-row-even-background-color: hsla(var(--sky-blue-h), var(--sky-blue-s), var(--sky-blue-l-invert), 0.035);
 }
 
 .content blockquote {
-    --bulma-content-blockquote-border-left: 5px solid var(--hunter-green);
-    --bulma-content-blockquote-background-color: var(--parchment);
+    --bulma-content-blockquote-border-left: 5px solid var(--persian-orange);
+    --bulma-content-blockquote-background-color: var(--sky-blue);
 }
 
 /* Adapted from https://github.com/cityssm/bulma-sticky-table/blob/main/_sticky-table.scss */
 .table.has-sticky-header {
     thead th {
-        background-color: var(--parchment);
+        background-color: var(--sky-blue);
         position: sticky;
         top: 0;
         z-index: 5;
@@ -186,7 +220,7 @@ samp {
 }
 
 footer.footer {
-    --bulma-footer-background-color: var(--parchment);
+    --bulma-footer-background-color: var(--sky-blue);
     --bulma-footer-padding: 3rem 1.5rem 1rem
 }
 
@@ -219,7 +253,7 @@ footer.footer {
 
 .invalid-feedback {
     display: flex;
-    color: var(--red);
+    color: var(--engineering-orange);
 }
 
 .invalid-feedback:before {
@@ -236,7 +270,7 @@ footer.footer {
 }
 
 .spoiler:hover {
-    background-color: var(--parchment);
+    background-color: var(--sky-blue);
 }
 
 .spoiler.scheme-background:hover {

@@ -16,10 +16,7 @@
       {% include "partials/announcement_message.html" %}
       {% include "partials/messages.html" %}
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
-      <h1 class="title is-1 block">
-        {{ puzzle.title }}
-        {% if not puzzle.is_available %}<span class="tag is-danger">Preview</span>{% endif %}
-      </h1>
+      <h1 class="title is-1 block">{{ puzzle.title }}</h1>
       {% if hunt_state >= HuntState.ENDED %}
         <div id="solution-and-stats"
              class="is-flex is-justify-content-space-around is-align-items-center block">

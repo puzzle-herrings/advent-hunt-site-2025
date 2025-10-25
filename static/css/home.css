@@ -37,7 +37,7 @@ section.in-front {
 /* https://pajasevi.github.io/CSSnowflakes/ */
 
 .snowflake {
-    color: var(--white);
+    color: var(--anti-flash-white);
     font-size: 2em;
 }
 

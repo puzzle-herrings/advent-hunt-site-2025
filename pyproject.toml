@@ -44,6 +44,7 @@ dev = [
   "pytest-django",
   "ruff",
   "typer",
+  "webcolors",
   "xxhash",
 ]
 demo = [

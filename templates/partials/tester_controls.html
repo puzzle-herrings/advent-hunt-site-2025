@@ -108,6 +108,18 @@
   {# --- End Popups ---#}
   {# --- Toggle Buttons ---#}
   <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
+    {# Answer Cheatsheet Toggle #}
+    {% if puzzle and user.is_supertester %}
+      <button type="button"
+              id="tester-answer-toggle"
+              class="button is-danger ml-4"
+              x-on:click="ansOpen = !ansOpen">
+        <i id="tester-answer-toggle-icon"
+           :class="ansOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
+        Reveal Answer
+      </button>
+    {% endif %}
+    {# End Answer Cheatsheet Toggle #}
     {# Unlock Toggle #}
     {% if user_puzzle_state and user.is_supertester %}
       <button type="button"
@@ -120,18 +132,6 @@
       </button>
     {% endif %}
     {# End Unlock Toggle #}
-    {# Answer Cheatsheet Toggle #}
-    {% if puzzle and user.is_supertester %}
-      <button type="button"
-              id="tester-answer-toggle"
-              class="button is-danger"
-              x-on:click="ansOpen = !ansOpen">
-        <i id="tester-answer-toggle-icon"
-           :class="ansOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
-        Reveal Answer
-      </button>
-    {% endif %}
-    {# End Answer Cheatsheet Toggle #}
     {# Time Travel Toggle #}
     <button type="button"
             id="tester-time-travel-toggle"
