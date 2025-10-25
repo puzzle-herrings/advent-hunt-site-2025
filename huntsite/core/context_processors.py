@@ -25,6 +25,9 @@ def hunt_state(request):
         "HuntState": HuntState,
         "hunt_state": request.hunt_state,
     }
+    if is_tester(request.user):
+        context["HUNT_IS_LIVE_DATETIME"] = settings.HUNT_IS_LIVE_DATETIME
+        context["HUNT_IS_ENDED_DATETIME"] = settings.HUNT_IS_ENDED_DATETIME
     if request.hunt_state >= HuntState.ENDED:
         wrapup_entry = WrapupEntry.get_solo()
         context["wrapup_is_available"] = wrapup_entry.is_available_at(request.effective_now)

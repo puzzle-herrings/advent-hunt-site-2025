@@ -49,6 +49,11 @@
       <p class="block">
         Active hunt state: <strong>{{ hunt_state|upper }}</strong>
       </p>
+      <p class="block">
+        Hunt is Live Date: <strong>{{ HUNT_IS_LIVE_DATETIME|date:'Y-m-d h:i A T' }}</strong>
+        <br />
+        Hunt is Ended Date: <strong>{{ HUNT_IS_ENDED_DATETIME|date:'Y-m-d h:i A T' }}</strong>
+      </p>
     </div>
     {# End Time Travel Popup #}
     {# Unlock Popup #}
