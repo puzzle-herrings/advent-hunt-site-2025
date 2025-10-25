@@ -34,11 +34,11 @@
 /* Unavailable puzzle */
 
 .puzzle-calendar-cell>.unavailable {
-    background-color: var(--red);
+    background-color: var(--bulma-primary);
 }
 
 .puzzle-calendar-cell .unavailable-symbol {
-    color: var(--white);
+    color: var(--bulma-text-invert);
     font-size: 2em;
     font-weight: bold;
 }
@@ -46,56 +46,56 @@
 /* Locked puzzle */
 
 .puzzle-calendar-cell>.locked {
-    background-color: var(--red);
+    background-color: var(--bulma-primary);
 }
 
 .puzzle-calendar-cell>.locked>.label {
-    color: var(--white);
+    color: var(--bulma-text-invert);
 }
 
 .puzzle-calendar-cell>.locked>.puzzle-name {
-    color: var(--white);
+    color: var(--bulma-text-invert);
 }
 
 /* Available Puzzle */
 
 .puzzle-calendar-cell>.available {
-    background-color: var(--hunter-green);
+    background-color: var(--midnight-green);
 }
 
 .puzzle-calendar-cell>.available>.label {
-    color: var(--white);
+    color: var(--bulma-text-invert);
 }
 
 .puzzle-calendar-cell>.available>.puzzle-name>a {
-    color: var(--gold);
+    color: var(--bulma-warning);
 }
 
 .puzzle-calendar-cell>.available>.puzzle-answer {
-    color: var(--white);
+    color: var(--bulma-text-invert);
 }
 
 /* Solved Puzzle */
 
 .puzzle-calendar-cell>.solved {
-    background-color: var(--yellow-green);
+    background-color: var(--bulma-info);
 }
 
 .puzzle-calendar-cell>.solved>.label {
-    color: var(--dark-green);
+    color: var(--bulma-text);
 }
 
 .puzzle-calendar-cell>.solved>.puzzle-name>a {
-    color: var(--hunter-green);
+    color: var(--bulma-link-text);
 }
 
-.puzzle-calendar-cell>.solved>puzzle-answer {
-    color: var(--dark-green);
+.puzzle-calendar-cell>.solved>.puzzle-answer {
+    color: var(--bulma-text);
 }
 
 /* Meta */
 .puzzle-calendar-cell>.meta {
-    border: 4px solid var(--green);
+    border: 1px solid var(--bulma-success);
 }
 
 .meta-icon {
