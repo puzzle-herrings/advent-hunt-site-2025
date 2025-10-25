@@ -10,7 +10,9 @@ class TimeTravelForm(forms.Form):
         label="Time Travel To",
         help_text="The time to travel to. This will affect the current time for the user.",
         input_formats=["%Y-%m-%d %H:%M:%S"],
-        widget=forms.TextInput(attrs={"type": "datetime-local"}),
+        widget=forms.TextInput(
+            attrs={"type": "datetime-local", "@input.change": "$event.target.blur()"}
+        ),
     )
 
     def __init__(self, *args, **kwargs):
