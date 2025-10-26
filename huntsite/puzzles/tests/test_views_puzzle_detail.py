@@ -8,9 +8,14 @@ from huntsite.puzzles.factories import (
     CannedHintFactory,
     ErratumFactory,
     FeederPuzzleFactory,
+    MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
+    secret_meta_unlock,
+    supermeta_unlock,
 )
 from huntsite.users.factories import UserFactory
 
@@ -88,6 +93,49 @@ def test_puzzle_detail_no_intermediate_answer_in_source(client):
     assert "INTERMEDIATEA" not in response.content.decode()
     assert "INTERMEDIATE B" not in response.content.decode()
     assert "INTERMEDIATEB" not in response.content.decode()
+
+
+def test_puzzle_detail_meta_note_displayed(client, settings):
+    user = UserFactory()
+    client.force_login(user)
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    secret_meta_unlock(user)
+    supermeta_unlock(user)
+
+    # Meta puzzle shows meta note
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="meta-note")
+    assert not soup.find(id="supermeta-note")
+
+    # Secret meta puzzle shows meta note
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="meta-note")
+    assert not soup.find(id="supermeta-note")
+
+    # Supermeta puzzle shows supermeta note
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="supermeta-note")
+    assert not soup.find(id="meta-note")
+
+    # Feeder puzzle shows no notes
+    response = client.get(feeder.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="meta-note")
+    assert not soup.find(id="supermeta-note")
 
 
 def test_puzzle_detail_errata(client):
