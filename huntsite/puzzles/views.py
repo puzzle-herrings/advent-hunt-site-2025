@@ -86,6 +86,7 @@ def puzzle_detail_serverside(request, slug: str):
         )
         context = {
             "puzzle": puzzle,
+            "PuzzleType": PuzzleType,
             "guesses": puzzle_services.guess_list_for_puzzle_and_user(
                 puzzle=puzzle,
                 user=request.user,

@@ -84,6 +84,18 @@
           </div>
         </div>
       {% endif %}
+      {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META %}
+        <p class="block" id="meta-note">
+          <i class="bi bi-info-circle-fill"></i>
+          This puzzle is a metapuzzle. It uses answers from some of the daily "feeder" puzzles. It's up to you to determine when
+          you have enough information to solve them.
+        </p>
+      {% elif puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+        <p class="block" id="supermeta-note">
+          <i class="bi bi-info-circle-fill"></i>
+          This puzzle is the supermeta finale. It uses answers from any of the other puzzles in the hunt.
+        </p>
+      {% endif %}
       <div id="answer-checker" class="card block" x-data="{ open: true }">
         <header class="card-header is-clickable" x-on:click="open = !open">
           <p class="card-header-title">Check&nbsp;answer</p>
