@@ -14,7 +14,7 @@ def home_page(request):
 
 @require_safe
 def about_page(request):
-    entries = models.AboutEntry.objects.all().order_by("order_by")
+    entries = models.AboutEntry.objects.all()
     context = {
         "entries": entries,
     }
@@ -23,7 +23,7 @@ def about_page(request):
 
 @require_safe
 def attributions_page(request):
-    entries = models.AttributionsEntry.objects.all().order_by("order_by")
+    entries = models.AttributionsEntry.objects.all()
     puzzles = (
         puzzle_models.Puzzle.available.with_calendar_entry()
         .with_attributions_entry()
