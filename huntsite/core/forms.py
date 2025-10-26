@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from crispy_bulma.layout import Button, FormGroup, Submit
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Field, Layout
+from crispy_forms.layout import HTML, Field, Layout
 from django import forms
 from django.urls import reverse
 
@@ -29,6 +29,7 @@ class TimeTravelForm(forms.Form):
             FormGroup(
                 Field("date"),
                 Field("time"),
+                HTML('<div><p class="help">(UTC)</p></div>'),
                 Submit("submit", "Time Travel", css_class="is-primary"),
                 Button(
                     "Return",
@@ -36,6 +37,7 @@ class TimeTravelForm(forms.Form):
                     hx_trigger="click",
                     hx_post=reverse("time_travel_reset"),
                 ),
+                css_class="is-flex is-align-items-center",
             )
         )
 
