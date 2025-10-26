@@ -15,6 +15,7 @@ class AboutEntry(models.Model):
 
     class Meta:
         verbose_name_plural = "About Entries"
+        ordering = ("order_by",)
 
     def __str__(self):
         return self.title
@@ -33,6 +34,7 @@ class AttributionsEntry(models.Model):
 
     class Meta:
         verbose_name_plural = "Attributions Entries"
+        ordering = ("order_by",)
 
     def __str__(self):
         return self.title

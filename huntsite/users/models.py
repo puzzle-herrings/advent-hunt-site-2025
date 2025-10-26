@@ -16,9 +16,7 @@ class UserQuerySet(models.QuerySet):
         return self.select_related("profile")
 
     def with_flairs(self):
-        return self.prefetch_related(
-            Prefetch("flairs", queryset=Flair.objects.order_by("order_by"))
-        )
+        return self.prefetch_related(Prefetch("flairs", queryset=Flair.objects.all()))
 
     def with_puzzle_state(self):
         return self.select_related("puzzle_state")
@@ -162,3 +160,6 @@ class Flair(models.Model):
     label = models.CharField(max_length=255, blank=False)
     order_by = models.IntegerField(default=0)
     users = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="flairs", blank=True)
+
+    class Meta:
+        ordering = ("order_by",)
