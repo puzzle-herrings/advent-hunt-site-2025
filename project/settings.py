@@ -225,13 +225,15 @@ if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEn
             return True
         return record["level"].no >= logger.level(env("LOGFIRE_ROOT_LOG_LEVEL")).no
 
+    OTEL_HEALTH_CHECK_SAMPLE_RATIO = env.float("OTEL_HEALTH_CHECK_SAMPLE_RATIO", default=0.01)
+
     class TraceSampler(Sampler):
         def __init__(self):
-            self._ratio_1pct = TraceIdRatioBased(0.01)  # 1% sampling
+            self._health_check_sampler = TraceIdRatioBased(OTEL_HEALTH_CHECK_SAMPLE_RATIO)
 
         def should_sample(self, parent_context, trace_id, name, *args, **kwargs):
             if name == "GET health/":
-                sampler = self._ratio_1pct
+                sampler = self._health_check_sampler
             else:
                 sampler = ALWAYS_ON
             return sampler.should_sample(parent_context, trace_id, name, *args, **kwargs)
