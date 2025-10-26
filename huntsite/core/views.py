@@ -3,9 +3,9 @@ from textwrap import dedent
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse
-from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_POST, require_safe
+from loguru import logger
 
 from huntsite.core import sessions
 from huntsite.core.forms import TimeTravelForm
@@ -54,7 +54,8 @@ def time_travel_set(request):
         response["HX-Refresh"] = "true"
         return response
     else:
-        return redirect("server_error")
+        logger.error("Time travel form data invalid", errors=form.errors)
+        return HttpResponse("Invalid time travel input.", status=400)
 
 
 @tester_required

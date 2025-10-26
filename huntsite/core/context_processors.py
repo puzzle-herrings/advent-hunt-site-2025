@@ -13,7 +13,15 @@ def time_travel(request):
     # Only testers can time travel
     if is_tester(request.user):
         time_traveling_at = request.time_traveling_at
-        form = TimeTravelForm({"time_travel_to": time_traveling_at})
+        if time_traveling_at:
+            form = TimeTravelForm(
+                {
+                    "date": time_traveling_at.strftime("%Y-%m-%d"),
+                    "time": time_traveling_at.strftime("%H:%M"),
+                }
+            )
+        else:
+            form = TimeTravelForm()
         context["time_traveling_at"] = time_traveling_at
         context["time_travel_form"] = form
     return context

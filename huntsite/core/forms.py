@@ -1,18 +1,23 @@
+from datetime import datetime, timezone
+
 from crispy_bulma.layout import Button, FormGroup, Submit
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Field, Layout
+from crispy_forms.layout import HTML, Field, Layout
 from django import forms
 from django.urls import reverse
 
 
 class TimeTravelForm(forms.Form):
-    time_travel_to = forms.DateTimeField(
-        label="Time Travel To",
-        help_text="The time to travel to. This will affect the current time for the user.",
-        input_formats=["%Y-%m-%d %H:%M:%S"],
-        widget=forms.TextInput(
-            attrs={"type": "datetime-local", "@input.change": "$event.target.blur()"}
-        ),
+    date = forms.DateField(
+        label="Date",
+        input_formats=["%Y-%m-%d"],
+        widget=forms.TextInput(attrs={"type": "date"}),
+    )
+    time = forms.TimeField(
+        label="Time",
+        initial="11:00",
+        input_formats=["%H:%M"],
+        widget=forms.TextInput(attrs={"type": "time"}),
     )
 
     def __init__(self, *args, **kwargs):
@@ -22,7 +27,9 @@ class TimeTravelForm(forms.Form):
         self.helper.attrs = {"hx-post": reverse("time_travel_set"), "class": "block"}
         self.helper.layout = Layout(
             FormGroup(
-                Field("time_travel_to"),
+                Field("date"),
+                Field("time"),
+                HTML('<div><p class="help">(UTC)</p></div>'),
                 Submit("submit", "Time Travel", css_class="is-primary"),
                 Button(
                     "Return",
@@ -30,5 +37,14 @@ class TimeTravelForm(forms.Form):
                     hx_trigger="click",
                     hx_post=reverse("time_travel_reset"),
                 ),
+                css_class="is-flex is-align-items-center",
             )
         )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        date = cleaned_data.get("date")
+        time = cleaned_data.get("time")
+        if date and time:
+            cleaned_data["time_travel_to"] = datetime.combine(date, time, tzinfo=timezone.utc)
+        return cleaned_data
