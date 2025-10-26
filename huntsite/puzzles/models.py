@@ -55,9 +55,7 @@ class PuzzleQuerySet(models.QuerySet):
         return self.prefetch_related(
             models.Prefetch(
                 "canned_hints",
-                queryset=CannedHint.objects.filter(
-                    puzzle__canned_hints_available_at__lte=as_of
-                ).order_by("order_by"),
+                queryset=CannedHint.objects.filter(puzzle__canned_hints_available_at__lte=as_of),
             )
         )
 
@@ -66,7 +64,7 @@ class PuzzleQuerySet(models.QuerySet):
 
     def with_external_links(self):
         return self.prefetch_related(
-            models.Prefetch("external_links", queryset=ExternalLink.objects.order_by("order_by"))
+            models.Prefetch("external_links", queryset=ExternalLink.objects.all())
         )
 
     def with_errata(self):
@@ -148,6 +146,7 @@ class Puzzle(models.Model):
     _BASE_FIELDS = (
         "title",
         "slug",
+        "puzzle_type",
         "answer",
         "answer_normalized",
         "secret_answer",
@@ -155,9 +154,9 @@ class Puzzle(models.Model):
         "pdf_url",
         "solution_pdf_url",
         "canned_hints_available_at",
+        "order_by",
         "created_at",
         "updated_at",
-        "puzzle_type",
     )
 
     title = models.CharField(max_length=255)
@@ -211,6 +210,7 @@ class Puzzle(models.Model):
 
     class Meta:
         default_manager_name = "objects"
+        ordering = ("order_by",)
 
     def __str__(self):
         return self.title
@@ -344,6 +344,9 @@ class CannedHint(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        ordering = ("order_by",)
+
     def render_keywords(self):
         return markdown.markdown(self.keywords).removeprefix("<p>").removesuffix("</p>")
 
@@ -380,6 +383,7 @@ class ExternalLink(models.Model):
 
     class Meta:
         verbose_name_plural = "External Links"
+        ordering = ("order_by",)
 
     def __str__(self):
         return f"{self.puzzle.title} - {self.description}"
