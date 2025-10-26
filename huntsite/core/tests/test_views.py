@@ -106,11 +106,13 @@ def test_time_travel_set_view(client):
     assert puzzle.title not in response.content.decode()
 
     # Time travel to the future
-    time_travel_to = (timezone.now() + timezone.timedelta(days=2)).replace(microsecond=0)
-    time_travel_to_str = time_travel_to.strftime("%Y-%m-%d %H:%M:%S")
+    time_travel_to = (timezone.now() + timezone.timedelta(days=2)).replace(second=0, microsecond=0)
     response = client.post(
         reverse("time_travel_set"),
-        {"time_travel_to": time_travel_to_str},
+        {
+            "date": time_travel_to.strftime("%Y-%m-%d"),
+            "time": time_travel_to.strftime("%H:%M"),
+        },
     )
     assert response.status_code == 200
     assert response["HX-Refresh"] == "true"
