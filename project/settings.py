@@ -218,11 +218,28 @@ elif DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
 # Logfire
 if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEnvironment.TEST:
     import logfire
+    from opentelemetry.sdk.trace.sampling import ALWAYS_ON, ParentBased, Sampler, TraceIdRatioBased
 
     def logfire_filter(record):
         if record["name"].startswith("huntsite") or record["name"].startswith("project.settings"):
             return True
         return record["level"].no >= logger.level(env("LOGFIRE_ROOT_LOG_LEVEL")).no
+
+    OTEL_HEALTH_CHECK_SAMPLE_RATIO = env.float("OTEL_HEALTH_CHECK_SAMPLE_RATIO", default=0.01)
+
+    class TraceSampler(Sampler):
+        def __init__(self):
+            self._health_check_sampler = TraceIdRatioBased(OTEL_HEALTH_CHECK_SAMPLE_RATIO)
+
+        def should_sample(self, parent_context, trace_id, name, *args, **kwargs):
+            if name == "GET health/":
+                sampler = self._health_check_sampler
+            else:
+                sampler = ALWAYS_ON
+            return sampler.should_sample(parent_context, trace_id, name, *args, **kwargs)
+
+        def get_description(self):
+            return "TraceSampler"
 
     logger.add(
         **logfire.loguru_handler(),
@@ -242,12 +259,16 @@ if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEn
         service_name="advent-hunt-web",
         environment=DEPLOY_ENVIRONMENT,
         send_to_logfire="if-token-present",
+        sampling=logfire.SamplingOptions(
+            head=ParentBased(
+                TraceSampler(),
+            )
+        ),
     )
     logfire.instrument_django(
         excluded_urls=",".join(excluded_url_patterns),
     )
-    # logfire.instrument_sqlite3()
-    # logfire.instrument_system_metrics()
+    logfire.instrument_system_metrics()
 
 
 # Logtail
