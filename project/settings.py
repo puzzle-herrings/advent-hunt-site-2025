@@ -226,9 +226,12 @@ if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEn
         return record["level"].no >= logger.level(env("LOGFIRE_ROOT_LOG_LEVEL")).no
 
     class TraceSampler(Sampler):
+        def __init__(self):
+            self._ratio_1pct = TraceIdRatioBased(0.01)  # 1% sampling
+
         def should_sample(self, parent_context, trace_id, name, *args, **kwargs):
             if name == "GET health/":
-                sampler = TraceIdRatioBased(0.01)  # 1% sampling
+                sampler = self._ratio_1pct
             else:
                 sampler = ALWAYS_ON
             return sampler.should_sample(parent_context, trace_id, name, *args, **kwargs)
