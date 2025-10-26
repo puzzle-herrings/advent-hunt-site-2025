@@ -7,19 +7,19 @@
     <div class="navbar-brand">
       <a class="navbar-item merienda" href="{% url 'home' %}">
         {% if hunt_state == HuntState.PREHUNT or user.is_finished %}
-          {% comment %} Normal Santa Logo {% endcomment %}
+          {% comment %} Prehunt Logo {% endcomment %}
           <picture>
-            <source srcset="{% static 'santa/icon.svg' %}"
+            <source srcset="{% static 'icons/calendar/icon.svg' %}"
                     width="56"
                     height="56"
                     type="image/svg+xml">
-            <img src="{% static 'santa/icon-56.png' %}"
+            <img src="{% static 'icons/calendar/icon-56.png' %}"
                  width="56"
                  height="56"
-                 alt="Santa" />
+                 alt="Calendar" />
           </picture>
         {% else %}
-          {% comment %} Santa Missing Logo {% endcomment %}
+          {% comment %} Hunt Live Logo {% endcomment %}
           <picture>
             <source srcset="{% static 'santa-missing-dark/icon.svg' %}"
                     width="56"

@@ -28,12 +28,13 @@
       {% comment %} Normal Santa Logo {% endcomment %}
       <link rel="icon" href="{% static 'santa/favicon.ico' %}" sizes="32x32">
       <link rel="icon"
-            href="{% static 'santa/icon.svg' %}"
+            href="{% static 'icons/calendar/icon.svg' %}"
             sizes="any"
             type="image/svg+xml">
       <link rel="apple-touch-icon"
-            href="{% static 'santa/apple-touch-icon.png' %}">
-      <link rel="manifest" href="{% static 'santa/site.webmanifest' %}">
+            href="{% static 'icons/calendar/apple-touch-icon.png' %}">
+      <link rel="manifest"
+            href="{% static 'icons/calendar/manifest.webmanifest' %}">
     {% else %}
       {% comment %} Santa Missing Logo {% endcomment %}
       <link rel="icon"

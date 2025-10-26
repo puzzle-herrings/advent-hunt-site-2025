@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   version="1.1"
+   id="calendar"
+   x="0px"
+   y="0px"
+   viewBox="0 0 128 128"
+   style="enable-background:new 0 0 128 128;"
+   xml:space="preserve"
+   sodipodi:docname="calendar.svg"
+   inkscape:version="1.4 (e7c3feb1, 2024-10-09)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"><defs
+   id="defs9" /><sodipodi:namedview
+   id="namedview9"
+   pagecolor="#ffffff"
+   bordercolor="#000000"
+   borderopacity="0.25"
+   inkscape:showpageshadow="2"
+   inkscape:pageopacity="0.0"
+   inkscape:pagecheckerboard="0"
+   inkscape:deskcolor="#d1d1d1"
+   inkscape:zoom="2.500108"
+   inkscape:cx="38.598333"
+   inkscape:cy="104.79547"
+   inkscape:window-width="1728"
+   inkscape:window-height="1027"
+   inkscape:window-x="0"
+   inkscape:window-y="38"
+   inkscape:window-maximized="0"
+   inkscape:current-layer="g9" />
+<g
+   id="g9">
+	
+	
+	
+	<g
+   id="g1"
+   transform="translate(0,4.58)"><path
+     style="fill:#fafafa;stroke:#bdbdbd;stroke-width:3;stroke-miterlimit:10"
+     d="m 111.415,113.34 h -94.84 c -2.7,0 -4.88,-2.19 -4.88,-4.88 V 42.03 c 0,-7.27 5.65,-13.16 12.62,-13.16 h 79.37 c 6.97,0 12.62,5.89 12.62,13.16 v 61.19 5.24 c 0,2.7 -2.19,4.88 -4.89,4.88 z"
+     id="path1" /><path
+     style="fill:#e98d47;fill-opacity:1"
+     d="m 112.11494,4 h -4.8 c -1,0 -1.81,0.81 -1.81,1.81 V 9.9 c 0,0.67 0.38,1.25 0.95,1.6 2.01,1.2 3.24,3.57 2.71,6.17 -0.45,2.2 -2.21,3.98 -4.41,4.44 -3.73,0.79 -7.029998,-2.05 -7.029998,-5.65 0,-2.12 1.14,-3.97 2.849998,-4.97 0.57,-0.34 0.94,-0.92 0.94,-1.58 v -4.1 c 0,-1 -0.81,-1.81 -1.809998,-1.81 h -71.43 c -0.98,0 -1.77,0.79 -1.77,1.77 v 4.16 c 0,0.65 0.37,1.22 0.93,1.55 2.02,1.19 3.26,3.58 2.73,6.18 -0.45,2.2 -2.21,3.98 -4.41,4.44 -3.73,0.79 -7.03,-2.05 -7.03,-5.65 0,-2.13 1.16,-3.98 2.87,-4.99 0.55,-0.32 0.91,-0.9 0.91,-1.54 V 5.77 c 0,-0.98 -0.79,-1.77 -1.77,-1.77 h -4.85 c -3.17,0 -5.75,2.57 -5.75,5.75 V 47.27 H 117.70494 l 0.16,-37.49 c 0.02,-3.19 -2.56,-5.78 -5.75,-5.78 z"
+     id="path2" /><g
+     id="g6"
+     transform="translate(8.0490113e-7,-2)">
+		
+		
+		
+		
+	<text
+   xml:space="preserve"
+   style="font-size:29.3333px;font-family:'Open Sans';-inkscape-font-specification:'Open Sans';text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#ffffff;stroke-width:37.7953"
+   x="36.822693"
+   y="38.870003"
+   id="text9"><tspan
+     sodipodi:role="line"
+     id="tspan9"
+     x="36.822693"
+     y="38.870003"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:29.3333px;font-family:LMSans10;-inkscape-font-specification:'LMSans10 Bold';fill:#ffffff">Dec</tspan></text></g><g
+     id="g8">
+		
+		
+	<text
+   xml:space="preserve"
+   style="font-size:56.0496px;line-height:0;font-family:'Open Sans';-inkscape-font-specification:'Open Sans';text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;fill:#000000;stroke-width:44.1336"
+   x="52.719479"
+   y="94.263725"
+   id="text10"
+   transform="scale(0.93972412,1.0641421)"><tspan
+     sodipodi:role="line"
+     id="tspan10"
+     x="52.719479"
+     y="94.263725"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:56.0496px;line-height:0;font-family:LMSans10;-inkscape-font-specification:'LMSans10 Bold';fill:#000000;stroke-width:44.1336">1</tspan></text></g></g>
+</g>
+</svg>
