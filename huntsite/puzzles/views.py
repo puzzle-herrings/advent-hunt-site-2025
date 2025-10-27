@@ -18,6 +18,7 @@ from huntsite.puzzles.models import (
     GuessEvaluation,
     Puzzle,
     PuzzleType,
+    Solve,
 )
 import huntsite.puzzles.services as puzzle_services
 from huntsite.users.utils import is_supertester, is_tester, supertester_required
@@ -96,6 +97,11 @@ def puzzle_detail_serverside(request, slug: str):
             ),
             "form": GuessForm(slug=slug),
         }
+
+        if puzzle.puzzle_type in (PuzzleType.META, PuzzleType.SECRET_META, PuzzleType.SUPERMETA):
+            # Check for solve for showing story content
+            context["solve"] = Solve.objects.filter(puzzle=puzzle, user=request.user).first()
+
         return TemplateResponse(request, "puzzle_detail.html", context)
 
     elif request.method == "POST":

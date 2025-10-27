@@ -113,7 +113,13 @@
             <p class="card-header-title">Story</p>
             {% include "partials/card_toggle_indicator.html" %}
           </header>
-          <div class="card-content has-text-left" x-show="open" x-cloak>{{ puzzle.pre_story_content|safe }}</div>
+          <div class="card-content has-text-left" x-show="open" x-cloak>
+            {{ puzzle.pre_story_content|safe }}
+            {% if solve %}
+              <hr />
+              {{ puzzle.post_story_content|safe }}
+            {% endif %}
+          </div>
         </div>
       {% endif %}
       {# END STORY #}
