@@ -1,6 +1,41 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
 {% load static %}
+{% load partials %}
+{# Guess List Table #}
+{% partialdef guess_list %}
+{% if evaluation_message %}
+  <p id="evaluation-message" class="block">{{ evaluation_message }}</p>
+  <div class="content block">
+    {% if post_story_content %}{{ post_story_content|safe }}{% endif %}
+  </div>
+{% endif %}
+{% comment %} {% load static %} {% endcomment %}
+<link href="{% static 'css/liberationmono.css' %}" rel="stylesheet" />
+<table class="guess-list-table table">
+  <thead>
+    <tr>
+      <th scope="col" align="left">Guess</th>
+      <th scope="col" align="center">Evaluation</th>
+      <th scope="col" align="center">Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for guess in guesses %}
+      <tr class="guess-list-row">
+        <td align="left">
+          <span class="mono">{{ guess.text }}</span>
+        </td>
+        <td align="center">{{ guess.label }}</td>
+        <td align="right" class="nowrap">
+          {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endpartialdef guess_list %}
+{# END Guess List Table #}
 {% block title %}
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
@@ -108,16 +143,16 @@
       {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META or puzzle.puzzle_type == PuzzleType.SUPERMETA %}
         <div id="story"
              class="card block"
-             x-data="{ open: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:story') }">
+             x-data="{ open: $persist(true).as('puzzle_detail:{{ puzzle.slug }}:story') }">
           <header class="card-header is-clickable" x-on:click="open = !open">
             <p class="card-header-title">Story</p>
             {% include "partials/card_toggle_indicator.html" %}
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
-            {{ puzzle.pre_story_content|safe }}
+            {{ puzzle.render_pre_story_content|safe }}
             {% if solve %}
               <hr />
-              {{ puzzle.post_story_content|safe }}
+              {{ puzzle.render_post_story_content|safe }}
             {% endif %}
           </div>
         </div>
@@ -135,7 +170,7 @@
             <div id="guess-form-container" class="block">{% crispy form %}</div>
             <div id="guesses-results" class="block">
               {% if guesses %}
-                {% include "partials/puzzle_guess_list.html" %}
+                {% partial guess_list %}
               {% endif %}
             </div>
           {% else %}

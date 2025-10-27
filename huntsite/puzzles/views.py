@@ -114,6 +114,14 @@ def puzzle_detail_serverside(request, slug: str):
             guess_text = form.cleaned_data["guess"]
             evaluation, message = puzzle_services.guess_submit(puzzle, request.user, guess_text)
             context["evaluation_message"] = message
+
+            # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
+            if evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
+                PuzzleType.META,
+                PuzzleType.SECRET_META,
+                PuzzleType.SUPERMETA,
+            ):
+                context["post_story_content"] = puzzle.render_post_story_content()
         else:
             logger.error(
                 f"Team '{request.user.team_name}' ({request.user.username}) submitted "
@@ -133,7 +141,7 @@ def puzzle_detail_serverside(request, slug: str):
             user=request.user,
         )
         context["guesses"] = all_puzzle_guesses
-        return render(request, "partials/puzzle_guess_list.html", context)
+        return render(request, "puzzle_detail.html#guess_list", context)
 
 
 def puzzle_detail_clientside(request, slug: str):

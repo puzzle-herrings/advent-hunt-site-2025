@@ -313,6 +313,12 @@ class Puzzle(models.Model):
             self.secret_answer_normalized = normalize_answer(self.secret_answer)
         super().save(*args, **kwargs)
 
+    def render_pre_story_content(self):
+        return markdown.markdown(self.pre_story_content)
+
+    def render_post_story_content(self):
+        return markdown.markdown(self.post_story_content)
+
 
 class IntermediateAnswer(models.Model):
     puzzle = models.ForeignKey(
