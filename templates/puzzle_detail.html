@@ -149,7 +149,7 @@
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
             {{ puzzle.render_pre_story_content|safe }}
-            {% if solve %}
+            {% if is_solved %}
               <hr />
               {{ puzzle.render_post_story_content|safe }}
             {% endif %}
