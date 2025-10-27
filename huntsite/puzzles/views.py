@@ -40,10 +40,10 @@ def puzzle_list(request):
         )
 
     # story content
-    content = StoryContent.get_solo()
+    story_content = StoryContent.get_solo()
 
     context = {
-        "content": content,
+        "story_content": story_content,
         "feeder_spine": tuple((PuzzleType.FEEDER.value, day) for day in range(1, 25)),
         "meta_spine": tuple((PuzzleType.META.value, meta_index) for meta_index in range(1, 5)),
         "supermeta_key": (PuzzleType.SUPERMETA.value,),
