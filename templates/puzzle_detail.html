@@ -6,9 +6,9 @@
 {% partialdef guess_list %}
 {% if evaluation_message %}
   <p id="evaluation-message" class="block">{{ evaluation_message }}</p>
-  <div class="content block">
-    {% if post_story_content %}{{ post_story_content|safe }}{% endif %}
-  </div>
+  {% if post_story_content %}
+    <div id="evaluation-post-story" class="content block">{{ post_story_content|safe }}</div>
+  {% endif %}
 {% endif %}
 {% comment %} {% load static %} {% endcomment %}
 <link href="{% static 'css/liberationmono.css' %}" rel="stylesheet" />
