@@ -5,11 +5,11 @@
      x-data="{ open: false }">
   <div class="container">
     <div class="navbar-brand">
-      <a class="navbar-item merienda" href="{% url 'home' %}">
+      <a class="navbar-item" href="{% url 'home' %}">
         {% if hunt_state == HuntState.PREHUNT or user.is_finished %}
           {% comment %} Prehunt Logo {% endcomment %}
           <picture>
-            <source srcset="{% static 'icons/calendar/icon.svg' %}"
+            <source srcset="{% static 'icons/calendar/calendar-white.svg' %}"
                     width="56"
                     height="56"
                     type="image/svg+xml">
@@ -31,7 +31,7 @@
                  alt="Silhouette of Santa with a question mark" />
           </picture>
         {% endif %}
-        Advent Hunt '25
+        <span class="sketchserif">Advent Hunt '25</span>
       </a>
       <a role="button"
          class="navbar-burger"
