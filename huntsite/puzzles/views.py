@@ -138,7 +138,7 @@ def puzzle_detail_clientside(request, slug: str):
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(
-                as_of=get_time_travel_at(request) if is_tester(request.user) else None
+                as_of=get_time_travel_at(request.session) if is_tester(request.user) else None
             )
             .with_solve_stats()
             .with_guess_stats(

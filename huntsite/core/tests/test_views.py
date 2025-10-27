@@ -123,7 +123,7 @@ def test_time_travel_set_view(client):
 
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
-    assert get_time_travel_at(response.wsgi_request) == time_travel_to
+    assert get_time_travel_at(response.wsgi_request.session) == time_travel_to
     assert puzzle.title in response.content.decode()
 
 
