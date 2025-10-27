@@ -2,7 +2,7 @@ from bs4 import BeautifulSoup
 from django.test import Client
 from django.utils import dateformat, timezone
 import pytest
-from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
+from pytest_django.asserts import assertRedirects, assertTemplateNotUsed
 
 from huntsite.core.sessions import set_time_travel_at
 from huntsite.puzzles.factories import (
