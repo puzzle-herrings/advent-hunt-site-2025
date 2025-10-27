@@ -2,7 +2,7 @@ from bs4 import BeautifulSoup
 from django.test import Client
 from django.utils import dateformat, timezone
 import pytest
-from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
+from pytest_django.asserts import assertRedirects, assertTemplateNotUsed
 
 from huntsite.core.sessions import set_time_travel_at
 from huntsite.puzzles.factories import (
@@ -15,6 +15,7 @@ from huntsite.puzzles.factories import (
 )
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
+    guess_submit,
     secret_meta_unlock,
     supermeta_unlock,
 )
@@ -344,6 +345,46 @@ def test_puzzle_detail_meta_note_displayed(client, settings):
     assert not soup.find(id="supermeta-note")
 
 
+def test_puzzle_detail_meta_story_content(client, settings):
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    user = UserFactory()
+    client.force_login(user)
+    secret_meta_unlock(user)
+    supermeta_unlock(user)
+
+    # Feeder puzzle should not show story card
+    response = client.get(feeder.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="story")
+
+    # All meta type puzzles should show story card
+    for puzzle in (meta, secret_meta, supermeta):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        story_card = soup.find(id="story")
+        assert story_card
+        assert puzzle.render_pre_story_content() in story_card.decode_contents()
+        assert puzzle.render_post_story_content() not in story_card.decode_contents()
+
+        # Now solve puzzle
+        guess_submit(puzzle, user, puzzle.answer)
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        story_card = soup.find(id="story")
+        assert story_card
+        assert puzzle.render_pre_story_content() in story_card.decode_contents()
+        assert puzzle.render_post_story_content() in story_card.decode_contents()
+
+
 def test_puzzle_detail_errata(client):
     """Errata display correctly on puzzle detail page."""
     puzzle = FeederPuzzleFactory()
@@ -520,7 +561,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "I AM GUESSING"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -534,7 +576,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -548,7 +591,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -560,7 +604,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -589,7 +634,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "I AM GUESSING"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -603,7 +649,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "SNOWFLAKE"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -617,7 +664,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "JINGLE BELLS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -631,7 +679,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "LET IT GO"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 4
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -645,7 +694,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 5
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -654,6 +704,40 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Correct" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Correct" in eval_message.text
+
+
+def test_puzzle_guess_submit_post_story_content(client):
+    """Meta, secret meta, and supermeta puzzles should have post-story content for correct guess"""
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    user = UserFactory()
+    client.force_login(user)
+    secret_meta_unlock(user)
+    supermeta_unlock(user)
+
+    # Feeder should not have post-story content
+    response = client.post(feeder.get_absolute_url(), data={"guess": feeder.answer})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="evaluation-post-story")
+
+    for puzzle in (meta, secret_meta, supermeta):
+        # Wrong answer, should not appear
+        response = client.post(puzzle.get_absolute_url(), data={"guess": "WRONG ANSWER"})
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find(id="evaluation-post-story")
+
+        # Correct answer, should appear
+        response = client.post(puzzle.get_absolute_url(), data={"guess": puzzle.answer})
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        post_story = soup.find(id="evaluation-post-story")
+        assert post_story
+        assert puzzle.render_post_story_content() in post_story.decode_contents()
 
 
 def test_puzzle_answer_checker_hunt_state(settings):
