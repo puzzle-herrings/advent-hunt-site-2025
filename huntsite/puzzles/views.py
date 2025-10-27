@@ -100,7 +100,7 @@ def puzzle_detail_serverside(request, slug: str):
 
         if puzzle.puzzle_type in (PuzzleType.META, PuzzleType.SECRET_META, PuzzleType.SUPERMETA):
             # Check for solve for showing story content
-            context["solve"] = Solve.objects.filter(puzzle=puzzle, user=request.user).first()
+            context["is_solved"] = Solve.objects.filter(puzzle=puzzle, user=request.user).exists()
 
         return TemplateResponse(request, "puzzle_detail.html", context)
 
