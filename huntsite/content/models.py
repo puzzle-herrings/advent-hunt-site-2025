@@ -15,6 +15,7 @@ class AboutEntry(models.Model):
 
     class Meta:
         verbose_name_plural = "About Entries"
+        ordering = ("order_by",)
 
     def __str__(self):
         return self.title
@@ -33,6 +34,7 @@ class AttributionsEntry(models.Model):
 
     class Meta:
         verbose_name_plural = "Attributions Entries"
+        ordering = ("order_by",)
 
     def __str__(self):
         return self.title
@@ -66,6 +68,7 @@ class StoryContent(SingletonModel):
     prehunt_story = models.TextField(blank=True, default="")
     live_story_preview = models.TextField(blank=True, default="")
     live_story = models.TextField(blank=True, default="")
+    secret_story = models.TextField(blank=True, default="")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -78,6 +81,9 @@ class StoryContent(SingletonModel):
 
     def render_live_story(self):
         return markdown.markdown(self.live_story)
+
+    def render_secret_story(self):
+        return markdown.markdown(self.secret_story)
 
 
 class WrapupEntry(SingletonModel):

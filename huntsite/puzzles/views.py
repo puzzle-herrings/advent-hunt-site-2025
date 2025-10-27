@@ -18,6 +18,7 @@ from huntsite.puzzles.models import (
     GuessEvaluation,
     Puzzle,
     PuzzleType,
+    Solve,
 )
 import huntsite.puzzles.services as puzzle_services
 from huntsite.users.utils import is_supertester, is_tester, supertester_required
@@ -39,10 +40,10 @@ def puzzle_list(request):
         )
 
     # story content
-    content = StoryContent.get_solo()
+    story_content = StoryContent.get_solo()
 
     context = {
-        "content": content,
+        "story_content": story_content,
         "feeder_spine": tuple((PuzzleType.FEEDER.value, day) for day in range(1, 25)),
         "meta_spine": tuple((PuzzleType.META.value, meta_index) for meta_index in range(1, 5)),
         "supermeta_key": (PuzzleType.SUPERMETA.value,),
@@ -65,7 +66,10 @@ def puzzle_detail(request, slug: str):
 def puzzle_detail_serverside(request, slug: str):
     """View to display the content page of a single puzzle and take guesses."""
 
-    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
+    if is_supertester(request.user):
+        queryset = Puzzle.objects.all()
+    else:
+        queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
 
     if request.method == "GET":
         queryset = (
@@ -86,12 +90,18 @@ def puzzle_detail_serverside(request, slug: str):
         )
         context = {
             "puzzle": puzzle,
+            "PuzzleType": PuzzleType,
             "guesses": puzzle_services.guess_list_for_puzzle_and_user(
                 puzzle=puzzle,
                 user=request.user,
             ),
             "form": GuessForm(slug=slug),
         }
+
+        if puzzle.puzzle_type in (PuzzleType.META, PuzzleType.SECRET_META, PuzzleType.SUPERMETA):
+            # Check for solve for showing story content
+            context["is_solved"] = Solve.objects.filter(puzzle=puzzle, user=request.user).exists()
+
         return TemplateResponse(request, "puzzle_detail.html", context)
 
     elif request.method == "POST":
@@ -104,6 +114,14 @@ def puzzle_detail_serverside(request, slug: str):
             guess_text = form.cleaned_data["guess"]
             evaluation, message = puzzle_services.guess_submit(puzzle, request.user, guess_text)
             context["evaluation_message"] = message
+
+            # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
+            if evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
+                PuzzleType.META,
+                PuzzleType.SECRET_META,
+                PuzzleType.SUPERMETA,
+            ):
+                context["post_story_content"] = puzzle.render_post_story_content()
         else:
             logger.error(
                 f"Team '{request.user.team_name}' ({request.user.username}) submitted "
@@ -123,7 +141,7 @@ def puzzle_detail_serverside(request, slug: str):
             user=request.user,
         )
         context["guesses"] = all_puzzle_guesses
-        return render(request, "partials/puzzle_guess_list.html", context)
+        return render(request, "puzzle_detail.html#guess_list", context)
 
 
 def puzzle_detail_clientside(request, slug: str):
@@ -137,7 +155,7 @@ def puzzle_detail_clientside(request, slug: str):
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(
-                as_of=get_time_travel_at(request) if is_tester(request.user) else None
+                as_of=get_time_travel_at(request.session) if is_tester(request.user) else None
             )
             .with_solve_stats()
             .with_guess_stats(

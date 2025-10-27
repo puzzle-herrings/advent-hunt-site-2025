@@ -97,7 +97,7 @@
             <h3 class="card-header-title is-size-4">Story</h3>
             {% include "partials/card_toggle_indicator.html" %}
           </header>
-          <div class="card-content content" x-show="open">{{ content.render_live_story | safe }}</div>
+          <div class="card-content content" x-show="open">{{ story_content.render_live_story | safe }}</div>
         </div>
       {% endif %}
       <div class="calendar-grid-container columns is-centered is-multiline block">

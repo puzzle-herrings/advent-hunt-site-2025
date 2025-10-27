@@ -2,15 +2,22 @@ from bs4 import BeautifulSoup
 from django.test import Client
 from django.utils import dateformat, timezone
 import pytest
-from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
+from pytest_django.asserts import assertRedirects, assertTemplateNotUsed
 
+from huntsite.core.sessions import set_time_travel_at
 from huntsite.puzzles.factories import (
     CannedHintFactory,
     ErratumFactory,
     FeederPuzzleFactory,
+    MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
+    guess_submit,
+    secret_meta_unlock,
+    supermeta_unlock,
 )
 from huntsite.users.factories import UserFactory
 
@@ -31,21 +38,226 @@ def test_puzzle_detail_auth(client):
     assert puzzle.title in response.content.decode()
 
 
-def test_puzzle_detail_availability(client):
-    """Puzzle detail page should be found if puzzle is available."""
+def test_puzzle_detail_feeder_visibility(client):
+    """Puzzle detail page for feeder should only be visible if after available_at."""
     puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
 
+    # Regular user cannot see unavailable puzzle
     user = UserFactory()
     client.force_login(user)
 
     response = client.get(puzzle.get_absolute_url())
     assert response.status_code == 404
 
+    # Make puzzle available, regular user can see
     puzzle.available_at = timezone.now() - timezone.timedelta(days=1)
     puzzle.save()
     response = client.get(puzzle.get_absolute_url())
     assert response.status_code == 200
     assert puzzle.title in response.content.decode()
+
+
+def test_puzzle_detail_feeder_visibility_tester(client):
+    """Puzzle detail page for feeder should only be visible to tester if time traveling to after
+    available_at."""
+
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
+
+    # Tester cannot see unavailable puzzle without time travel
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 404
+
+    # Tester can see unavailable puzzle with time travel
+    session = client.session
+    set_time_travel_at(session, puzzle.available_at + timezone.timedelta(minutes=1))
+    session.save()
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    assert puzzle.title in response.content.decode()
+
+
+def test_puzzle_detail_feeder_visibility_supertester(client):
+    """Puzzle detail page for feeder should always be visible to supertester, regardless of
+    available_at."""
+
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
+
+    # Supertester can see unavailable puzzle
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    assert puzzle.title in response.content.decode()
+
+
+def test_puzzle_detail_meta_visibility(client, settings):
+    """Puzzle detail page for meta should only be visible if hunt state is LIVE."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Regular user cannot see meta puzzle before hunt is live
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Make hunt live, regular user can see meta puzzle
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
+def test_puzzle_detail_meta_visibility_tester(client, settings):
+    """Puzzle detail page for meta should only be visible to tester if time traveling to after
+    hunt is live."""
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Tester cannot see meta puzzle before hunt is live without time travel
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Tester can see meta puzzle with time travel
+    session = client.session
+    set_time_travel_at(session, settings.HUNT_IS_LIVE_DATETIME + timezone.timedelta(minutes=1))
+    session.save()
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
+def test_puzzle_detail_meta_visibility_supertester(client, settings):
+    """Puzzle detail page for meta should always be visible to supertester, regardless of hunt
+    state."""
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Supertester can see meta puzzle before hunt is live
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility(client):
+    """Puzzle detail page for secret meta should only be visible if user has unlocked it."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Regular user cannot see secret meta puzzle before unlocking
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock secret meta, regular user can see
+    secret_meta_unlock(user)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility_tester(client):
+    """Puzzle detail page for secret meta should only be visible to tester if unlocked."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Tester cannot see secret meta puzzle before unlocking
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock secret meta, tester can see
+    secret_meta_unlock(tester)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility_supertester(client):
+    """Puzzle detail page for secret meta should always be visible to supertester."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Supertester can see secret meta puzzle before unlocking
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility(client):
+    """Puzzle detail page for supermeta should only be visible if user has unlocked it."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Regular user cannot see supermeta puzzle before unlocking
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock supermeta, regular user can see
+    supermeta_unlock(user)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility_tester(client):
+    """Puzzle detail page for supermeta should only be visible to tester if unlocked."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Tester cannot see supermeta puzzle before unlocking
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock supermeta, tester can see
+    supermeta_unlock(tester)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility_supertester(client):
+    """Puzzle detail page for supermeta should always be visible to supertester."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Supertester can see supermeta puzzle before unlocking
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
 
 
 def test_puzzle_detail_no_answer_in_source(client):
@@ -88,6 +300,89 @@ def test_puzzle_detail_no_intermediate_answer_in_source(client):
     assert "INTERMEDIATEA" not in response.content.decode()
     assert "INTERMEDIATE B" not in response.content.decode()
     assert "INTERMEDIATEB" not in response.content.decode()
+
+
+def test_puzzle_detail_meta_note_displayed(client, settings):
+    user = UserFactory()
+    client.force_login(user)
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    secret_meta_unlock(user)
+    supermeta_unlock(user)
+
+    # Meta puzzle shows meta note
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="meta-note")
+    assert not soup.find(id="supermeta-note")
+
+    # Secret meta puzzle shows meta note
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="meta-note")
+    assert not soup.find(id="supermeta-note")
+
+    # Supermeta puzzle shows supermeta note
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="supermeta-note")
+    assert not soup.find(id="meta-note")
+
+    # Feeder puzzle shows no notes
+    response = client.get(feeder.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="meta-note")
+    assert not soup.find(id="supermeta-note")
+
+
+def test_puzzle_detail_meta_story_content(client, settings):
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    user = UserFactory()
+    client.force_login(user)
+    secret_meta_unlock(user)
+    supermeta_unlock(user)
+
+    # Feeder puzzle should not show story card
+    response = client.get(feeder.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="story")
+
+    # All meta type puzzles should show story card
+    for puzzle in (meta, secret_meta, supermeta):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        story_card = soup.find(id="story")
+        assert story_card
+        assert puzzle.render_pre_story_content() in story_card.decode_contents()
+        assert puzzle.render_post_story_content() not in story_card.decode_contents()
+
+        # Now solve puzzle
+        guess_submit(puzzle, user, puzzle.answer)
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        story_card = soup.find(id="story")
+        assert story_card
+        assert puzzle.render_pre_story_content() in story_card.decode_contents()
+        assert puzzle.render_post_story_content() in story_card.decode_contents()
 
 
 def test_puzzle_detail_errata(client):
@@ -266,7 +561,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "I AM GUESSING"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -280,7 +576,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -294,7 +591,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -306,7 +604,8 @@ def test_puzzle_guess_submit(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -335,7 +634,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "I AM GUESSING"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -349,7 +649,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "SNOWFLAKE"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -363,7 +664,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "JINGLE BELLS"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -377,7 +679,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "LET IT GO"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 4
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -391,7 +694,8 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 5
-    assertTemplateUsed(response, "partials/puzzle_guess_list.html")
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -400,6 +704,40 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Correct" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Correct" in eval_message.text
+
+
+def test_puzzle_guess_submit_post_story_content(client):
+    """Meta, secret meta, and supermeta puzzles should have post-story content for correct guess"""
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    user = UserFactory()
+    client.force_login(user)
+    secret_meta_unlock(user)
+    supermeta_unlock(user)
+
+    # Feeder should not have post-story content
+    response = client.post(feeder.get_absolute_url(), data={"guess": feeder.answer})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="evaluation-post-story")
+
+    for puzzle in (meta, secret_meta, supermeta):
+        # Wrong answer, should not appear
+        response = client.post(puzzle.get_absolute_url(), data={"guess": "WRONG ANSWER"})
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find(id="evaluation-post-story")
+
+        # Correct answer, should appear
+        response = client.post(puzzle.get_absolute_url(), data={"guess": puzzle.answer})
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        post_story = soup.find(id="evaluation-post-story")
+        assert post_story
+        assert puzzle.render_post_story_content() in post_story.decode_contents()
 
 
 def test_puzzle_answer_checker_hunt_state(settings):

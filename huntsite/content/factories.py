@@ -58,3 +58,4 @@ class StoryContentFactory(factory.django.DjangoModelFactory):
         lambda: content_factory("This is the live story preview.")
     )
     live_story = factory.LazyFunction(lambda: content_factory("This is the live story."))
+    secret_story = factory.LazyFunction(lambda: content_factory("This is the secret story."))

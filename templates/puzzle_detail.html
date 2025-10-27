@@ -1,6 +1,40 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
 {% load static %}
+{% load partials %}
+{# Guess List Table #}
+{% partialdef guess_list %}
+{% if evaluation_message %}
+  <p id="evaluation-message" class="block">{{ evaluation_message }}</p>
+  {% if post_story_content %}
+    <div id="evaluation-post-story" class="content block">{{ post_story_content|safe }}</div>
+  {% endif %}
+{% endif %}
+<link href="{% static 'css/liberationmono.css' %}" rel="stylesheet" />
+<table class="guess-list-table table">
+  <thead>
+    <tr>
+      <th scope="col" align="left">Guess</th>
+      <th scope="col" align="center">Evaluation</th>
+      <th scope="col" align="center">Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for guess in guesses %}
+      <tr class="guess-list-row">
+        <td align="left">
+          <span class="mono">{{ guess.text }}</span>
+        </td>
+        <td align="center">{{ guess.label }}</td>
+        <td align="right" class="nowrap">
+          {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endpartialdef guess_list %}
+{# END Guess List Table #}
 {% block title %}
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
@@ -17,6 +51,7 @@
       {% include "partials/messages.html" %}
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
       <h1 class="title is-1 block">{{ puzzle.title }}</h1>
+      {# BEGIN SOLUTION AND SOLVE STATS #}
       {% if hunt_state >= HuntState.ENDED %}
         <div id="solution-and-stats"
              class="is-flex is-justify-content-space-around is-align-items-center block">
@@ -29,6 +64,22 @@
           </p>
         </div>
       {% endif %}
+      {# END SOLUTION AND SOLVE STATS #}
+      {# BEGIN META NOTE #}
+      {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META %}
+        <p class="block" id="meta-note">
+          <i class="bi bi-info-circle-fill"></i>
+          This puzzle is a metapuzzle. It uses answers from some of the daily "feeder" puzzles. It's up to you to determine when
+          you have enough information to solve them.
+        </p>
+      {% elif puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+        <p class="block" id="supermeta-note">
+          <i class="bi bi-info-circle-fill"></i>
+          This puzzle is the supermeta finale. It uses answers from any of the other puzzles in the hunt.
+        </p>
+      {% endif %}
+      {# END META NOTE #}
+      {# BEGIN ERRATA #}
       {% if puzzle.errata.exists %}
         <div id="errata"
              class="card block"
@@ -52,6 +103,8 @@
           </div>
         </div>
       {% endif %}
+      {# END ERRATA #}
+      {# BEGIN CANNED HINTS #}
       {% if puzzle.canned_hints.exists %}
         <div id="canned-hints"
              class="card block"
@@ -84,6 +137,27 @@
           </div>
         </div>
       {% endif %}
+      {# END CANNED HINTS #}
+      {# BEGIN STORY #}
+      {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META or puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+        <div id="story"
+             class="card block"
+             x-data="{ open: $persist(true).as('puzzle_detail:{{ puzzle.slug }}:story') }">
+          <header class="card-header is-clickable" x-on:click="open = !open">
+            <p class="card-header-title">Story</p>
+            {% include "partials/card_toggle_indicator.html" %}
+          </header>
+          <div class="card-content has-text-left" x-show="open" x-cloak>
+            {{ puzzle.render_pre_story_content|safe }}
+            {% if is_solved %}
+              <hr />
+              {{ puzzle.render_post_story_content|safe }}
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+      {# END STORY #}
+      {# BEGIN ANSWER CHECKER #}
       <div id="answer-checker" class="card block" x-data="{ open: true }">
         <header class="card-header is-clickable" x-on:click="open = !open">
           <p class="card-header-title">Check&nbsp;answer</p>
@@ -95,7 +169,7 @@
             <div id="guess-form-container" class="block">{% crispy form %}</div>
             <div id="guesses-results" class="block">
               {% if guesses %}
-                {% include "partials/puzzle_guess_list.html" %}
+                {% partial guess_list %}
               {% endif %}
             </div>
           {% else %}
@@ -103,6 +177,7 @@
           {% endif %}
         </div>
       </div>
+      {# END ANSWER CHECKER #}
       <div class="is-flex help-container is-justify-content-space-between block">
         <p class="has-text-grey">
           <i class="bi bi-info-circle"></i>

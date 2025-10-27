@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
 
+from huntsite.content.models import StoryContent
 from huntsite.puzzles import models as puzzle_models
 from huntsite.puzzles import services as puzzle_services
 from huntsite.users.models import User
@@ -284,7 +285,11 @@ def secret_leaderboard(request):
         else ColumnVisibility.HIDDEN
     )
 
+    # story content
+    story_content = StoryContent.get_solo()
+
     context = {
+        "story_content": story_content,
         "puzzles": puzzles,
         "column_visibility": column_visibility,
         "ColumnVisibility": ColumnVisibility,
