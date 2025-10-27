@@ -14,7 +14,7 @@ class TimeTravelMiddleware:
     def __call__(self, request):
         # Only testers can time travel
         if is_tester(request.user):
-            request.time_traveling_at = sessions.get_time_travel_at(request)
+            request.time_traveling_at = sessions.get_time_travel_at(request.session)
         else:
             request.time_traveling_at = None
         request.effective_now = request.time_traveling_at or timezone.now()

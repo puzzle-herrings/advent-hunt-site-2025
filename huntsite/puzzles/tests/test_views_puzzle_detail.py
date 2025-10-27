@@ -4,6 +4,7 @@ from django.utils import dateformat, timezone
 import pytest
 from pytest_django.asserts import assertRedirects, assertTemplateNotUsed, assertTemplateUsed
 
+from huntsite.core.sessions import set_time_travel_at
 from huntsite.puzzles.factories import (
     CannedHintFactory,
     ErratumFactory,
@@ -36,21 +37,226 @@ def test_puzzle_detail_auth(client):
     assert puzzle.title in response.content.decode()
 
 
-def test_puzzle_detail_availability(client):
-    """Puzzle detail page should be found if puzzle is available."""
+def test_puzzle_detail_feeder_visibility(client):
+    """Puzzle detail page for feeder should only be visible if after available_at."""
     puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
 
+    # Regular user cannot see unavailable puzzle
     user = UserFactory()
     client.force_login(user)
 
     response = client.get(puzzle.get_absolute_url())
     assert response.status_code == 404
 
+    # Make puzzle available, regular user can see
     puzzle.available_at = timezone.now() - timezone.timedelta(days=1)
     puzzle.save()
     response = client.get(puzzle.get_absolute_url())
     assert response.status_code == 200
     assert puzzle.title in response.content.decode()
+
+
+def test_puzzle_detail_feeder_visibility_tester(client):
+    """Puzzle detail page for feeder should only be visible to tester if time traveling to after
+    available_at."""
+
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
+
+    # Tester cannot see unavailable puzzle without time travel
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 404
+
+    # Tester can see unavailable puzzle with time travel
+    session = client.session
+    set_time_travel_at(session, puzzle.available_at + timezone.timedelta(minutes=1))
+    session.save()
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    assert puzzle.title in response.content.decode()
+
+
+def test_puzzle_detail_feeder_visibility_supertester(client):
+    """Puzzle detail page for feeder should always be visible to supertester, regardless of
+    available_at."""
+
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1))
+
+    # Supertester can see unavailable puzzle
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    assert puzzle.title in response.content.decode()
+
+
+def test_puzzle_detail_meta_visibility(client, settings):
+    """Puzzle detail page for meta should only be visible if hunt state is LIVE."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Regular user cannot see meta puzzle before hunt is live
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Make hunt live, regular user can see meta puzzle
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
+def test_puzzle_detail_meta_visibility_tester(client, settings):
+    """Puzzle detail page for meta should only be visible to tester if time traveling to after
+    hunt is live."""
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Tester cannot see meta puzzle before hunt is live without time travel
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Tester can see meta puzzle with time travel
+    session = client.session
+    set_time_travel_at(session, settings.HUNT_IS_LIVE_DATETIME + timezone.timedelta(minutes=1))
+    session.save()
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
+def test_puzzle_detail_meta_visibility_supertester(client, settings):
+    """Puzzle detail page for meta should always be visible to supertester, regardless of hunt
+    state."""
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Supertester can see meta puzzle before hunt is live
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility(client):
+    """Puzzle detail page for secret meta should only be visible if user has unlocked it."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Regular user cannot see secret meta puzzle before unlocking
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock secret meta, regular user can see
+    secret_meta_unlock(user)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility_tester(client):
+    """Puzzle detail page for secret meta should only be visible to tester if unlocked."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Tester cannot see secret meta puzzle before unlocking
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock secret meta, tester can see
+    secret_meta_unlock(tester)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility_supertester(client):
+    """Puzzle detail page for secret meta should always be visible to supertester."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Supertester can see secret meta puzzle before unlocking
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility(client):
+    """Puzzle detail page for supermeta should only be visible if user has unlocked it."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Regular user cannot see supermeta puzzle before unlocking
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock supermeta, regular user can see
+    supermeta_unlock(user)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility_tester(client):
+    """Puzzle detail page for supermeta should only be visible to tester if unlocked."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Tester cannot see supermeta puzzle before unlocking
+    tester = UserFactory(is_tester=True)
+    client.force_login(tester)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 404
+
+    # Unlock supermeta, tester can see
+    supermeta_unlock(tester)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility_supertester(client):
+    """Puzzle detail page for supermeta should always be visible to supertester."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Supertester can see supermeta puzzle before unlocking
+    supertester = UserFactory(is_supertester=True)
+    client.force_login(supertester)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
 
 
 def test_puzzle_detail_no_answer_in_source(client):

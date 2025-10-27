@@ -65,7 +65,10 @@ def puzzle_detail(request, slug: str):
 def puzzle_detail_serverside(request, slug: str):
     """View to display the content page of a single puzzle and take guesses."""
 
-    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
+    if is_supertester(request.user):
+        queryset = Puzzle.objects.all()
+    else:
+        queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
 
     if request.method == "GET":
         queryset = (
@@ -138,7 +141,7 @@ def puzzle_detail_clientside(request, slug: str):
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(
-                as_of=get_time_travel_at(request) if is_tester(request.user) else None
+                as_of=get_time_travel_at(request.session) if is_tester(request.user) else None
             )
             .with_solve_stats()
             .with_guess_stats(
