@@ -70,7 +70,7 @@
 }
 
 .navbar-brand {
-    font-family: "Sketch Serif", "Brush Script MT", cursive;
+    font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
     font-weight: 400;
     font-size: 1.38em;
 }
@@ -90,10 +90,6 @@ tt,
 kbd,
 samp {
     font-family: "LM Mono 10", monospace, monospace;
-}
-
-.sketchserif {
-    font-family: "Sketch Serif", "Brush Script MT", cursive;
 }
 
 .mono {
