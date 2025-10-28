@@ -206,7 +206,7 @@
                     x-on:click.prevent="copyToClipboard()"
                     data-tts
                     aria-label="Copy puzzle content to clipboard">
-              <span>&nbsp;<i class="bi bi-clipboard bold-icon"></i>&nbsp;</span>
+              <span>&nbsp;<i class="bi bi-clipboard"></i>&nbsp;</span>
               {{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}
               <script>
                 function copyToClipboard() {
@@ -222,10 +222,7 @@
                  target="_blank"
                  rel="noopener noreferrer"
                  data-tts
-                 aria-label="{{ external_link.description }}"
-                 x-data
-                 x-init="let icon = $el.querySelector('i'); if (icon) icon.classList.add('bold-icon')">
-                <span>&nbsp;{{ external_link.html|safe }}&nbsp;</span>
+                 aria-label="{{ external_link.description }}"><span>&nbsp;{{ external_link.html|safe }}&nbsp;</span>
               </a>
             {% endfor %}
           {% endif %}
