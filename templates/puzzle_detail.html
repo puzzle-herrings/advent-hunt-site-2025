@@ -224,7 +224,7 @@
                  data-tts
                  aria-label="{{ external_link.description }}"
                  x-data
-                 x-init="$el.querySelector('i').classList.add('bold-icon')">
+                 x-init="let icon = $el.querySelector('i'); if (icon) icon.classList.add('bold-icon')">
                 <span>&nbsp;{{ external_link.html|safe }}&nbsp;</span>
               </a>
             {% endfor %}
