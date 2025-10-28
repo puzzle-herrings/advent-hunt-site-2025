@@ -1,44 +1,12 @@
+/* LM Sans 10 */
 @font-face {
     font-family: 'LM Sans 10';
-    src: local('LM Sans 10 Bold'),
-        local('LMSans10-Bold'),
-        url('../fonts/latinmodern/LMSans10-Bold.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMSans10-Bold.woff') format('woff');
-    font-weight: 700; /* bold */
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'LM Mono 10';
-    src: local('LM Mono 10 Italic'),
-        local('LMMono10-Italic'),
-        url('../fonts/latinmodern/LMMono10-Italic.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMMono10-Italic.woff') format('woff');
-    font-weight: 400; /* normal */
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'LM Mono 10';
-    src: local('LM Mono 10 Regular'),
-        local('LMMono10-Regular'),
-        url('../fonts/latinmodern/LMMono10-Regular.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMMono10-Regular.woff') format('woff');
+    src: local('LM Sans 10 Regular'),
+        local('LMSans10-Regular'),
+        url('../fonts/latinmodern/LMSans10-Regular.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-Regular.woff') format('woff');
     font-weight: 400; /* normal */
     font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'LM Sans 10';
-    src: local('LM Sans 10 Bold Oblique'),
-        local('LMSans10-BoldOblique'),
-        url('../fonts/latinmodern/LMSans10-BoldOblique.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMSans10-BoldOblique.woff') format('woff');
-    font-weight: 700; /* bold */
-    font-style: italic;
     font-display: swap;
 }
 
@@ -55,12 +23,46 @@
 
 @font-face {
     font-family: 'LM Sans 10';
-    src: local('LM Sans 10 Regular'),
-        local('LMSans10-Regular'),
-        url('../fonts/latinmodern/LMSans10-Regular.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMSans10-Regular.woff') format('woff');
+    src: local('LM Sans 10 Bold'),
+        local('LMSans10-Bold'),
+        url('../fonts/latinmodern/LMSans10-Bold.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-Bold.woff') format('woff');
+    font-weight: 700; /* bold */
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LM Sans 10';
+    src: local('LM Sans 10 Bold Oblique'),
+        local('LMSans10-BoldOblique'),
+        url('../fonts/latinmodern/LMSans10-BoldOblique.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-BoldOblique.woff') format('woff');
+    font-weight: 700; /* bold */
+    font-style: italic;
+    font-display: swap;
+}
+
+/* LM Mono 10 */
+@font-face {
+    font-family: 'LM Mono 10';
+    src: local('LM Mono 10 Regular'),
+        local('LMMono10-Regular'),
+        url('../fonts/latinmodern/LMMono10-Regular.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMMono10-Regular.woff') format('woff');
     font-weight: 400; /* normal */
     font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LM Mono 10';
+    src: local('LM Mono 10 Italic'),
+        local('LMMono10-Italic'),
+        url('../fonts/latinmodern/LMMono10-Italic.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMMono10-Italic.woff') format('woff');
+    font-weight: 400; /* normal */
+    font-style: italic;
     font-display: swap;
 }
 
