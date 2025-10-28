@@ -805,7 +805,7 @@ def test_puzzle_guess_submit_unlock_secret_meta(client):
         assert response.status_code == 200
         soup = BeautifulSoup(response.content, "html.parser")
         if i == 0:
-            # First secret puzzle solved, discover secretd message only
+            # First secret puzzle solved, discover secret message only
             assert not soup.find(id="secret-meta-unlocked-message")
             messages = list(get_messages(response.wsgi_request))
             assert len(messages) == 1

@@ -49,7 +49,7 @@ SUPERMETA_UNLOCK_META_SOLVE_COUNT = 4
 
 
 @transaction.atomic
-def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEvaluation, str]:
+def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
     """Function to handle the submission of a guess to a puzzle."""
     with logger.contextualize(
         puzzle=puzzle.title,
