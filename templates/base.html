@@ -92,6 +92,11 @@
   </head>
   <body>
     {% include "partials/navbar.html" %}
+    <noscript>
+      <div class="notification is-warning noscript-notice">
+        Advent Hunt needs JavaScript for navigation and puzzle answer submissions. Please enable it for the full experience.
+      </div>
+    </noscript>
     {% block body %}
       <section class="section">
         <div class="container">

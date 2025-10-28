@@ -85,6 +85,10 @@
     font-display: swap;
 }
 
+.noscript-notice {
+    text-align: center;
+}
+
 .navbar-brand {
     font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
     font-weight: 400;
