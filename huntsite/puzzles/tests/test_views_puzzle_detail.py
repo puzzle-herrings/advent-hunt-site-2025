@@ -790,7 +790,8 @@ def test_puzzle_guess_submit_discover_secrets(client):
 
 
 def test_puzzle_guess_submit_unlock_secret_meta(client):
-    """Solving enough puzzles to unlock secret meta should give appropriate secret meta unlocked."""
+    """Solving enough puzzles to unlock secret meta should give appropriate notification about
+    secret meta unlock."""
     puzzles = [
         FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}")
         for i in range(SECRET_META_UNLOCK_SOLVE_COUNT + 1)
