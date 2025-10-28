@@ -64,11 +64,11 @@
 .navbar-brand {
     font-family: "Sketch Serif", "Brush Script MT", cursive;
     font-weight: 400;
-    font-size: 1.25em;
+    font-size: 1.15em;
 }
 
 .navbar-brand picture {
-    width: 1.87rem;
+    width: 1.75rem;
     height: auto;
 }
 
