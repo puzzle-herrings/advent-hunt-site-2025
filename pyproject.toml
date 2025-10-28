@@ -37,6 +37,7 @@ dev = [
   "coverage",
   "django-debug-toolbar",
   "djlint",
+  "fonttools[woff]",
   "ipython",
   "locust",
   "logfire[sqlite3]",

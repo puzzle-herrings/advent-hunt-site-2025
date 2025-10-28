@@ -95,7 +95,7 @@
 
 /* Meta */
 .puzzle-calendar-cell>.meta {
-    border: 1px solid var(--bulma-success);
+    border: 3px solid var(--bulma-success);
 }
 
 .meta-icon {

@@ -1,17 +1,7 @@
-/* used by home title */
-/* navbar uses 700 */
-@font-face {
-    font-display: swap;
-    font-family: 'Merienda';
-    font-style: normal;
-    font-weight: 800;
-    src: url('../fonts/merienda/merienda-v19-latin-800.woff2') format('woff2');
-}
-
 h1.home-title {
-    font-family: "Merienda", "Brush Script MT", cursive;
+    font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
     font-size: 4.5rem;
-    font-weight: 800;
+    font-weight: 400;
     color: var(--bulma-primary-invert)
 }
 

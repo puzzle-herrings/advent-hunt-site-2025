@@ -24,35 +24,43 @@
       <meta property="og:image" content="{{ META_OG_IMAGE }}" />
     {% endif %}
     <!-- Favicons -->
-    {% if hunt_state == HuntState.PREHUNT or user.is_finished %}
-      {% comment %} Normal Santa Logo {% endcomment %}
-      <link rel="icon" href="{% static 'santa/favicon.ico' %}" sizes="32x32">
+    {% if hunt_state == HuntState.PREHUNT %}
+      {% comment %} Prehunt Logo {% endcomment %}
       <link rel="icon"
-            href="{% static 'santa/icon.svg' %}"
-            sizes="any"
-            type="image/svg+xml">
-      <link rel="apple-touch-icon"
-            href="{% static 'santa/apple-touch-icon.png' %}">
-      <link rel="manifest" href="{% static 'santa/site.webmanifest' %}">
-    {% else %}
-      {% comment %} Santa Missing Logo {% endcomment %}
-      <link rel="icon"
-            href="{% static 'santa-missing-dark/favicon.ico' %}"
+            href="{% static 'icons/calendar-light-on-dark/favicon.ico' %}"
             sizes="32x32">
       <link rel="icon"
-            href="{% static 'santa-missing-dark/icon.svg' %}"
+            href="{% static 'icons/calendar-light-on-dark/icon.svg' %}"
             sizes="any"
             type="image/svg+xml">
       <link rel="apple-touch-icon"
-            href="{% static 'santa-missing-dark/apple-touch-icon.png' %}">
+            href="{% static 'icons/calendar-light-on-dark/apple-touch-icon.png' %}">
       <link rel="manifest"
-            href="{% static 'santa-missing-dark/site.webmanifest' %}">
+            href="{% static 'icons/calendar-light-on-dark/manifest.webmanifest' %}">
+    {% else %}
+      {% comment %} Hunt Live Logo {% endcomment %}
+      <link rel="icon"
+            href="{% static 'icons/calendar-light-on-dark/favicon.ico' %}"
+            sizes="32x32">
+      <link rel="icon"
+            href="{% static 'icons/calendar-light-on-dark/icon.svg' %}"
+            sizes="any"
+            type="image/svg+xml">
+      <link rel="apple-touch-icon"
+            href="{% static 'icons/calendar-light-on-dark/apple-touch-icon.png' %}">
+      <link rel="manifest"
+            href="{% static 'icons/calendar-light-on-dark/manifest.webmanifest' %}">
     {% endif %}
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/versions/bulma-no-dark-mode.min.css"
           integrity="sha256-8cPtePqSoSA/VkSBJ2fy4P9Z/99ulKlwEe6+isOsVk4="
           crossorigin="anonymous"
           referrerpolicy="no-referrer" />
+    <link rel="preload"
+          href="{% static 'fonts/sketchserif/SketchSerif-latin.woff2' %}"
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous">
     <link href="{% static 'css/base.css' %}" rel="stylesheet" />
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"

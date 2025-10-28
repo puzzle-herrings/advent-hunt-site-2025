@@ -3,7 +3,8 @@ import colorsys
 import webcolors
 
 COLORS = {
-    "persian-orange": "#e98d47",
+    # "persian-orange": "#e98d47",
+    "persian-orange": "#d5915d",
     "air-superiority-blue": "#6799bb",
     "anti-flash-white": "#eff1f3",
     "sky-blue": "#9DD0E6",

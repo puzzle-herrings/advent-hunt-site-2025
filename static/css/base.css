@@ -1,52 +1,103 @@
+/* LM Sans 10 */
 @font-face {
-    font-display: swap;
-    font-family: 'Liberation Sans';
-    src: url('../fonts/liberationsans/LiberationSans-Regular-webfont.woff') format('woff2');
-}
-
-@font-face {
-    font-display: swap;
-    font-family: 'Liberation Sans';
-    font-weight: bold;
-    src: url('../fonts/liberationsans/LiberationSans-Bold-webfont.woff') format('woff2');
-}
-
-@font-face {
-    font-display: swap;
-    font-family: 'Liberation Sans';
-    font-style: italic;
-    src: url('../fonts/liberationsans/LiberationSans-Italic-webfont.woff') format('woff2');
-}
-
-@font-face {
-    font-display: swap;
-    font-family: 'Liberation Sans';
-    font-weight: bold;
-    font-style: italic;
-    src: url('../fonts/liberationsans/LiberationSans-BoldItalic-webfont.woff') format('woff2');
-}
-
-@font-face {
-    font-display: swap;
-    font-family: 'Merienda';
+    font-family: 'LM Sans 10';
+    src: local('LM Sans 10 Regular'),
+        local('LMSans10-Regular'),
+        url('../fonts/latinmodern/LMSans10-Regular.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-Regular.woff') format('woff');
+    font-weight: 400; /* normal */
     font-style: normal;
-    font-weight: 700;
-    src: url('../fonts/merienda/merienda-v19-latin-700.woff2') format('woff2');
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LM Sans 10';
+    src: local('LM Sans 10 Oblique'),
+        local('LMSans10-Oblique'),
+        url('../fonts/latinmodern/LMSans10-Oblique.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-Oblique.woff') format('woff');
+    font-weight: 400; /* normal */
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LM Sans 10';
+    src: local('LM Sans 10 Bold'),
+        local('LMSans10-Bold'),
+        url('../fonts/latinmodern/LMSans10-Bold.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-Bold.woff') format('woff');
+    font-weight: 700; /* bold */
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LM Sans 10';
+    src: local('LM Sans 10 Bold Oblique'),
+        local('LMSans10-BoldOblique'),
+        url('../fonts/latinmodern/LMSans10-BoldOblique.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMSans10-BoldOblique.woff') format('woff');
+    font-weight: 700; /* bold */
+    font-style: italic;
+    font-display: swap;
+}
+
+/* LM Mono 10 */
+@font-face {
+    font-family: 'LM Mono 10';
+    src: local('LM Mono 10 Regular'),
+        local('LMMono10-Regular'),
+        url('../fonts/latinmodern/LMMono10-Regular.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMMono10-Regular.woff') format('woff');
+    font-weight: 400; /* normal */
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'LM Mono 10';
+    src: local('LM Mono 10 Italic'),
+        local('LMMono10-Italic'),
+        url('../fonts/latinmodern/LMMono10-Italic.woff2') format('woff2'),
+        url('../fonts/latinmodern/LMMono10-Italic.woff') format('woff');
+    font-weight: 400; /* normal */
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Sketch Serif";
+    src: url("../fonts/sketchserif/SketchSerif-latin.woff2") format("woff2"),
+         url("../fonts/sketchserif/SketchSerif-latin.woff") format("woff");
+    unicode-range: U+0020-007F, U+2019;
+    font-weight: 400; /* normal */
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Sketch Serif';
+    src: url('../fonts/sketchserif/SketchSerif.woff2') format('woff2'),
+         url('../fonts/sketchserif/SketchSerif.woff') format('woff');
+    font-weight: 400; /* normal */
+    font-style: normal;
+    font-display: swap;
 }
 
 .navbar-brand {
-    font-family: "Merienda", "Brush Script MT", cursive;
-    font-weight: 700;
-    font-size: 1.15em;
+    font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
+    font-weight: 400;
+    font-size: 1.38em;
 }
 
 .navbar-brand picture {
-    width: 1.75rem;
-    height: auto;
+    height: 2rem;
+    width: auto;
 }
 
 body {
-    font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+    font-family: "LM Sans 10", Arial, Helvetica, sans-serif;
 }
 
 code,
@@ -54,25 +105,23 @@ pre,
 tt,
 kbd,
 samp {
-    font-family: "Liberation Mono", monospace, monospace;
-}
-
-.merienda {
-    font-family: "Merienda", "Brush Script MT", cursive;
+    font-family: "LM Mono 10", monospace, monospace;
 }
 
 .mono {
-    font-family: "Liberation Mono", monospace, monospace;
+    font-family: "LM Mono 10", monospace, monospace;
 }
 
 /* Override Bulma colors */
 :root {
+    /* white: #ededed */
     --white-h: 0deg;
     --white-s: 0%;
     --white-l: 93%;
     --white-l-invert: 7%;
     --white: hsl(var(--white-h), var(--white-s), var(--white-l));
 
+    /* black: #121212 */
     --black-h: 0deg;
     --black-s: 0%;
     --black-l: 7%;
@@ -82,9 +131,9 @@ samp {
     --rosy-brown: hsla(10, 47%, 72%, 1);
     --teal: hsla(190, 47%, 36%, 1);
 
-    /* persian-orange: #e98d47 */
+    /* persian-orange: #d5915d */
     --persian-orange-h: 26deg;
-    --persian-orange-s: 79%;
+    --persian-orange-s: 59%;
     --persian-orange-l: 60%;
     --persian-orange-l-invert: 7%;
     --persian-orange: hsl(var(--persian-orange-h), var(--persian-orange-s), var(--persian-orange-l));
