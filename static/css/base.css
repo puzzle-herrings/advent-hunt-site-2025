@@ -85,6 +85,10 @@
     font-display: swap;
 }
 
+.noscript-notice {
+    text-align: center;
+}
+
 .navbar-brand {
     font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
     font-weight: 400;
@@ -94,6 +98,10 @@
 .navbar-brand picture {
     height: 2rem;
     width: auto;
+}
+
+.discord-server-link {
+    column-gap: 0.5rem;
 }
 
 body {
@@ -309,7 +317,7 @@ footer.footer {
     font-family: bootstrap-icons;
     content: "\F33B";
     margin-right: 0.5em;
-    align-self: flex-center;
+    align-self: center;
 }
 
 /* Spoiler tag */
