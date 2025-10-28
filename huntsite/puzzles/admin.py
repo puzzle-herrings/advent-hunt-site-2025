@@ -48,8 +48,9 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("symbol", "puzzle_type", "title", "page", "answer", "secret_answer")
     list_display_links = ("title",)
     ordering = ("order_by",)
+    readonly_fields = ("page",)
 
-    @admin.display(description="Page", ordering="order_by")
+    @admin.display(description="View puzzle", ordering="order_by")
     @mark_safe
     def page(self, obj):
         return (
@@ -64,7 +65,7 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         return obj.symbol
 
     def get_fieldsets(self, request, obj=None):
-        fs = [(None, {"fields": models.Puzzle._BASE_FIELDS})]
+        fs = [(None, {"fields": ("page",) + models.Puzzle._BASE_FIELDS})]
         for puzzle_type, fields in [
             (models.PuzzleType.FEEDER, models.Puzzle._FEEDER_REQUIRED_FIELDS),
             (models.PuzzleType.META, models.Puzzle._META_REQUIRED_FIELDS),
