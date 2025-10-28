@@ -24,17 +24,19 @@
       <meta property="og:image" content="{{ META_OG_IMAGE }}" />
     {% endif %}
     <!-- Favicons -->
-    {% if hunt_state == HuntState.PREHUNT or user.is_finished %}
+    {% if hunt_state == HuntState.PREHUNT %}
       {% comment %} Normal Santa Logo {% endcomment %}
-      <link rel="icon" href="{% static 'santa/favicon.ico' %}" sizes="32x32">
       <link rel="icon"
-            href="{% static 'icons/calendar/icon.svg' %}"
+            href="{% static 'icons/calendar-light-on-dark/favicon.ico' %}"
+            sizes="32x32">
+      <link rel="icon"
+            href="{% static 'icons/calendar-light-on-dark/icon.svg' %}"
             sizes="any"
             type="image/svg+xml">
       <link rel="apple-touch-icon"
-            href="{% static 'icons/calendar/apple-touch-icon.png' %}">
+            href="{% static 'icons/calendar-light-on-dark/apple-touch-icon.png' %}">
       <link rel="manifest"
-            href="{% static 'icons/calendar/manifest.webmanifest' %}">
+            href="{% static 'icons/calendar-light-on-dark/manifest.webmanifest' %}">
     {% else %}
       {% comment %} Santa Missing Logo {% endcomment %}
       <link rel="icon"
