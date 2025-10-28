@@ -45,8 +45,7 @@
     <div class="navbar-menu"
          id="navMenu"
          :class="{ 'is-active': open }"
-         :aria-hidden="(!open).toString()"
-         x-cloak>
+         :aria-hidden="(!open).toString()">
       <div class="navbar-start">
         <a class="navbar-item" href="{% url 'home' %}">Home</a>
         <a class="navbar-item" href="{% url 'puzzle_list' %}">Puzzles</a>
@@ -73,8 +72,7 @@
           {% if user.is_authenticated %}
             <a class="navbar-item" href="{% url 'team_detail' user.id %}">{{ user.team_name|truncatechars:36 }}</a>
             <div class="navbar-item">
-              <button type="button"
-                      @click="document.getElementById('logout-form').requestSubmit()">Logout</button>
+              <button type="submit" form="logout-form">Logout</button>
             </div>
           {% else %}
             <a class="navbar-item" href="{% url 'account_login' %}">Login</a>
