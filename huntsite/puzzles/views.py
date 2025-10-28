@@ -112,29 +112,54 @@ def puzzle_detail_serverside(request, slug: str):
         form = GuessForm(request.POST, slug=slug)
         if form.is_valid():
             guess_text = form.cleaned_data["guess"]
-            evaluation, message = puzzle_services.guess_submit(puzzle, request.user, guess_text)
-            context["evaluation_message"] = message
+            guess_result = puzzle_services.guess_submit(puzzle, request.user, guess_text)
+            context["guess_result"] = guess_result
+            context["evaluation_message"] = guess_result.message
 
             # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
-            if evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
+            if guess_result.evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
                 PuzzleType.META,
                 PuzzleType.SECRET_META,
                 PuzzleType.SUPERMETA,
             ):
                 context["post_story_content"] = puzzle.render_post_story_content()
+            # If discovered secrets for the first time, add a message
+            if guess_result.discovered_secret:
+                messages.success(
+                    request,
+                    'Huh? A secret answer? Keep quiet about it, and see the "🔍 Secret?" page.',
+                )
+            # If unlocked supermeta, add a message
+            if guess_result.unlocked_supermeta:
+                messages.success(
+                    request,
+                    "You've unlocked the finale puzzle!",
+                )
+            # If unlocked secret meta, add a message
+            if guess_result.unlocked_secret_meta:
+                messages.success(
+                    request,
+                    "You've unlocked a secret metapuzzle!",
+                )
         else:
+            payload = dict(request.POST.copy())
+            if "csrfmiddlewaretoken" in payload:
+                del payload["csrfmiddlewaretoken"]
             logger.error(
                 f"Team '{request.user.team_name}' ({request.user.username}) submitted "
-                f"invalid guess for puzzle {puzzle}: {request.POST}",
+                f"invalid guess for puzzle {puzzle}.",
                 event="guess_invalid",
                 user=request.user,
                 puzzle=puzzle,
                 puzzle_key=puzzle.natural_key,
                 puzzle_type=puzzle.puzzle_type,
                 form_errors=form.errors,
-                payload=request.POST,
+                payload=payload,
             )
-            context["evaluation_message"] = "Sorry, something went wrong!"
+            context["evaluation_message"] = (
+                "Sorry, something went wrong with the answer checker! "
+                "Hunt organizers have been notified."
+            )
 
         all_puzzle_guesses = puzzle_services.guess_list_for_puzzle_and_user(
             puzzle=puzzle,

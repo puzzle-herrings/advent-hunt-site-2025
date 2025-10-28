@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Iterable
 
 from django.core.exceptions import PermissionDenied
@@ -27,6 +28,15 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
 }
 
 
+@dataclass
+class GuessResult:
+    evaluation: GuessEvaluation | object
+    message: str
+    discovered_secret: bool = False
+    unlocked_secret_meta: bool = False
+    unlocked_supermeta: bool = False
+
+
 @transaction.atomic
 def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEvaluation, str]:
     """Function to handle the submission of a guess to a puzzle."""
@@ -49,7 +59,10 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             user=user, puzzle=puzzle, text_normalized=guess_text_normalized
         ).exists():
             logger.info("Guess was 'already_submitted'.", event="guess_already_submitted")
-            return ALREADY_SUBMITTED, GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED]
+            return GuessResult(
+                evaluation=ALREADY_SUBMITTED,
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED],
+            )
 
         for intermediate_answer in puzzle.intermediate_answers.all():
             if intermediate_answer.answer_normalized == guess_text_normalized:
@@ -83,6 +96,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         guess.full_clean()
         guess.save()
 
+        guess_result = GuessResult(evaluation=evaluation, message=message)
+
         if evaluation == GuessEvaluation.CORRECT:
             solve = Solve(user=user, puzzle=puzzle, is_secret=False)
             solve.full_clean()
@@ -102,6 +117,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
                 # Check for supermeta unlock
                 if state.meta_solve_count >= 4:
                     supermeta_unlock(user)
+                    guess_result.unlocked_supermeta = True
 
         elif evaluation == GuessEvaluation.SECRET:
             solve = Solve(user=user, puzzle=puzzle, is_secret=True)
@@ -112,7 +128,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
                 f"for puzzle '{puzzle}'!",
                 event="puzzle_secret_solved",
             )
-            mark_discovered_secrets(user)
+            _, guess_result.discovered_secret = mark_discovered_secrets(user)
 
             # Increment secret solve count
             state = user.puzzle_state
@@ -122,13 +138,15 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             # Check for secret meta unlock
             if state.secret_solve_count >= 3:
                 secret_meta_unlock(user)
+                guess_result.unlocked_secret_meta = True
 
-        return evaluation, message
+        return guess_result
 
 
 @transaction.atomic
 def mark_discovered_secrets(user: User):
-    """Mark a user as having discovered secrets."""
+    """Mark a user as having discovered secrets. Returns a tuple of (PuzzleState, bool) where the
+    bool indicates whether this is the first time they have discovered secrets."""
     state = user.puzzle_state
     if not state.has_discovered_secrets:
         state.has_discovered_secrets = True
@@ -138,7 +156,8 @@ def mark_discovered_secrets(user: User):
             "for the first time.",
             event="secrets_discovered",
         )
-    return state
+        return state, True
+    return state, False
 
 
 @transaction.atomic
