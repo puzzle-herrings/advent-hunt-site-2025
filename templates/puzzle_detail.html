@@ -4,13 +4,29 @@
 {% load partials %}
 {# Guess List Table #}
 {% partialdef guess_list %}
-{% if evaluation_message %}
-  <p id="evaluation-message" class="block">{{ evaluation_message }}</p>
-  {% if post_story_content %}
-    <div id="evaluation-post-story" class="content block">{{ post_story_content|safe }}</div>
-  {% endif %}
+{% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message }}</p>{% endif %}
+{% if post_story_content %}
+  <div id="evaluation-post-story" class="content block">{{ post_story_content|safe }}</div>
 {% endif %}
-<table class="guess-list-table table">
+{% if guess_result.discovered_secret %}
+  <p id="secret-discovered-message" class="block">
+    <i class="bi bi-question-circle-fill"></i> Huh? A secret answer? Keep quiet about it, and see the
+    <a href="{% url 'secret_leaderboard' %}">🔍 Secret?</a> page.
+  </p>
+{% endif %}
+{% if guess_result.unlocked_supermeta %}
+  <p id="supermeta-unlocked-message" class="block">
+    <i class="bi bi-exclamation-circle"></i> You've unlocked the finale puzzle! It can be found on the
+    <a href="{% url 'puzzle_list' %}">Puzzles</a> page.
+  </p>
+{% endif %}
+{% if guess_result.unlocked_secret_meta %}
+  <p id="secret-meta-unlocked-message" class="block">
+    <i class="bi bi-exclamation-circle"></i> You've unlocked a secret metapuzzle! It can be found on the
+    <a href="{% url 'puzzle_list' %}">Puzzles</a> page.
+  </p>
+{% endif %}
+<table class="guess-list-table table block">
   <thead>
     <tr>
       <th scope="col" align="left">Guess</th>

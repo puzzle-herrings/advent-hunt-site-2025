@@ -1,10 +1,18 @@
+from dataclasses import dataclass
 from typing import Iterable
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from loguru import logger
 
-from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, Solve
+from huntsite.puzzles.models import (
+    Guess,
+    GuessEvaluation,
+    Puzzle,
+    PuzzleType,
+    Solve,
+    UserPuzzleState,
+)
 from huntsite.puzzles.utils import normalize_answer
 from huntsite.users.models import User
 from huntsite.users.utils import is_tester
@@ -27,8 +35,21 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
 }
 
 
+@dataclass
+class GuessResult:
+    evaluation: GuessEvaluation | object
+    message: str
+    discovered_secret: bool = False
+    unlocked_secret_meta: bool = False
+    unlocked_supermeta: bool = False
+
+
+SECRET_META_UNLOCK_SOLVE_COUNT = 3
+SUPERMETA_UNLOCK_META_SOLVE_COUNT = 4
+
+
 @transaction.atomic
-def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEvaluation, str]:
+def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
     """Function to handle the submission of a guess to a puzzle."""
     with logger.contextualize(
         puzzle=puzzle.title,
@@ -49,7 +70,10 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             user=user, puzzle=puzzle, text_normalized=guess_text_normalized
         ).exists():
             logger.info("Guess was 'already_submitted'.", event="guess_already_submitted")
-            return ALREADY_SUBMITTED, GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED]
+            return GuessResult(
+                evaluation=ALREADY_SUBMITTED,
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED],
+            )
 
         for intermediate_answer in puzzle.intermediate_answers.all():
             if intermediate_answer.answer_normalized == guess_text_normalized:
@@ -83,6 +107,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
         guess.full_clean()
         guess.save()
 
+        guess_result = GuessResult(evaluation=evaluation, message=message)
+
         if evaluation == GuessEvaluation.CORRECT:
             solve = Solve(user=user, puzzle=puzzle, is_secret=False)
             solve.full_clean()
@@ -100,8 +126,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
                 state.save(update_fields=["meta_solve_count"])
 
                 # Check for supermeta unlock
-                if state.meta_solve_count >= 4:
-                    supermeta_unlock(user)
+                if state.meta_solve_count >= SUPERMETA_UNLOCK_META_SOLVE_COUNT:
+                    _, guess_result.unlocked_supermeta = supermeta_unlock(user)
 
         elif evaluation == GuessEvaluation.SECRET:
             solve = Solve(user=user, puzzle=puzzle, is_secret=True)
@@ -112,7 +138,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
                 f"for puzzle '{puzzle}'!",
                 event="puzzle_secret_solved",
             )
-            mark_discovered_secrets(user)
+            _, guess_result.discovered_secret = mark_discovered_secrets(user)
 
             # Increment secret solve count
             state = user.puzzle_state
@@ -120,15 +146,16 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             state.save(update_fields=["secret_solve_count"])
 
             # Check for secret meta unlock
-            if state.secret_solve_count >= 3:
-                secret_meta_unlock(user)
+            if state.secret_solve_count >= SECRET_META_UNLOCK_SOLVE_COUNT:
+                _, guess_result.unlocked_secret_meta = secret_meta_unlock(user)
 
-        return evaluation, message
+        return guess_result
 
 
 @transaction.atomic
-def mark_discovered_secrets(user: User):
-    """Mark a user as having discovered secrets."""
+def mark_discovered_secrets(user: User) -> tuple[UserPuzzleState, bool]:
+    """Mark a user as having discovered secrets. Returns a tuple of (PuzzleState, bool) where the
+    bool indicates whether this is the first time they have discovered secrets."""
     state = user.puzzle_state
     if not state.has_discovered_secrets:
         state.has_discovered_secrets = True
@@ -138,12 +165,14 @@ def mark_discovered_secrets(user: User):
             "for the first time.",
             event="secrets_discovered",
         )
-    return state
+        return state, True
+    return state, False
 
 
 @transaction.atomic
-def secret_meta_unlock(user: User):
-    """Unlock the secret meta for a user."""
+def secret_meta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
+    """Unlock the secret meta for a user. Returns a tuple of (PuzzleState, bool) where the bool
+    indicates whether this is the first time they have unlocked the secret meta."""
     state = user.puzzle_state
     if not state.has_secret_meta_unlocked:
         state.has_secret_meta_unlocked = True
@@ -152,12 +181,14 @@ def secret_meta_unlock(user: User):
             f"Team '{user.team_name}' ({user.username}) has unlocked the secret meta.",
             event="secret_meta_unlocked",
         )
-    return state
+        return state, True
+    return state, False
 
 
 @transaction.atomic
-def supermeta_unlock(user: User):
-    """Unlock the supermeta for a user."""
+def supermeta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
+    """Unlock the supermeta for a user. Returns a tuple of (PuzzleState, bool) where the bool
+    indicates whether this is the first time they have unlocked the supermeta."""
     state = user.puzzle_state
     if not state.has_supermeta_unlocked:
         state.has_supermeta_unlocked = True
@@ -166,7 +197,8 @@ def supermeta_unlock(user: User):
             f"Team '{user.team_name}' ({user.username}) has unlocked the supermeta.",
             event="supermeta_unlocked",
         )
-    return state
+        return state, True
+    return state, False
 
 
 @transaction.atomic
