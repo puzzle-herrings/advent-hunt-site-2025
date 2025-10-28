@@ -2,7 +2,8 @@
 <nav class="navbar is-primary"
      role="navigation"
      aria-label="main navigation"
-     x-data="{ open: false }">
+     x-data="{ open: false }"
+     x-on:keydown.escape.window="open = false">
   <div class="container">
     <div class="navbar-brand">
       <a class="navbar-item" href="{% url 'home' %}">
