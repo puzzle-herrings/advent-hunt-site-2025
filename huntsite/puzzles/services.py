@@ -5,7 +5,14 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from loguru import logger
 
-from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, Solve
+from huntsite.puzzles.models import (
+    Guess,
+    GuessEvaluation,
+    Puzzle,
+    PuzzleType,
+    Solve,
+    UserPuzzleState,
+)
 from huntsite.puzzles.utils import normalize_answer
 from huntsite.users.models import User
 from huntsite.users.utils import is_tester
@@ -35,6 +42,10 @@ class GuessResult:
     discovered_secret: bool = False
     unlocked_secret_meta: bool = False
     unlocked_supermeta: bool = False
+
+
+SECRET_META_UNLOCK_SOLVE_COUNT = 3
+SUPERMETA_UNLOCK_META_SOLVE_COUNT = 4
 
 
 @transaction.atomic
@@ -115,9 +126,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
                 state.save(update_fields=["meta_solve_count"])
 
                 # Check for supermeta unlock
-                if state.meta_solve_count >= 4:
-                    supermeta_unlock(user)
-                    guess_result.unlocked_supermeta = True
+                if state.meta_solve_count >= SUPERMETA_UNLOCK_META_SOLVE_COUNT:
+                    _, guess_result.unlocked_supermeta = supermeta_unlock(user)
 
         elif evaluation == GuessEvaluation.SECRET:
             solve = Solve(user=user, puzzle=puzzle, is_secret=True)
@@ -136,15 +146,14 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> tuple[GuessEval
             state.save(update_fields=["secret_solve_count"])
 
             # Check for secret meta unlock
-            if state.secret_solve_count >= 3:
-                secret_meta_unlock(user)
-                guess_result.unlocked_secret_meta = True
+            if state.secret_solve_count >= SECRET_META_UNLOCK_SOLVE_COUNT:
+                _, guess_result.unlocked_secret_meta = secret_meta_unlock(user)
 
         return guess_result
 
 
 @transaction.atomic
-def mark_discovered_secrets(user: User):
+def mark_discovered_secrets(user: User) -> tuple[UserPuzzleState, bool]:
     """Mark a user as having discovered secrets. Returns a tuple of (PuzzleState, bool) where the
     bool indicates whether this is the first time they have discovered secrets."""
     state = user.puzzle_state
@@ -161,8 +170,9 @@ def mark_discovered_secrets(user: User):
 
 
 @transaction.atomic
-def secret_meta_unlock(user: User):
-    """Unlock the secret meta for a user."""
+def secret_meta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
+    """Unlock the secret meta for a user. Returns a tuple of (PuzzleState, bool) where the bool
+    indicates whether this is the first time they have unlocked the secret meta."""
     state = user.puzzle_state
     if not state.has_secret_meta_unlocked:
         state.has_secret_meta_unlocked = True
@@ -171,12 +181,14 @@ def secret_meta_unlock(user: User):
             f"Team '{user.team_name}' ({user.username}) has unlocked the secret meta.",
             event="secret_meta_unlocked",
         )
-    return state
+        return state, True
+    return state, False
 
 
 @transaction.atomic
-def supermeta_unlock(user: User):
-    """Unlock the supermeta for a user."""
+def supermeta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
+    """Unlock the supermeta for a user. Returns a tuple of (PuzzleState, bool) where the bool
+    indicates whether this is the first time they have unlocked the supermeta."""
     state = user.puzzle_state
     if not state.has_supermeta_unlocked:
         state.has_supermeta_unlocked = True
@@ -185,7 +197,8 @@ def supermeta_unlock(user: User):
             f"Team '{user.team_name}' ({user.username}) has unlocked the supermeta.",
             event="supermeta_unlocked",
         )
-    return state
+        return state, True
+    return state, False
 
 
 @transaction.atomic
