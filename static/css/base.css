@@ -334,5 +334,17 @@ footer.footer {
     background-color: var(--bulma-scheme-main);
 }
 
+/* Icons */
+
+i.bold-icon {
+    -webkit-text-stroke: 1px currentColor;
+}
+
+/* Buttons */
+
+.button.thick-border {
+    outline: 1px solid currentColor;
+}
+
 /* Alpine.js x-cloak support */
 [x-cloak] { display: none !important; }
