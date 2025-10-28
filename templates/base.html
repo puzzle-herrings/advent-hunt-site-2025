@@ -102,9 +102,11 @@
         </div>
       </section>
     {% endblock body %}
-    <form id="logout-form" method="post" action="{% url 'account_logout' %}">
+    <form id="logout-form"
+          method="post"
+          action="{% url 'account_logout' %}"
+          hidden>
       {% csrf_token %}
-      <input type="hidden">
     </form>
     {% if user|is_tester %}
       {% include "partials/tester_controls.html" %}
