@@ -19,14 +19,12 @@
         {% else %}
           {% comment %} Hunt Live Logo {% endcomment %}
           <picture>
-            <source srcset="{% static 'santa-missing-dark/icon.svg' %}"
-                    width="56"
-                    height="56"
+            <source srcset="{% static 'icons/calendar-light-on-dark/calendar-light-on-dark-transparent.svg' %}"
                     type="image/svg+xml">
-            <img src="{% static 'santa-missing-dark/icon-56.png' %}"
-                 width="56"
-                 height="56"
-                 alt="Silhouette of Santa with a question mark" />
+            <img src="{% static 'icons/calendar-light-on-dark/calendar-light-on-dark-transparent-32.png' %}"
+                 width="32"
+                 height="32"
+                 alt="Calendar" />
           </picture>
         {% endif %}
         <span class="sketchserif">Advent Hunt '25</span>

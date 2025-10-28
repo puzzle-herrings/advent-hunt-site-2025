@@ -25,7 +25,7 @@
     {% endif %}
     <!-- Favicons -->
     {% if hunt_state == HuntState.PREHUNT %}
-      {% comment %} Normal Santa Logo {% endcomment %}
+      {% comment %} Prehunt Logo {% endcomment %}
       <link rel="icon"
             href="{% static 'icons/calendar-light-on-dark/favicon.ico' %}"
             sizes="32x32">
@@ -38,18 +38,18 @@
       <link rel="manifest"
             href="{% static 'icons/calendar-light-on-dark/manifest.webmanifest' %}">
     {% else %}
-      {% comment %} Santa Missing Logo {% endcomment %}
+      {% comment %} Hunt Live Logo {% endcomment %}
       <link rel="icon"
-            href="{% static 'santa-missing-dark/favicon.ico' %}"
+            href="{% static 'icons/calendar-light-on-dark/favicon.ico' %}"
             sizes="32x32">
       <link rel="icon"
-            href="{% static 'santa-missing-dark/icon.svg' %}"
+            href="{% static 'icons/calendar-light-on-dark/icon.svg' %}"
             sizes="any"
             type="image/svg+xml">
       <link rel="apple-touch-icon"
-            href="{% static 'santa-missing-dark/apple-touch-icon.png' %}">
+            href="{% static 'icons/calendar-light-on-dark/apple-touch-icon.png' %}">
       <link rel="manifest"
-            href="{% static 'santa-missing-dark/site.webmanifest' %}">
+            href="{% static 'icons/calendar-light-on-dark/manifest.webmanifest' %}">
     {% endif %}
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/versions/bulma-no-dark-mode.min.css"
