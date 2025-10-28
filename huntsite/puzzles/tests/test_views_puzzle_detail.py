@@ -1,4 +1,7 @@
+from string import ascii_uppercase
+
 from bs4 import BeautifulSoup
+from django.contrib.messages import get_messages
 from django.test import Client
 from django.utils import dateformat, timezone
 import pytest
@@ -14,6 +17,8 @@ from huntsite.puzzles.factories import (
     SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import (
+    SECRET_META_UNLOCK_SOLVE_COUNT,
+    SUPERMETA_UNLOCK_META_SOLVE_COUNT,
     guess_list_for_puzzle_and_user,
     guess_submit,
     secret_meta_unlock,
@@ -24,7 +29,7 @@ from huntsite.users.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_puzzle_detail_auth(client):
+def test_puzzle_detail_requires_login(client):
     """Puzzle detail page requires logged in user."""
     puzzle = FeederPuzzleFactory()
 
@@ -738,6 +743,117 @@ def test_puzzle_guess_submit_post_story_content(client):
         post_story = soup.find(id="evaluation-post-story")
         assert post_story
         assert puzzle.render_post_story_content() in post_story.decode_contents()
+
+
+def test_puzzle_guess_submit_discover_secrets(client):
+    """Submitting a secret answer for the first time should give appropriate message."""
+    puzzle = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        answer="BORING ANSWER",
+        secret_answer="TOP SECRET",
+    )
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Normal answer, no secret discovered message
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "BORING ANSWER"})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-discovered-message")
+    messages = list(get_messages(response.wsgi_request))
+    assert len(messages) == 0
+
+    # Secret answer, should have secret discovered message
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "TOP SECRET"})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="secret-discovered-message")
+    messages = list(get_messages(response.wsgi_request))
+    assert len(messages) == 1
+    assert "Huh?" in str(messages[0])
+
+    # Make a request to consume messages
+    response = client.get(puzzle.get_absolute_url())
+
+    # Second puzzle, should not have secret discovered message again
+    puzzle2 = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        secret_answer="ANOTHER SECRET",
+    )
+    response = client.post(puzzle2.get_absolute_url(), data={"guess": "ANOTHER SECRET"})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-discovered-message")
+    messages = list(get_messages(response.wsgi_request))
+    assert len(messages) == 0
+
+
+def test_puzzle_guess_submit_unlock_secret_meta(client):
+    """Solving enough puzzles to unlock secret meta should give appropriate notification about
+    secret meta unlock."""
+    puzzles = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}")
+        for i in range(SECRET_META_UNLOCK_SOLVE_COUNT + 1)
+    ]
+
+    user = UserFactory()
+    client.force_login(user)
+    for i, puzzle in enumerate(puzzles):
+        # Submit secret answer
+        response = client.post(puzzle.get_absolute_url(), data={"guess": puzzle.secret_answer})
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        if i == 0:
+            # First secret puzzle solved, discover secret message only
+            assert not soup.find(id="secret-meta-unlocked-message")
+            messages = list(get_messages(response.wsgi_request))
+            assert len(messages) == 1
+            assert "You've unlocked a secret meta puzzle!" not in str(messages[0])
+            # Make a request to consume messages
+            response = client.get(puzzle.get_absolute_url())
+        elif i < SECRET_META_UNLOCK_SOLVE_COUNT - 1:
+            # Not enough puzzles solved yet, no secret meta unlocked message
+            assert not soup.find(id="secret-meta-unlocked-message")
+            messages = list(get_messages(response.wsgi_request))
+            assert len(messages) == 0
+        elif i == SECRET_META_UNLOCK_SOLVE_COUNT - 1:
+            # Enough puzzles solved, should have secret meta unlocked message
+            assert soup.find(id="secret-meta-unlocked-message")
+            messages = list(get_messages(response.wsgi_request))
+            assert len(messages) == 1
+            assert "You've unlocked a secret metapuzzle!" in str(messages[0])
+            # Make a request to consume messages
+            response = client.get(puzzle.get_absolute_url())
+        else:
+            # Further puzzles solved, no additional secret meta unlocked message
+            assert not soup.find(id="secret-meta-unlocked-message")
+            messages = list(get_messages(response.wsgi_request))
+            assert len(messages) == 0
+
+
+def test_puzzle_guess_submit_unlock_supermeta(client):
+    """Solving all meta puzzles should give appropriate supermeta unlocked message."""
+    metas = [MetaPuzzleFactory() for _ in range(SUPERMETA_UNLOCK_META_SOLVE_COUNT)]
+
+    user = UserFactory()
+    client.force_login(user)
+    for i, meta in enumerate(metas):
+        # Solve meta
+        response = client.post(meta.get_absolute_url(), data={"guess": meta.answer})
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        if i < 3:
+            # Not all metas solved yet, no supermeta unlocked message
+            assert not soup.find(id="supermeta-unlocked-message")
+            messages = list(get_messages(response.wsgi_request))
+            assert len(messages) == 0
+        else:
+            # All metas solved, should have supermeta unlocked message
+            assert soup.find(id="supermeta-unlocked-message")
+            messages = list(get_messages(response.wsgi_request))
+            assert len(messages) == 1
+            assert "You've unlocked the finale puzzle!" in str(messages[0])
 
 
 def test_puzzle_answer_checker_hunt_state(settings):
