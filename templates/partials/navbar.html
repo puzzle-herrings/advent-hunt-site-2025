@@ -61,9 +61,8 @@
           <a class="navbar-item" href="{% url 'wrapup' %}">Wrap-up</a>
         {% endif %}
         {% if DISCORD_SERVER_LINK and user.is_authenticated and hunt_state < HuntState.ENDED %}
-          <a class="navbar-item"
+          <a class="navbar-item discord-server-link"
              id="discord-server-link"
-             style="column-gap: 0.5rem"
              href="{{ DISCORD_SERVER_LINK }}"><i class="bi bi-discord"></i>Discord</a>
         {% endif %}
       </div>
