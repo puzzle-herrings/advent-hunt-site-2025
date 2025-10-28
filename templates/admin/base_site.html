@@ -1,12 +1,20 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
 {% block extrahead %}
-  <link rel="icon" href="{% static 'santa/favicon.ico' %}" sizes="32x32">
   <link rel="icon"
-        href="{% static 'santa/icon.svg' %}"
+        href="{% static 'icons/calendar-light-on-dark/favicon.ico' %}"
+        sizes="32x32">
+  <link rel="icon"
+        href="{% static 'icons/calendar-light-on-dark/icon.svg' %}"
         sizes="any"
         type="image/svg+xml">
   <link rel="apple-touch-icon"
-        href="{% static 'santa/apple-touch-icon.png' %}">
-  <link rel="manifest" href="{% static 'santa/site.webmanifest' %}">
+        href="{% static 'icons/calendar-light-on-dark/apple-touch-icon.png' %}">
+  <link rel="manifest"
+        href="{% static 'icons/calendar-light-on-dark/manifest.webmanifest' %}">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        integrity="sha256-9kPW/n5nn53j4WMRYAxe9c1rCY96Oogo/MKSVdKzPmI="
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer">
 {% endblock extrahead %}

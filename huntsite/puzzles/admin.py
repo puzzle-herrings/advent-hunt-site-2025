@@ -45,9 +45,18 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         CannedHintInline,
         PuzzleAttributionsEntryInline,
     )
-    list_display = ("symbol", "puzzle_type", "title", "answer", "secret_answer")
+    list_display = ("symbol", "puzzle_type", "title", "page", "answer", "secret_answer")
     list_display_links = ("title",)
     ordering = ("order_by",)
+
+    @admin.display(description="Page", ordering="order_by")
+    @mark_safe
+    def page(self, obj):
+        return (
+            f'<a href="{obj.get_absolute_url()}" style="font-weight: 500;" target="_blank">'
+            'View puzzle <i class="bi bi-box-arrow-up-right"></i>'
+            "</a>"
+        )
 
     @admin.display(description="Symbol", ordering="order_by")
     @mark_safe
