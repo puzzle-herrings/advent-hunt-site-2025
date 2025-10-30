@@ -21,6 +21,20 @@ class UserQuerySet(models.QuerySet):
     def with_puzzle_state(self):
         return self.select_related("puzzle_state")
 
+    def filter_participants_or_user(self, user):
+        """Filter to only active nonprivileged users and self."""
+        is_participant = (
+            models.Q(is_active=True)
+            & models.Q(is_tester=False)
+            & models.Q(is_organizer=False)
+            & models.Q(is_staff=False)
+            & models.Q(is_superuser=False)
+        )
+        if user.is_authenticated:
+            return self.filter(is_participant | models.Q(id=user.id))
+        else:
+            return self.filter(is_participant)
+
 
 class UserManager(DefaultUserManager.from_queryset(UserQuerySet)):
     pass
