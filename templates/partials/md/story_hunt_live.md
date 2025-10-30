@@ -1,7 +1,7 @@
 "Welcome to the North Pole!" you hear as you step down off the sleigh, freshly arrived after a smooth and on-time flight. The greeting comes from a sharply dressed elf, giving you a warm smile and wave. "I'm Red, Santa's Chief of Staff," he introduces himself. This must be the elf you've been in contact with to coordinate your trip.
 
 <center>
-    <picture class="story-art-red">
+    <picture class="story-art">
         <source srcset="https://storage.adventhunt.com/images/red-173-280-q50.avif 1x,
                         https://storage.adventhunt.com/images/red-346x560-q50.avif 2x,
                         https://storage.adventhunt.com/images/red-519x840-q50.avif 3x"

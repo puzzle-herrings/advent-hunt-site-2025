@@ -51,12 +51,23 @@ picture.splash-image {
     height: 100%;
 }
 
+.story-art {
+    max-height: 320px;
+    width: auto;
+}
+
+.prehunt-story {
+    font-family: 'LM Roman 10', serif;
+}
+
+/* Blocks snowflakes */
 section.in-front {
     position: relative;
     z-index: 100;
     background-color: var(--bulma-body-background-color);
 }
 
+/* Snowflakes */
 :root {
     /* Adjust this value to change how long a full snowflake drift lasts */
     --snowflake-speed: 3s;
@@ -182,10 +193,7 @@ section.in-front {
     --speed-multiplier: 1.25;
 }
 
-img.story-art-red {
-    max-height: 280px;
-    width: auto;
-}
+/* Keep Scrolling Indicator */
 
 .keep-scrolling {
     position: fixed;
@@ -194,7 +202,6 @@ img.story-art-red {
     height: 30px;
     opacity: 0.5;
 }
-
 
 @keyframes jumpInfinite {
     0% {
