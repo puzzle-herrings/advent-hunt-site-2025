@@ -4,27 +4,37 @@
 {% partialdef prehunt_content %}
 <div class="columns is-centered">
   <div class="column is-one-fifth has-text-centered">
-    <picture class="story-art-red">
-      <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-           width="198"
+    <picture class="story-art">
+      <source type="image/avif"
+              srcset="{% static 'images/hunt-folder-1x.avif' %} 1x,
+                      {% static 'images/hunt-folder-2x.avif' %} 2x">
+      <img src="{% static 'images/hunt-folder-1x.png' %}"
+           width="261"
            height="320"
-           alt="Placeholder.">
+           alt="A manila folder with a logo for the High Urgency Negotiations Taskforce.">
     </picture>
   </div>
-  <div class="column is-two-fifths content">{{ content.render_prehunt_story | safe }}</div>
+  <div class="column is-one-quarter">
+    <div class="box content prehunt-story">{{ content.render_prehunt_story | safe }}</div>
+  </div>
 </div>
 {% endpartialdef prehunt_content %}
 {% partialdef live_content %}
 <div class="columns is-centered">
   <div class="column is-one-fifth has-text-centered">
-    <picture class="story-art-red">
-      <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-           width="198"
+    <picture class="story-art">
+      <source type="image/avif"
+              srcset="{% static 'images/hunt-folder-1x.avif' %} 1x,
+                      {% static 'images/hunt-folder-2x.avif' %} 2x">
+      <img src="{% static 'images/hunt-folder-1x.png' %}"
+           width="261"
            height="320"
-           alt="Placeholder.">
+           alt="A manila folder with a logo for the High Urgency Negotiations Taskforce.">
     </picture>
   </div>
-  <div class="column is-two-fifths content">{{ content.render_live_story_preview | safe }}</div>
+  <div class="column is-two-fifths">
+    <div class="box content">{{ content.render_live_story_preview | safe }}</div>
+  </div>
 </div>
 {% endpartialdef live_content %}
 {% block body %}
@@ -39,13 +49,18 @@
       <h1 class="title home-title has-text-centered block">
         <span><span class="home-title-small">the</span> Advent Puzzle Hunt 2025</span>
       </h1>
-      <div class="has-text-centered block">
-        <picture class="splash">
-          <img src="{% static 'images/placeholder-wide-960x593.png' %}"
-               width="960"
-               height="593"
-               alt="Placeholder image.">
-        </picture>
+      <div class="is-flex is-justify-content-center is-align-items-center block">
+        <div class="splash-mask">
+          <picture class="splash-image">
+            <source type="image/avif"
+                    srcset="{% static 'images/airplane-1x.avif' %} 1x,
+                            {% static 'images/airplane-2x.avif' %} 2x">
+            <img src="{% static 'images/airplane-1x.jpg' %}"
+                 width="960"
+                 height="593"
+                 alt="Pen-and-ink drawing of an airplane.">
+          </picture>
+        </div>
       </div>
     </div>
   </section>
