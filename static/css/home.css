@@ -9,9 +9,42 @@ span.home-title-small {
     font-size: 61.8%;
 }
 
-img.splash {
-    max-height: 600px;
-    width: auto;
+div.splash-mask {
+    width: 100%;
+    max-width: calc(600px * (4032 / 2492));
+    aspect-ratio: 4032 / 2492;
+
+    display: flex;
+    justify-content: center; /* centers horizontally */
+    align-items: center;     /* centers vertically */
+
+    mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 98%);
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+    -webkit-mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 98%);
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    overflow: hidden;
+}
+
+picture.splash-image {
+    max-width: 100%;
+    height: auto;
+    animation:
+        bob 3s ease-in-out infinite,
+        flicker 1.5s ease-in-out infinite alternate;
+}
+
+/* Vertical bob animation */
+@keyframes bob {
+  0%   { transform: translateY(0px); }
+  25%  { transform: translateY(-1%); }
+  75%  { transform: translateY(1%); }
+  100% { transform: translateY(0px); }
+}
+@keyframes flicker {
+  from { filter: brightness(1.00) contrast(1.00); }
+  to   { filter: brightness(1.10) contrast(0.90); }
 }
 
 .info-box {
@@ -24,153 +57,129 @@ section.in-front {
     background-color: var(--bulma-body-background-color);
 }
 
-/* https://pajasevi.github.io/CSSnowflakes/ */
-
-.snowflake {
-    color: var(--anti-flash-white);
-    font-size: 2em;
+:root {
+    /* Adjust this value to change how long a full snowflake drift lasts */
+    --snowflake-speed: 3s;
+    --snowflake-distance: 140vh;
 }
 
-.snowflake,
-.snowflake .inner {
-    animation-iteration-count: infinite;
-    animation-play-state: running
-}
-
-@keyframes snowflakes-fall {
-    0% {
-        transform: translateY(0)
-    }
-
-    100% {
-        transform: translateY(110vh)
-    }
-}
-
-@keyframes snowflakes-shake {
-
-    0%,
-    100% {
-        transform: translateX(0)
-    }
-
-    50% {
-        transform: translateX(80px)
-    }
+.snowflakes {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
 }
 
 .snowflake {
     position: absolute;
-    top: -10%;
+    color: var(--anti-flash-white);
+    font-size: 2em;
     z-index: 10;
+    cursor: default;
     -webkit-user-select: none;
     user-select: none;
-    cursor: default;
-    animation-name: snowflakes-shake;
-    animation-duration: 3s;
-    animation-timing-function: ease-in-out
+    --dx: calc(var(--snowflake-distance) * -2.9252948886);
+    --dy: calc(var(--snowflake-distance));
+    animation: snowflake-drift calc(var(--snowflake-speed) * var(--speed-multiplier, 1)) linear infinite;
+    animation-delay: var(--animation-delay, 0s);
+    transform: translate3d(0, 0, 0);
 }
 
 .snowflake .inner {
-    animation-duration: 10s;
-    animation-name: snowflakes-fall;
-    animation-timing-function: linear
+    display: block;
 }
 
-.snowflake:nth-of-type(0) {
-    left: 1%;
-    animation-delay: 0s
+@keyframes snowflake-drift {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+
+    to {
+        transform: translate3d(var(--dx), var(--dy), 0);
+    }
 }
 
-.snowflake:nth-of-type(0) .inner {
-    animation-delay: 0s
-}
-
-.snowflake:first-of-type {
-    left: 10%;
-    animation-delay: 1s
-}
-
-.snowflake:first-of-type .inner,
-.snowflake:nth-of-type(8) .inner {
-    animation-delay: 1s
+.snowflake:nth-of-type(1) {
+    top: -12vh;
+    left: 52vw;
+    --animation-delay: calc(var(--snowflake-speed) * -0.15);
+    --speed-multiplier: 0.95;
 }
 
 .snowflake:nth-of-type(2) {
-    left: 20%;
-    animation-delay: .5s
-}
-
-.snowflake:nth-of-type(2) .inner,
-.snowflake:nth-of-type(6) .inner {
-    animation-delay: 6s
+    top: 4vh;
+    right: -12vh;
+    --animation-delay: calc(var(--snowflake-speed) * -0.40);
+    --speed-multiplier: 1.05;
 }
 
 .snowflake:nth-of-type(3) {
-    left: 30%;
-    animation-delay: 2s
-}
-
-.snowflake:nth-of-type(11) .inner,
-.snowflake:nth-of-type(3) .inner {
-    animation-delay: 4s
+    top: -12vh;
+    left: 60vw;
+    --animation-delay: calc(var(--snowflake-speed) * -0.65);
+    --speed-multiplier: 1.20;
 }
 
 .snowflake:nth-of-type(4) {
-    left: 40%;
-    animation-delay: 2s
-}
-
-.snowflake:nth-of-type(10) .inner,
-.snowflake:nth-of-type(4) .inner {
-    animation-delay: 2s
+    top: 12vh;
+    right: -12vh;
+    --animation-delay: calc(var(--snowflake-speed) * -0.20);
+    --speed-multiplier: 0.85;
 }
 
 .snowflake:nth-of-type(5) {
-    left: 50%;
-    animation-delay: 3s
-}
-
-.snowflake:nth-of-type(5) .inner {
-    animation-delay: 8s
+    top: -12vh;
+    left: 68vw;
+    --animation-delay: calc(var(--snowflake-speed) * -0.90);
+    --speed-multiplier: 0.90;
 }
 
 .snowflake:nth-of-type(6) {
-    left: 60%;
-    animation-delay: 2s
+    top: 22vh;
+    right: -12vh;
+    --animation-delay: calc(var(--snowflake-speed) * -0.55);
+    --speed-multiplier: 1.35;
 }
 
 .snowflake:nth-of-type(7) {
-    left: 70%;
-    animation-delay: 1s
-}
-
-.snowflake:nth-of-type(7) .inner {
-    animation-delay: 2.5s
+    top: -12vh;
+    left: 76vw;
+    --animation-delay: calc(var(--snowflake-speed) * -0.30);
+    --speed-multiplier: 1.10;
 }
 
 .snowflake:nth-of-type(8) {
-    left: 80%;
-    animation-delay: 0s
+    top: 32vh;
+    right: -12vh;
+    --animation-delay: calc(var(--snowflake-speed) * -0.75);
+    --speed-multiplier: 1.15;
 }
 
 .snowflake:nth-of-type(9) {
-    left: 90%;
-    animation-delay: 1.5s
-}
-
-.snowflake:nth-of-type(9) .inner {
-    animation-delay: 3s
+    top: -12vh;
+    left: 84vw;
+    --animation-delay: calc(var(--snowflake-speed) * -0.50);
+    --speed-multiplier: 1.05;
 }
 
 .snowflake:nth-of-type(10) {
-    left: 25%;
-    animation-delay: 0s
+    top: 42vh;
+    right: -12vh;
+    --animation-delay: calc(var(--snowflake-speed) * -0.95);
+    --speed-multiplier: 0.92;
 }
 
 .snowflake:nth-of-type(11) {
-    left: 65%;
-    animation-delay: 2.5s
+    top: -12vh;
+    left: 92vw;
+    --animation-delay: calc(var(--snowflake-speed) * -0.60);
+    --speed-multiplier: 0.88;
+}
+
+.snowflake:nth-of-type(12) {
+    top: 52vh;
+    right: -12vh;
+    --animation-delay: calc(var(--snowflake-speed) * -0.35);
+    --speed-multiplier: 1.25;
 }
 
 img.story-art-red {
