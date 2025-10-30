@@ -22,7 +22,7 @@ def test_team_list_view_correct_teams(client):
     UserFactory(team_name="Team 1")
     UserFactory(team_name="Team 2")
     UserFactory(team_name="Team 3")
-    UserFactory(team_name="Team Test", is_tester=True)
+    tester = UserFactory(team_name="Team Test", is_tester=True)
     UserFactory(team_name="Team Admin", is_staff=True)
     UserFactory(team_name="Team Deactivated", is_active=False)
 
@@ -39,6 +39,17 @@ def test_team_list_view_correct_teams(client):
 
     team_count_p = soup.find("p", id="team-count")
     assert "3" in team_count_p.text
+
+    # Now login as Team Test, verify that they show up but others still don't
+    client.force_login(tester)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    assert "Team 1" in response.content.decode()
+    assert "Team 2" in response.content.decode()
+    assert "Team 3" in response.content.decode()
+    assert "Team Test" in response.content.decode()
+    assert "Team Admin" not in response.content.decode()
+    assert "Team Deactivated" not in response.content.decode()
 
 
 def test_team_list_view_expected_solves(client):

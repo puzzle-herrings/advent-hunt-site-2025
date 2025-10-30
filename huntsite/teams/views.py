@@ -44,10 +44,18 @@ class LeaderboardEntry(NamedTuple):
 def team_list(request):
     """View to display a list of all teams."""
 
-    teams = User.participants.with_flairs().all()
+    teams = User.objects.filter_participants_or_user(request.user).with_flairs().all()
+
+    # Users to include in solve query
+    include_users = ~Q(user__is_tester=True)  # Is not a tester
+    if request.user.is_authenticated:
+        include_users |= Q(user=request.user)  # or is current user
+
     solves = (
-        puzzle_models.Solve.objects.exclude(user__is_tester=True)
+        puzzle_models.Solve.objects.filter(include_users)
+        # Exclude secret solves
         .exclude(is_secret=True)
+        # Exclude non-standard puzzles
         .filter(puzzle__puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES)
         .annotate(puzzle_type=F("puzzle__puzzle_type"))
     )
@@ -148,8 +156,13 @@ def secret_leaderboard(request):
     if not has_discovered_secrets and not is_organizer(request.user):
         raise Http404
 
+    # Users to include in solve query
+    include_users = ~Q(user__is_tester=True)  # Is not a tester
+    if request.user.is_authenticated:
+        include_users |= Q(user=request.user)  # or is current user
+
     solves = (
-        puzzle_models.Solve.objects.exclude(user__is_tester=True)
+        puzzle_models.Solve.objects.filter(include_users)
         .filter(
             # Is secret answer solve
             Q(is_secret=True)
@@ -158,7 +171,12 @@ def secret_leaderboard(request):
         )
         .annotate(puzzle_type=F("puzzle__puzzle_type"))
     )
-    teams = User.participants.with_flairs().filter(solves__in=solves).distinct()
+    teams = (
+        User.objects.filter_participants_or_user(request.user)
+        .with_flairs()
+        .filter(solves__in=solves)
+        .distinct()
+    )
     feeder_puzzles = puzzle_models.Puzzle.objects.filter(
         puzzle_type=puzzle_models.PuzzleType.FEEDER,
         secret_answer__gt="",
