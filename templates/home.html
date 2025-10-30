@@ -39,14 +39,19 @@
       <h1 class="title home-title has-text-centered block">
         <span><span class="home-title-small">the</span> Advent Puzzle Hunt 2025</span>
       </h1>
-      <div class="has-text-centered block">
+      <div class="is-flex is-justify-content-center is-align-items-center block">
         <div class="splash-mask">
-          <picture class="splash">
-            <img class="splash-image"
-                 src="{% static 'images/airplane.jpg' %}"
+          <picture class="splash-image">
+            <source type="image/avif"
+                    srcset="{% static 'images/airplane-1x.avif' %} 1x,
+                            {% static 'images/airplane-2x.avif' %} 2x"
+                    width="960"
+                    height="593"
+                    alt="Pen-and-ink drawing of an airplane.">
+            <img src="{% static 'images/airplane-1x.jpg' %}"
                  width="960"
                  height="593"
-                 alt="Placeholder image.">
+                 alt="Pen-and-ink drawing of an airplane.">
           </picture>
         </div>
       </div>
