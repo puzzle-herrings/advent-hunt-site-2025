@@ -308,7 +308,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CACHES = {}
 
-# Default cache
+# Always have a local cache
+CACHES["local"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+
+# Default cache — use Redis in production if available, otherwise local
 REDIS_URL = env("REDIS_URL", None)
 if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION and REDIS_URL:
     CACHES["default"] = {
@@ -316,14 +319,9 @@ if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION and REDIS_URL:
         "LOCATION": REDIS_URL,
     }
 else:
-    CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    CACHES["default"] = CACHES["local"]
 
-logger.info("Using default cache backend: " + CACHES["default"]["BACKEND"])
-
-# Local cache
-CACHES["local"] = {
-    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-}
+logger.info("Using 'default' cache backend: " + CACHES["default"]["BACKEND"])
 
 # Solo cache
 if env.bool("SOLO_CACHE_ENABLED", default=False):

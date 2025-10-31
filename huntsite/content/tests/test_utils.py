@@ -1,4 +1,4 @@
-from django.core.cache import cache
+from django.core.cache import caches
 import pytest
 
 from huntsite.content.factories import UpdateEntryFactory
@@ -10,6 +10,8 @@ pytestmark = pytest.mark.django_db
 
 @pytest.mark.django_db(transaction=True)
 def test_has_any_update_entries_cache():
+    cache = caches["local"]
+
     # Initially, cache should be empty
     assert cache.get(HAS_ANY_UPDATE_ENTRIES_KEY) is None
 
@@ -22,6 +24,7 @@ def test_has_any_update_entries_cache():
     entry1 = UpdateEntryFactory()
     # The cache should now reflect that there is at least one update entry
     assert get_has_any_update_entries() is True
+    assert cache.get(HAS_ANY_UPDATE_ENTRIES_KEY) is True
 
     # Create another update entry
     entry2 = UpdateEntryFactory()
@@ -37,3 +40,4 @@ def test_has_any_update_entries_cache():
     entry2.delete()
     # The cache should now reflect that there are no update entries
     assert get_has_any_update_entries() is False
+    assert cache.get(HAS_ANY_UPDATE_ENTRIES_KEY) is False
