@@ -58,14 +58,14 @@
         {% endif %}
         <a class="navbar-item" href="{% url 'about' %}">About</a>
         {% if has_any_update_entries %}
-          <a class="navbar-item" href="{% url 'updates' %}">Updates</a>
+          <a class="navbar-item" id="navbar-updates" href="{% url 'updates' %}">Updates</a>
         {% endif %}
         {% if wrapup_is_available %}
-          <a class="navbar-item" href="{% url 'wrapup' %}">Wrap-up</a>
+          <a class="navbar-item" id="navbar-wrapup" href="{% url 'wrapup' %}">Wrap-up</a>
         {% endif %}
         {% if DISCORD_SERVER_LINK and user.is_authenticated and hunt_state < HuntState.ENDED %}
           <a class="navbar-item discord-server-link"
-             id="discord-server-link"
+             id="navbar-discord"
              href="{{ DISCORD_SERVER_LINK }}"><i class="bi bi-discord"></i>Discord</a>
         {% endif %}
       </div>

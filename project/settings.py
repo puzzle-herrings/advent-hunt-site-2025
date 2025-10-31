@@ -306,33 +306,28 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 ## Cache
 
+CACHES = {}
+
+# Default cache
 REDIS_URL = env("REDIS_URL", None)
-if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION:
-    if REDIS_URL:
-        CACHES = {
-            "default": {
-                "BACKEND": "django.core.cache.backends.redis.RedisCache",
-                "LOCATION": REDIS_URL,
-            }
-        }
-    else:
-        CACHES = {
-            "default": {
-                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            }
-        }
-else:
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.dummy.DummyCache",
-        }
+if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION and REDIS_URL:
+    CACHES["default"] = {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
     }
-logger.info("Using cache backend: " + CACHES["default"]["BACKEND"])
+else:
+    CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+
+logger.info("Using default cache backend: " + CACHES["default"]["BACKEND"])
+
+# Local cache
+CACHES["local"] = {
+    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+}
 
 # Solo cache
-
 if env.bool("SOLO_CACHE_ENABLED", default=False):
-    SOLO_CACHE = "default"
+    SOLO_CACHE = "local"
 SOLO_CACHE_TIMEOUT = env.int("SOLO_CACHE_TIMEOUT", default=60 * 5)
 
 ## Sessions

@@ -115,6 +115,25 @@ def test_updates_page(client):
     assert "reindeer" in entries[2].text
 
 
+@pytest.mark.django_db(transaction=True)
+def test_updates_navbar(client):
+    # No update entries - no navbar link
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="navbar-updates")
+
+    # Create an update entry - navbar link should appear
+    UpdateEntryFactory(
+        content="The elves are busy wrapping presents.",
+        published_at=timezone.now() - timedelta(days=1),
+    )
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="navbar-updates")
+
+
 def test_wrapup_navbar(client, settings):
     ## Hunt state is live
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timedelta(days=3)
