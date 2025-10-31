@@ -155,6 +155,7 @@ TEMPLATES = [
                 "huntsite.core.context_processors.announcement_message",
                 "huntsite.core.context_processors.discord_server_link",
                 "huntsite.puzzles.context_processors.user_puzzle_state",
+                "huntsite.content.context_processors.has_any_update_entries",
             ],
         },
     },
@@ -305,33 +306,26 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 ## Cache
 
+CACHES = {}
+
+# Always have a local cache
+CACHES["local"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+
+# Default cache — use Redis in production if available, otherwise local
 REDIS_URL = env("REDIS_URL", None)
-if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION:
-    if REDIS_URL:
-        CACHES = {
-            "default": {
-                "BACKEND": "django.core.cache.backends.redis.RedisCache",
-                "LOCATION": REDIS_URL,
-            }
-        }
-    else:
-        CACHES = {
-            "default": {
-                "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            }
-        }
-else:
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.dummy.DummyCache",
-        }
+if DEPLOY_ENVIRONMENT == DeployEnvironment.PRODUCTION and REDIS_URL:
+    CACHES["default"] = {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
     }
-logger.info("Using cache backend: " + CACHES["default"]["BACKEND"])
+else:
+    CACHES["default"] = CACHES["local"]
+
+logger.info("Using 'default' cache backend: " + CACHES["default"]["BACKEND"])
 
 # Solo cache
-
 if env.bool("SOLO_CACHE_ENABLED", default=False):
-    SOLO_CACHE = "default"
+    SOLO_CACHE = "local"
 SOLO_CACHE_TIMEOUT = env.int("SOLO_CACHE_TIMEOUT", default=60 * 5)
 
 ## Sessions

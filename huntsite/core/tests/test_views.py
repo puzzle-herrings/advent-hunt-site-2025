@@ -161,7 +161,7 @@ def test_discord_server_link(settings):
         assert response.status_code == 200
         assert not response.context.get("DISCORD_SERVER_LINK")
         soup = BeautifulSoup(response.content, "html.parser")
-        assert not soup.find("a", attrs={"id": "discord-server-link"})
+        assert not soup.find("a", attrs={"id": "navbar-discord"})
 
     # Set discord server link
     settings.DISCORD_SERVER_LINK = "https://example.com/discord"
@@ -171,11 +171,11 @@ def test_discord_server_link(settings):
     assert response.status_code == 200
     assert response.context.get("DISCORD_SERVER_LINK")
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find("a", attrs={"id": "discord-server-link"})
+    assert not soup.find("a", attrs={"id": "navbar-discord"})
 
     # Logged in user sees
     response = user1_client.get(reverse("home"))
     assert response.status_code == 200
     assert response.context.get("DISCORD_SERVER_LINK")
     soup = BeautifulSoup(response.content, "html.parser")
-    assert soup.find("a", attrs={"id": "discord-server-link"})
+    assert soup.find("a", attrs={"id": "navbar-discord"})
