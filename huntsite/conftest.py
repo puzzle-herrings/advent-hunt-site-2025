@@ -1,7 +1,5 @@
-# conftest.py
 import uuid
 
-from django.conf import settings as dj_settings
 from django.core.cache import caches
 import pytest
 
