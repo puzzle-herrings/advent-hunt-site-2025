@@ -155,6 +155,7 @@ TEMPLATES = [
                 "huntsite.core.context_processors.announcement_message",
                 "huntsite.core.context_processors.discord_server_link",
                 "huntsite.puzzles.context_processors.user_puzzle_state",
+                "huntsite.content.context_processors.has_any_update_entries",
             ],
         },
     },
