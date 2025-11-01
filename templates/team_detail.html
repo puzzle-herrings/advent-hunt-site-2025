@@ -63,7 +63,7 @@
     </thead>
     <tbody>
       {% for solve in solves %}
-        <tr>
+        <tr id="solve-{% if solve.is_secret %}secret-{% endif %}{{ solve.puzzle.natural_key_slug }}">
           <td>{{ solve.puzzle.symbol }}</td>
           <td>
             {% if solve.is_secret %}
