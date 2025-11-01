@@ -7,10 +7,12 @@ import pytest
 
 from huntsite.content.factories import (
     AboutEntryFactory,
+    AttributionsEntryFactory,
     StoryContentFactory,
     UpdateEntryFactory,
 )
 from huntsite.content.models import WrapupEntry
+from huntsite.puzzles.factories import FeederPuzzleFactory, PuzzleAttributionsEntryFactory
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -65,30 +67,37 @@ def test_about_page(client):
     assert b"go down in history" in response.content
 
 
-# def test_attributions_page(client):
-#     attrs_entry = AttributionsEntryFactory()
-#     puzz_attrs_entry1 = PuzzleAttributionsEntryFactory(
-#         puzzle=FeederPuzzleFactory(available_at=timezone.now() - timedelta(days=2))
-#     )
-#     puzz_attrs_entry2 = PuzzleAttributionsEntryFactory(
-#         puzzle=FeederPuzzleFactory(available_at=timezone.now() - timedelta(days=1))
-#     )
-#     puzz_attrs_entry3 = PuzzleAttributionsEntryFactory(
-#         puzzle=FeederPuzzleFactory(available_at=timezone.now() + timedelta(days=1))
-#     )
-#     puzz_attrs_entry4 = PuzzleAttributionsEntryFactory(
-#         puzzle=FeederPuzzleFactory(available_at=timezone.now() + timedelta(days=2))
-#     )
-#     extra_puzz = FeederPuzzleFactory()
+def test_attributions_page(client, settings):
+    # By default, attributions page is disabled
+    response = client.get(reverse("attributions"))
+    assert response.status_code == 404
 
-#     response = client.get("/attributions/")
-#     assert response.status_code == 200
-#     assert attrs_entry.title in response.content.decode()
-#     assert puzz_attrs_entry1.puzzle.title in response.content.decode()
-#     assert puzz_attrs_entry2.puzzle.title in response.content.decode()
-#     assert puzz_attrs_entry3.puzzle.title not in response.content.decode()
-#     assert puzz_attrs_entry4.puzzle.title not in response.content.decode()
-#     assert extra_puzz.title not in response.content.decode()
+    # Enable attributions page
+    settings.ATTRIBUTIONS_PAGE_ENABLED = True
+
+    attrs_entry = AttributionsEntryFactory()
+    puzz_attrs_entry1 = PuzzleAttributionsEntryFactory(
+        puzzle=FeederPuzzleFactory(available_at=timezone.now() - timedelta(days=2))
+    )
+    puzz_attrs_entry2 = PuzzleAttributionsEntryFactory(
+        puzzle=FeederPuzzleFactory(available_at=timezone.now() - timedelta(days=1))
+    )
+    puzz_attrs_entry3 = PuzzleAttributionsEntryFactory(
+        puzzle=FeederPuzzleFactory(available_at=timezone.now() + timedelta(days=1))
+    )
+    puzz_attrs_entry4 = PuzzleAttributionsEntryFactory(
+        puzzle=FeederPuzzleFactory(available_at=timezone.now() + timedelta(days=2))
+    )
+    extra_puzz = FeederPuzzleFactory()
+
+    response = client.get(reverse("attributions"))
+    assert response.status_code == 200
+    assert attrs_entry.title in response.content.decode()
+    assert puzz_attrs_entry1.puzzle.title in response.content.decode()
+    assert puzz_attrs_entry2.puzzle.title in response.content.decode()
+    assert puzz_attrs_entry3.puzzle.title not in response.content.decode()
+    assert puzz_attrs_entry4.puzzle.title not in response.content.decode()
+    assert extra_puzz.title not in response.content.decode()
 
 
 def test_updates_page(client):

@@ -14,7 +14,7 @@
            alt="A manila folder with a logo for the High Urgency Negotiations Taskforce.">
     </picture>
   </div>
-  <div class="column is-one-quarter">
+  <div class="column is-half-tablet is-two-fifths-desktop is-one-third-widescreen is-one-quarter-fullhd">
     <div class="box content prehunt-story">{{ content.render_prehunt_story | safe }}</div>
   </div>
 </div>
@@ -65,11 +65,13 @@
     </div>
   </section>
   <section class="section in-front">
-    {% if hunt_state == HuntState.PREHUNT %}
-      {% partial prehunt_content %}
-    {% else %}
-      {% partial live_content %}
-    {% endif %}
+    <div class="container">
+      {% if hunt_state == HuntState.PREHUNT %}
+        {% partial prehunt_content %}
+      {% else %}
+        {% partial live_content %}
+      {% endif %}
+    </div>
   </section>
   <section class="in-front">
     <div class="container">
@@ -166,15 +168,22 @@
 {% block footer %}
   <footer class="footer">
     <div class="content container">
-      <nav class="level">
-        <div class="level-item has-text-centered has-text-grey">
-          <p>Copyright © 2025 Peppermint Herrings 🎏</p>
+      <div class="columns is-centered">
+        <div class="column is-two-thirds">
+          <nav class="level">
+            <div class="level-item is-justify-content-start has-text-grey">
+              <p>Copyright © 2025 Peppermint Herrings 🎏</p>
+            </div>
+            <div class="level-item is-justify-content-end has-text-grey">
+              <a href="{% url 'about' %}">About</a>
+              {% if attributions_page_enabled %}
+                &nbsp;•&nbsp;
+                <a href="{% url 'attributions' %}">Attributions</a>
+              {% endif %}
+            </div>
+          </nav>
         </div>
-        <div class="level-item has-text-centered has-text-grey">
-          <a href="{% url 'about' %}">About</a>&nbsp;•&nbsp;
-          <a href="{% url 'attributions' %}">Attributions</a>
-        </div>
-      </nav>
+      </div>
     </div>
   </footer>
 {% endblock footer %}
