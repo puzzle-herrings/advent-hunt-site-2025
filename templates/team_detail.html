@@ -55,6 +55,8 @@
   <table class="table block">
     <thead>
       <tr>
+        <th scope="col"></th>
+        <th scope="col"></th>
         <th scope="col">Puzzle</th>
         {% if is_self %}<th scope="col">Solve Time</th>{% endif %}
       </tr>
@@ -62,6 +64,14 @@
     <tbody>
       {% for solve in solves %}
         <tr>
+          <td>{{ solve.puzzle.symbol }}</td>
+          <td>
+            {% if solve.is_secret %}
+              <span data-tts aria-label="Secret answer">🔍</span>
+            {% else %}
+              ✅
+            {% endif %}
+          </td>
           <td>{{ solve.puzzle.title }}</td>
           {% if is_self %}
             <td>{% include "partials/timestamp.html" with value=solve.created_at %}</td>
