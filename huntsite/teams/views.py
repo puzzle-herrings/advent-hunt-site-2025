@@ -11,21 +11,46 @@ from django.views.decorators.http import require_safe
 
 from huntsite.content.models import StoryContent
 from huntsite.puzzles import models as puzzle_models
-from huntsite.puzzles import services as puzzle_services
 from huntsite.users.models import User
-from huntsite.users.utils import is_organizer, is_tester
+from huntsite.users.utils import is_organizer
 
 
 @require_safe
 def team_detail(request, pk: int):
     """View to display the team profile of the user."""
-    if is_organizer(request.user) or is_tester(request.user):
-        user_manager = User.objects
+    if is_organizer(request.user):
+        # Organizer can view anybody
+        user_queryset = User.objects
     else:
-        user_manager = User.participants
-    team = get_object_or_404(user_manager.with_profile().with_flairs(), pk=pk)
+        # Everyone else should only view participants or self
+        user_queryset = User.objects.filter_participants_or_user(request.user)
+    team = get_object_or_404(user_queryset.with_profile().with_flairs(), pk=pk)
 
-    solves = puzzle_services.solve_list_for_user(user=team).select_related("puzzle")
+    solves = puzzle_models.Solve.objects.filter(user=team).select_related("puzzle")
+
+    # Viewing self or is organizer, include all
+    if request.user == team or is_organizer(request.user):
+        pass
+    # If anonymous or user hasn't discovered secrets, exclude secret solves
+    elif not request.user.is_authenticated or not request.user.puzzle_state.has_discovered_secrets:
+        solves = solves.exclude(is_secret=True).exclude(
+            puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META
+        )
+    # Viewing another user who has discovered secrets
+    else:
+        # Check for which secret answers current user has discovered and filter to matching ones
+        self_secret_solves = (
+            puzzle_models.Solve.objects.filter(user=request.user)
+            .filter(
+                Q(is_secret=True) | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+            )
+            .values_list("puzzle_id", flat=True)
+        )
+        solves = solves.filter(
+            (Q(is_secret=False) & ~Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META))
+            | Q(puzzle_id__in=self_secret_solves)
+        )
+
     context = {
         "team": team,
         "solves": solves,

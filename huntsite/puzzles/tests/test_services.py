@@ -10,7 +10,6 @@ from huntsite.puzzles.models import Guess, Solve
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
     guess_submit,
-    solve_list_for_user,
 )
 from huntsite.users.factories import UserFactory
 
@@ -159,22 +158,6 @@ def test_guess_submit_secret_answer(puzzle_factory):
     assert Guess.objects.filter(puzzle=puzzle, user=user2).count() == 2
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=False).exists()
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=True).exists()
-
-
-def test_solve_list_for_user():
-    solved_puzzles = [FeederPuzzleFactory() for _ in range(3)]
-    _ = [FeederPuzzleFactory() for _ in range(3)]  # Extra unsolved puzzles
-
-    user = UserFactory()
-
-    # No solves should exist
-    solve_list_for_user(user).count() == 0
-
-    for puzzle in solved_puzzles:
-        guess_submit(puzzle, user, puzzle.answer)
-    assert solve_list_for_user(user).count() == 3
-    # reverse order of solving
-    assert [solve.puzzle for solve in solve_list_for_user(user)] == solved_puzzles[::-1]
 
 
 def test_unlock_supermeta():

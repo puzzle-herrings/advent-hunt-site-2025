@@ -16,8 +16,9 @@ env = Env()
 env.read_env()
 
 ANY_PROGRESS_PROP = 0.8
-PUZZLE_STARTED_PROP = 0.4
+PUZZLE_STARTED_PROP = 0.6
 PUZZLE_SOLVED_PROP = 0.75
+SECRET_SOLVED_PROP = 0.50
 INCORRECTED_GUESS_MAX = 10
 
 USER_FLAIR_PROP = 0.2
@@ -62,10 +63,12 @@ class Command(BaseCommand):
                 )
 
             # Some puzzles have secret answers
+            puzzles_with_secrets = []
             for i in range(0, 24, 4):
                 puzzles[i].secret_answer = puzzle_factories.answer_text_factory()
                 puzzles[i].full_clean()
                 puzzles[i].save()
+                puzzles_with_secrets.append(puzzles[i])
 
             # Puzzle zero has some keep going answers
             for _ in range(7):
@@ -166,10 +169,15 @@ class Command(BaseCommand):
                                 user=user,
                                 guess_text=puzzle_factories.answer_text_factory(),
                             )
-                    if random.random() < PUZZLE_SOLVED_PROP:
-                        puzzle_services.guess_submit(
-                            puzzle=puzzle, user=user, guess_text=puzzle.answer
-                        )
+                        if random.random() < PUZZLE_SOLVED_PROP:
+                            puzzle_services.guess_submit(
+                                puzzle=puzzle, user=user, guess_text=puzzle.answer
+                            )
+                        if puzzle.secret_answer and random.random() < SECRET_SOLVED_PROP:
+                            # Also solve the secret answer
+                            puzzle_services.guess_submit(
+                                puzzle=puzzle, user=user, guess_text=puzzle.secret_answer
+                            )
 
             # Make content
             logger.info("Creating about page content...")

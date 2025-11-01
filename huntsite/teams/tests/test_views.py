@@ -221,11 +221,12 @@ def test_team_view_nonexistent(client):
 
 
 def test_team_view_privileged(client):
-    """Test that only privileged users can view all team profiles."""
+    """Test that only organizers can view all team profiles."""
 
     user1 = UserFactory(team_name="Team 1")
     user2 = UserFactory(team_name="Team 2")
     tester = UserFactory(team_name="Team Test", is_tester=True)
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
     admin = UserFactory(team_name="Team Admin", is_staff=True)
     deactivated = UserFactory(team_name="Team Deactivated", is_active=False)
 
@@ -234,7 +235,7 @@ def test_team_view_privileged(client):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         assert team.team_name in response.content.decode()
-    for team in (tester, admin, deactivated):
+    for team in (tester, organizer, admin, deactivated):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 404
         assert "Not Found" in response.content.decode()
@@ -245,18 +246,121 @@ def test_team_view_privileged(client):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         assert team.team_name in response.content.decode()
-    for team in (tester, admin, deactivated):
+    for team in (tester, organizer, admin, deactivated):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 404
         assert "Not Found" in response.content.decode()
 
-    # tester and admin can view all profiles
-    for current_user in (tester, admin):
-        client.force_login(current_user)
-        for team in (user1, user2, tester, admin, deactivated):
-            response = client.get(reverse("team_detail", args=[team.pk]))
-            assert response.status_code == 200
-            assert team.team_name in response.content.decode()
+    # tester can view nonprivileged and own profile
+    client.force_login(tester)
+    for team in (user1, user2, tester):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 200
+        assert team.team_name in response.content.decode()
+    for team in (organizer, admin, deactivated):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 404
+        assert "Not Found" in response.content.decode()
+
+    # organizer can view all profiles
+    client.force_login(organizer)
+    for team in (user1, user2, tester, organizer, admin, deactivated):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 200
+        assert team.team_name in response.content.decode()
+
+
+def test_team_view_secret_solves(client):
+    """Viewing a team profile should only show secret solves if viewer is allowed to see them."""
+    puzzle1 = FeederPuzzleFactory(answer="ANSWER A", secret_answer="SECRET ANSWER")
+    puzzle2 = FeederPuzzleFactory(answer="ANSWER B")
+    puzzle3 = FeederPuzzleFactory(answer="ANSWER C", secret_answer="ANOTHER SECRET ANSWER")
+    meta = MetaPuzzleFactory(answer="META ANSWER")
+    secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
+    supermeta = SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+
+    team = UserFactory(team_name="Team Inspected")
+    viewer = UserFactory(team_name="Team Viewer")
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
+
+    # Team Inspected has solved everything
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, secret_meta, supermeta):
+        guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer)
+        if puzzle.secret_answer:
+            guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.secret_answer)
+
+    # Anonymous inspects Team Inspected
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see only non-secret solves
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, supermeta):
+        assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
+    for puzzle in (puzzle1, puzzle3, supermeta):
+        assert not soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+    assert not soup.find(id=f"solve-{secret_meta.natural_key_slug}")
+
+    # Team Inspected inspects self and can see everything
+    client.force_login(team)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see all solves
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, secret_meta, supermeta):
+        assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
+        if puzzle.secret_answer:
+            assert soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+
+    # Organizer can also see everything
+    client.force_login(organizer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see all solves
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, secret_meta, supermeta):
+        assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
+        if puzzle.secret_answer:
+            assert soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+
+    # Viewer inspects Team Inspected
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see only non-secret solves
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, supermeta):
+        assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
+    for puzzle in (puzzle1, puzzle3, supermeta):
+        assert not soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+    assert not soup.find(id=f"solve-{secret_meta.natural_key_slug}")
+    # Now viewer solves puzzle1's secret answer
+    guess_submit(puzzle=puzzle1, user=viewer, guess_text=puzzle1.secret_answer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see puzzle1's secret solve now but not puzzle3 or secret meta or supermeta secret
+    assert soup.find(id=f"solve-secret-{puzzle1.natural_key_slug}")
+    for puzzle in (puzzle3, supermeta):
+        assert not soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+    assert not soup.find(id=f"solve-{secret_meta.natural_key_slug}")
+    # Now viewer solves secret meta
+    guess_submit(puzzle=secret_meta, user=viewer, guess_text=secret_meta.answer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see secret meta now
+    assert soup.find(id=f"solve-{secret_meta.natural_key_slug}")
+    # Still does not see puzzle3 or supermeta secret
+    for puzzle in (puzzle3, supermeta):
+        assert not soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+
+    # Now solves supermeta secret
+    guess_submit(puzzle=supermeta, user=viewer, guess_text=supermeta.secret_answer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Expects to see supermeta secret now
+    assert soup.find(id=f"solve-secret-{supermeta.natural_key_slug}")
 
 
 def test_secret_leaderboard_view_access(client):
