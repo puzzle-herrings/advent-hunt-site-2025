@@ -19,13 +19,29 @@ from huntsite.users.utils import is_organizer, is_tester
 @require_safe
 def team_detail(request, pk: int):
     """View to display the team profile of the user."""
-    if is_organizer(request.user) or is_tester(request.user):
+    if is_organizer(request.user):
+        # Organizer can view anybody
         user_manager = User.objects
     else:
-        user_manager = User.participants
+        # Everyone else should only view participants or self
+        user_manager = User.objects.filter_participants_or_user(request.user)
     team = get_object_or_404(user_manager.with_profile().with_flairs(), pk=pk)
 
-    solves = puzzle_services.solve_list_for_user(user=team).select_related("puzzle")
+    solves = puzzle_models.Solve.objects.filter(user=team).select_related("puzzle")
+
+    # If anonymous or user hasn't discovered secrets, exclude secret solves
+    if not request.user.is_authenticated or not request.user.puzzle_state.has_discovered_secrets:
+        solves = solves.exclude(is_secret=True)
+    elif request.user != team:
+        # Check for which secret answers current user has discovered and filter to matching ones
+        self_secret_solves = puzzle_models.Solve.objects.filter(
+            user=request.user, is_secret=True
+        ).values_list("puzzle_id", flat=True)
+        solves = solves.filter(Q(is_secret=False) | Q(puzzle_id__in=self_secret_solves))
+    else:
+        # Viewing self who has discovered secrets, include all
+        pass
+
     context = {
         "team": team,
         "solves": solves,
