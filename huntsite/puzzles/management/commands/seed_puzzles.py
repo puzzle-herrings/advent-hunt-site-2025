@@ -55,7 +55,7 @@ class Command(BaseCommand):
                 defaults = {
                     "title": f"Meta {meta_index}",
                     "slug": f"meta-{meta_index}",
-                    "answer": f"METAPUZZLE {meta_index}",
+                    "answer": f"METAPUZZLE {ascii_uppercase[meta_index - 1]}",
                     "pdf_url": "https://storage.adventhunt.com/PLACEHOLDER.pdf",
                     "icon": meta_icons[meta_index - 1],
                     "pre_story_content": f"This is the pre-story content for Meta {meta_index}.",
