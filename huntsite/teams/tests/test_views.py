@@ -221,11 +221,12 @@ def test_team_view_nonexistent(client):
 
 
 def test_team_view_privileged(client):
-    """Test that only privileged users can view all team profiles."""
+    """Test that only organizers can view all team profiles."""
 
     user1 = UserFactory(team_name="Team 1")
     user2 = UserFactory(team_name="Team 2")
     tester = UserFactory(team_name="Team Test", is_tester=True)
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
     admin = UserFactory(team_name="Team Admin", is_staff=True)
     deactivated = UserFactory(team_name="Team Deactivated", is_active=False)
 
@@ -234,7 +235,7 @@ def test_team_view_privileged(client):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         assert team.team_name in response.content.decode()
-    for team in (tester, admin, deactivated):
+    for team in (tester, organizer, admin, deactivated):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 404
         assert "Not Found" in response.content.decode()
@@ -245,18 +246,28 @@ def test_team_view_privileged(client):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         assert team.team_name in response.content.decode()
-    for team in (tester, admin, deactivated):
+    for team in (tester, organizer, admin, deactivated):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 404
         assert "Not Found" in response.content.decode()
 
-    # tester and admin can view all profiles
-    for current_user in (tester, admin):
-        client.force_login(current_user)
-        for team in (user1, user2, tester, admin, deactivated):
-            response = client.get(reverse("team_detail", args=[team.pk]))
-            assert response.status_code == 200
-            assert team.team_name in response.content.decode()
+    # tester can view nonprivileged and own profile
+    client.force_login(tester)
+    for team in (user1, user2, tester):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 200
+        assert team.team_name in response.content.decode()
+    for team in (organizer, admin, deactivated):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 404
+        assert "Not Found" in response.content.decode()
+
+    # organizer can view all profiles
+    client.force_login(organizer)
+    for team in (user1, user2, tester, organizer, admin, deactivated):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 200
+        assert team.team_name in response.content.decode()
 
 
 def test_secret_leaderboard_view_access(client):
