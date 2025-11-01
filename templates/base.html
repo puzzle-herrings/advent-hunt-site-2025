@@ -121,14 +121,17 @@
         <div class="content container">
           <nav class="level">
             <div class="level-left">
-              <div class="level-item has-text-centered has-text-grey">
+              <div class="level-item has-text-left has-text-grey">
                 <p>Copyright © 2025 Peppermint Herrings 🎏</p>
               </div>
             </div>
             <div class="level-right">
-              <div class="level-item has-text-centered has-text-grey">
-                <a href="{% url 'about' %}">About</a>&nbsp;•&nbsp;
-                <a href="{% url 'attributions' %}">Attributions</a>
+              <div class="level-item has-text-right has-text-grey">
+                <a href="{% url 'about' %}">About</a>
+                {% if attributions_page_enabled %}
+                  &nbsp;•&nbsp;
+                  <a href="{% url 'attributions' %}">Attributions</a>
+                {% endif %}
               </div>
             </div>
           </nav>

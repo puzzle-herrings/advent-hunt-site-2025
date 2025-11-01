@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
@@ -23,12 +24,15 @@ def about_page(request):
 
 @require_safe
 def attributions_page(request):
+    if not settings.ATTRIBUTIONS_PAGE_ENABLED:
+        raise Http404
+
     entries = models.AttributionsEntry.objects.all()
     puzzles = (
-        puzzle_models.Puzzle.available.with_calendar_entry()
+        puzzle_models.Puzzle.objects.filter_visible_for(request.user)
+        .filter(attributions_entry__isnull=False)
         .with_attributions_entry()
         .all()
-        .order_by("calendar_entry__day")
     )
     context = {
         "entries": entries,

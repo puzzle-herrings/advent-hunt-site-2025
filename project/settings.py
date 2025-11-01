@@ -155,7 +155,7 @@ TEMPLATES = [
                 "huntsite.core.context_processors.announcement_message",
                 "huntsite.core.context_processors.discord_server_link",
                 "huntsite.puzzles.context_processors.user_puzzle_state",
-                "huntsite.content.context_processors.has_any_update_entries",
+                "huntsite.content.context_processors.navigation_flags",
             ],
         },
     },
@@ -522,3 +522,6 @@ if ANNOUNCEMENT_MESSAGE := env("ANNOUNCEMENT_MESSAGE", default=None):
 ## Discord Server Link
 if DISCORD_SERVER_LINK := env("DISCORD_SERVER_LINK", default=None):
     logger.info("Discord server link active: " + DISCORD_SERVER_LINK)
+
+## Attributions page
+ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)

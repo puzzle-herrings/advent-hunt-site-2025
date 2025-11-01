@@ -57,7 +57,7 @@
              href="{% url 'secret_leaderboard' %}">🔍 Secret?</a>
         {% endif %}
         <a class="navbar-item" href="{% url 'about' %}">About</a>
-        {% if has_any_update_entries %}
+        {% if navbar_updates_enabled %}
           <a class="navbar-item" id="navbar-updates" href="{% url 'updates' %}">Updates</a>
         {% endif %}
         {% if wrapup_is_available %}
