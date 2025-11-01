@@ -30,8 +30,8 @@ def attributions_page(request):
     entries = models.AttributionsEntry.objects.all()
     puzzles = (
         puzzle_models.Puzzle.objects.filter_visible_for(request.user)
-        .with_attributions_entry()
         .filter(attributions_entry__isnull=False)
+        .with_attributions_entry()
         .all()
     )
     context = {
