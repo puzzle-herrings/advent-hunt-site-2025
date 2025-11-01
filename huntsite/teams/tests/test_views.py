@@ -330,8 +330,9 @@ def test_team_view_secret_solves(client):
     # Expects to see only non-secret solves
     for puzzle in (puzzle1, puzzle2, puzzle3, meta, supermeta):
         assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
-    for puzzle in (puzzle1, puzzle3, secret_meta, supermeta):
+    for puzzle in (puzzle1, puzzle3, supermeta):
         assert not soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+    assert not soup.find(id=f"solve-{secret_meta.natural_key_slug}")
     # Now viewer solves puzzle1's secret answer
     guess_submit(puzzle=puzzle1, user=viewer, guess_text=puzzle1.secret_answer)
     response = client.get(reverse("team_detail", args=[team.pk]))
