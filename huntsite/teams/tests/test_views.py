@@ -298,7 +298,7 @@ def test_team_view_secret_solves(client):
         assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
     for puzzle in (puzzle1, puzzle3, supermeta):
         assert not soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
-    assert not soup.find(id=f"solve-{secret_meta.natural_key}")
+    assert not soup.find(id=f"solve-{secret_meta.natural_key_slug}")
 
     # Team Inspected inspects self and can see everything
     client.force_login(team)

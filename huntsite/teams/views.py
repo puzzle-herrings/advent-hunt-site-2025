@@ -40,9 +40,6 @@ def team_detail(request, pk: int):
     # Viewing another user who has discovered secrets
     else:
         # Check for which secret answers current user has discovered and filter to matching ones
-        self_secret_solves = puzzle_models.Solve.objects.filter(
-            user=request.user, is_secret=True
-        ).values_list("puzzle_id", flat=True)
         self_secret_solves = (
             puzzle_models.Solve.objects.filter(user=request.user)
             .filter(
