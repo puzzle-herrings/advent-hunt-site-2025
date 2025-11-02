@@ -5,6 +5,7 @@ from time import sleep
 from typing import Collection
 
 from allauth.account.models import EmailAddress
+import anymail.exceptions
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import close_old_connections, transaction
@@ -86,11 +87,16 @@ def _unmark(text: str) -> str:
 def send_email(subject: str, message: str, recipient_list: Collection[str]) -> threading.Thread:
     """Send email to a list of recipients as BCC, with a markdown message converted to both HTML
     and plaintext."""
-    logger.info(f"Sending email with subject '{subject}' to {len(recipient_list)} recipients.")
 
     email_record = EmailRecord(subject=subject, message=message, recipients=list(recipient_list))
     email_record.full_clean()
     email_record.save()
+
+    logger.info(
+        f"Queuing email with subject '{subject}' to {len(recipient_list)} recipients.",
+        email_record_id=email_record.id,
+        event="email_queued",
+    )
 
     message_html = render_to_string("email.html", {"content": markdown.markdown(message)})
     message_plain = _unmark(message)
@@ -129,7 +135,48 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
             bcc=batch,
         )
         email.attach_alternative(message_html, "text/html")
-        email.send()
+
+        # Send email
+        with logger.contextualize(email_record_id=email_record_id, email_subject=subject):
+            try:
+                email.send()
+            except anymail.exceptions.AnymailAPIError as e:
+                if e.status_code == 429:
+                    # 429 Too Many Requests - rate limit exceeded
+                    logger.warning(
+                        f"Email provider service rate limit exceeded: {e}",
+                        exception=e,
+                        event="email_send_rate_limited",
+                    )
+                    # Wait and retry once if we have a Retry-After header
+                    if retry_after := e.response.headers.get("Retry-After"):
+                        sleep(retry_after)
+                        try:
+                            email.send()
+                        except Exception as e:
+                            logger.error(
+                                f"Error sending email batch again after rate limit wait: {e}",
+                                exception=e,
+                                event="email_send_error",
+                            )
+                else:
+                    logger.error(
+                        f"Anymail API error: {e}",
+                        exception=e,
+                        event="email_send_error",
+                    )
+            except anymail.exceptions.AnymailException as e:
+                logger.error(
+                    f"Error sending email batch: {e}",
+                    exception=e,
+                    event="email_send_error",
+                )
+            except Exception as e:
+                logger.error(
+                    f"Unexpected error sending email batch: {e}",
+                    exception=e,
+                    event="email_send_error",
+                )
 
         with transaction.atomic():
             email_record = EmailRecord.objects.get(id=email_record_id)
@@ -145,3 +192,9 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
         email_record.full_clean()
         email_record.save(update_fields=("finished_at",))
     close_old_connections()
+
+    logger.success(
+        f"Finished sending email with subject '{subject}' to {len(recipient_list)} recipients.",
+        email_record_id=email_record_id,
+        event="email_send_complete",
+    )

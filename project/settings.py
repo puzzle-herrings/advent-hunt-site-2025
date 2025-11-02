@@ -430,6 +430,8 @@ CRISPY_TEMPLATE_PACK = "bulma"
 ## Email
 
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+_DEFAULT_EMAIL_BATCH_SIZE = 20
+_DEFAULT_EMAIL_RATE_LIMIT_DELAY = 0  # seconds
 
 if EMAIL_BACKEND == "anymail.backends.mailgun.EmailBackend":
     ANYMAIL = {
@@ -442,6 +444,11 @@ elif EMAIL_BACKEND == "anymail.backends.mailersend.EmailBackend":
         "MAILERSEND_API_TOKEN": env("EMAIL_MAILERSEND_API_TOKEN"),
     }
     EMAIL_FROM_DOMAIN = env("EMAIL_MAILERSEND_DOMAIN")
+    # Mailersend BCC limit is 10 recipients per email
+    _DEFAULT_EMAIL_BATCH_SIZE = 10
+    # MailerSend has a rate limit of 120 requests per minute
+    # https://www.mailersend.com/help/rate-limits-how-to-reduce-403-422-429-errors
+    _DEFAULT_EMAIL_RATE_LIMIT_DELAY = 0.55
 elif EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":
     EMAIL_FROM_DOMAIN = SITE_DOMAIN
 else:
@@ -458,8 +465,10 @@ logger.info("Using email backend: " + EMAIL_BACKEND)
 logger.info("Server emails will be sent from: " + DEFAULT_FROM_EMAIL)
 logger.info("Server emails will have reply-to address: " + EMAIL_REPLY_TO)
 
-EMAIL_BATCH_SIZE = env.int("EMAIL_BATCH_SIZE", default=10)
-EMAIL_RATE_LIMIT_DELAY = 0.1  # seconds
+EMAIL_BATCH_SIZE = env.int("EMAIL_BATCH_SIZE", default=_DEFAULT_EMAIL_BATCH_SIZE)
+EMAIL_RATE_LIMIT_DELAY = env.float(
+    "EMAIL_RATE_LIMIT_DELAY", default=_DEFAULT_EMAIL_RATE_LIMIT_DELAY
+)
 
 ## Error and Performance Monitoring / Sentry
 
