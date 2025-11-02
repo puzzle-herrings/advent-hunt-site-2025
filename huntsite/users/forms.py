@@ -4,6 +4,8 @@ from crispy_bulma.layout import FormGroup, Submit
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import HTML, Field, Layout
 from django import forms
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django_admin_action_forms import AdminActionForm
 
 from huntsite.users import models
@@ -121,7 +123,9 @@ class UsernameUpdateForm(forms.ModelForm):
 
 class SendEmailAdminForm(AdminActionForm):
     subject = forms.CharField(max_length=255)
-    message = forms.CharField(widget=forms.Textarea)
+    message = forms.CharField(
+        widget=forms.Textarea, help_text="The body of the email in markdown."
+    )
 
     class Meta:
         list_objects = True
@@ -135,14 +139,30 @@ class SendEmailToAddressesAdminForm(AdminActionForm):
         help_text="Enter one email address per line.",
     )
     subject = forms.CharField(max_length=255)
-    message = forms.CharField(widget=forms.Textarea)
+    message = forms.CharField(
+        widget=forms.Textarea, help_text="The body of the email in markdown."
+    )
 
     class Meta:
         list_objects = False
 
     def clean_email_addresses(self):
         data = self.cleaned_data["email_addresses"]
-        emails = [line.strip() for line in data.splitlines() if line.strip()]
+        emails = []
+        invalid = []
+        for raw in data.splitlines():
+            email = raw.strip()
+            if not email:
+                continue
+            try:
+                validate_email(email)
+            except ValidationError:
+                invalid.append(email)
+            else:
+                emails.append(email)
+
+        if invalid:
+            raise forms.ValidationError(f"These addresses are not valid: {', '.join(invalid)}")
         if not emails:
             raise forms.ValidationError("Please enter at least one email address.")
         return emails
