@@ -150,7 +150,7 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
                     )
                     # Wait and retry once if we have a Retry-After header
                     if retry_after := e.response.headers.get("Retry-After"):
-                        sleep(retry_after)
+                        sleep(float(retry_after))
                         try:
                             email.send()
                         except Exception as e:
@@ -159,24 +159,28 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
                                 exception=e,
                                 event="email_send_error",
                             )
+                            break
                 else:
                     logger.error(
                         f"Anymail API error: {e}",
                         exception=e,
                         event="email_send_error",
                     )
+                    break
             except anymail.exceptions.AnymailException as e:
                 logger.error(
                     f"Error sending email batch: {e}",
                     exception=e,
                     event="email_send_error",
                 )
+                break
             except Exception as e:
                 logger.error(
                     f"Unexpected error sending email batch: {e}",
                     exception=e,
                     event="email_send_error",
                 )
+                break
 
         with transaction.atomic():
             email_record = EmailRecord.objects.get(id=email_record_id)
