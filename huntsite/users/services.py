@@ -1,17 +1,21 @@
 from io import StringIO
 from itertools import islice
+import threading
 from time import sleep
+from typing import Collection, Iterable, Iterator
 
 from allauth.account.models import EmailAddress
+import anymail.exceptions
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db import transaction
+from django.db import close_old_connections, transaction
 from django.template.loader import render_to_string
+from django.utils import timezone
 from loguru import logger
 import markdown
 from markdown import Markdown
 
-from huntsite.users.models import User
+from huntsite.users.models import EmailRecord, User
 
 
 @transaction.atomic
@@ -76,33 +80,61 @@ __md = Markdown(output_format="plain")
 __md.stripTopLevelTags = False
 
 
-def _unmark(text):
+def _unmark(text: str) -> str:
     return __md.convert(text)
 
 
-EMAIL_BATCH_SIZE = 10
+def send_email(subject: str, message: str, recipient_list: Collection[str]) -> threading.Thread:
+    """Send email to a list of recipients as BCC, with a markdown message converted to both HTML
+    and plaintext."""
+
+    email_record = EmailRecord(subject=subject, message=message, recipients=list(recipient_list))
+    email_record.full_clean()
+    email_record.save()
+
+    logger.info(
+        f"Queuing email with subject '{subject}' to {len(recipient_list)} recipients.",
+        email_record_id=email_record.id,
+        event="email_queued",
+    )
+
+    message_html = render_to_string("email.html", {"content": markdown.markdown(message)})
+    message_plain = _unmark(message)
+
+    kwargs = {
+        "subject": subject,
+        "message_plain": message_plain,
+        "message_html": message_html,
+        "recipient_list": recipient_list,
+        "email_record_id": email_record.id,
+    }
+    thread = threading.Thread(target=_send_email_worker, kwargs=kwargs, name="send_email_worker")
+    thread.start()
+    return thread
 
 
-def batched(iterable, n):
+def _batched(iterable: Iterable, n: int) -> Iterator[tuple]:
     "Batch data into lists of length n. The last batch may be shorter."
     # batched('ABCDEFG', 3) --> ABC DEF G
     it = iter(iterable)
     while True:
-        batch = list(islice(it, n))
+        batch = tuple(islice(it, n))
         if not batch:
             return
         yield batch
 
 
-def send_email(subject, message, recipient_list):
-    """Send email to a list of recipients as BCC, with a markdown message converted to both HTML
-    and plaintext."""
-    logger.info(f"Sending email with subject '{subject}' to {len(recipient_list)} recipients.")
+def _send_email_worker(
+    subject: str,
+    message_plain: str,
+    message_html: str,
+    recipient_list: Collection[str],
+    email_record_id,
+):
+    """Worker function to send emails in batches in a background thread."""
 
-    message_html = render_to_string("email.html", {"content": markdown.markdown(message)})
-    message_plain = _unmark(message)
-
-    for batch in batched(recipient_list, EMAIL_BATCH_SIZE):
+    close_old_connections()
+    for batch in _batched(recipient_list, settings.EMAIL_BATCH_SIZE):
         email = EmailMultiAlternatives(
             subject=subject,
             body=message_plain,
@@ -111,5 +143,89 @@ def send_email(subject, message, recipient_list):
             bcc=batch,
         )
         email.attach_alternative(message_html, "text/html")
-        email.send()
-        sleep(0.1)
+
+        # Send email
+        with logger.contextualize(email_record_id=email_record_id, email_subject=subject):
+            try:
+                email.send()
+                with transaction.atomic():
+                    email_record = EmailRecord.objects.get(id=email_record_id)
+                    email_record.succeeded.extend(batch)
+                    email_record.full_clean()
+                    email_record.save(update_fields=("succeeded",))
+            except anymail.exceptions.AnymailAPIError as e:
+                if e.status_code == 429:
+                    # 429 Too Many Requests - rate limit exceeded
+                    logger.warning(
+                        f"Email provider service rate limit exceeded: {e}",
+                        exception=e,
+                        event="email_send_rate_limited",
+                    )
+                    # Wait and retry once if we have a Retry-After header
+                    if retry_after := e.response.headers.get("Retry-After"):
+                        try:
+                            sleep(float(retry_after))
+                            email.send()
+                            with transaction.atomic():
+                                email_record = EmailRecord.objects.get(id=email_record_id)
+                                email_record.succeeded.extend(batch)
+                                email_record.full_clean()
+                                email_record.save(update_fields=("succeeded",))
+                        except ValueError as e:
+                            if "could not convert string to float" in str(e):
+                                logger.error(
+                                    f"Retry-After header value was not a number: '{retry_after}'. "
+                                    "Did not try again.",
+                                    event="email_send_error",
+                                )
+                            else:
+                                logger.error(
+                                    f"Error sending email batch again after rate limit wait: {e}",
+                                    exception=e,
+                                    event="email_send_error",
+                                )
+                        except Exception as e:
+                            logger.error(
+                                f"Error sending email batch again after rate limit wait: {e}",
+                                exception=e,
+                                event="email_send_error",
+                            )
+                            break
+                else:
+                    logger.error(
+                        f"Anymail API error: {e}",
+                        status_code=e.status_code,
+                        exception=e,
+                        event="email_send_error",
+                    )
+                    break
+            except anymail.exceptions.AnymailError as e:
+                logger.error(
+                    f"Error sending email batch: {e}",
+                    exception=e,
+                    event="email_send_error",
+                )
+                break
+            except Exception as e:
+                logger.error(
+                    f"Unexpected error sending email batch: {e}",
+                    exception=e,
+                    event="email_send_error",
+                )
+                break
+
+        sleep(settings.EMAIL_RATE_LIMIT_DELAY)
+
+    with transaction.atomic():
+        email_record = EmailRecord.objects.get(id=email_record_id)
+        email_record.finished_at = timezone.now()
+        email_record.full_clean()
+        email_record.save(update_fields=("finished_at",))
+    close_old_connections()
+
+    logger.success(
+        f"Finished sending email with subject '{subject}' to {email_record.succeeded_count} "
+        f"out of {email_record.recipients_count} recipients.",
+        email_record_id=email_record_id,
+        event="email_send_complete",
+    )

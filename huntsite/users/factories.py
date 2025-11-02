@@ -29,7 +29,7 @@ class UserFactory(factory.django.DjangoModelFactory):
         model = settings.AUTH_USER_MODEL
         skip_postgeneration_save = True
 
-    username = factory.Faker("user_name")
+    username = factory.Sequence(lambda n: f"user{n}")
     email = factory.Faker("email")
 
     team_name = factory.LazyFunction(team_name_text_factory)

@@ -1,8 +1,6 @@
-import threading
-
 from allauth.account.admin import EmailAddressAdmin as AllAuthEmailAddressAdmin
 from allauth.account.models import EmailAddress
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.safestring import mark_safe
 from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
@@ -82,25 +80,17 @@ class FlairAdmin(admin.ModelAdmin):
 
 @action_with_form(SendEmailAdminForm, description="Send email to selected email addresses")
 def send_email_to_selected(modeladmin, request, queryset, data):
-    recipients = queryset.values_list("email", flat=True)
-    thread = threading.Thread(
-        target=send_email,
-        kwargs=dict(subject=data["subject"], message=data["message"], recipient_list=recipients),
-    )
-    thread.start()
-    modeladmin.message_user(request, f"Email sent to selected {queryset.count()} addresses.")
+    recipients = list(queryset.values_list("email", flat=True))
+    send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
+    modeladmin.message_user(request, f"Queued emails to selected {len(recipients)} addresses.")
 
 
 @action_with_form(SendEmailAdminForm, description="Send email to all email addresses")
 def send_email_to_all(modeladmin, request, data):
     queryset = email_address_select_all_active()
-    recipients = queryset.values_list("email", flat=True)
-    thread = threading.Thread(
-        target=send_email,
-        kwargs=dict(subject=data["subject"], message=data["message"], recipient_list=recipients),
-    )
-    thread.start()
-    modeladmin.message_user(request, f"Email sent to all ({queryset.count()}) addresses.")
+    recipients = list(queryset.values_list("email", flat=True))
+    send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
+    modeladmin.message_user(request, f"Queued emails to all ({len(recipients)}) addresses.")
 
 
 admin.site.unregister(EmailAddress)  # Unregister allauth's default admin
@@ -110,3 +100,60 @@ admin.site.unregister(EmailAddress)  # Unregister allauth's default admin
 class EmailAddressAdmin(NoQuerySetAdminActionsMixin, AllAuthEmailAddressAdmin):
     actions = AllAuthEmailAddressAdmin.actions + [send_email_to_selected, send_email_to_all]
     no_queryset_actions = [send_email_to_all]
+
+
+@admin.action(description="Resend email to failed recipients")
+def resend_email_to_failed_recipients(modeladmin, request, queryset):
+    records = list(queryset)
+    if len(records) != 1:
+        modeladmin.message_user(
+            request,
+            "Please select only one email record at a time to resend emails.",
+            level=messages.ERROR,
+        )
+        return
+    email_record = records[0]
+    succeeded_set = set(email_record.succeeded)
+    recipients = [address for address in email_record.recipients if address not in succeeded_set]
+    if recipients:
+        send_email(
+            subject=email_record.subject,
+            message=email_record.message,
+            recipient_list=recipients,
+        )
+        modeladmin.message_user(
+            request, f"Queued emails to selected {len(recipients)} recipients."
+        )
+    else:
+        modeladmin.message_user(
+            request, "No failed recipients to resend to.", level=messages.ERROR
+        )
+
+
+@admin.register(models.EmailRecord)
+class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = (
+        "subject",
+        "recipients_count",
+        "succeeded_count",
+        "created_at",
+        "finished_at",
+    )
+    ordering = ("-created_at",)
+    actions = [resend_email_to_failed_recipients]
+
+    @admin.display(description="Recipients")
+    def recipients_csv(self, obj):
+        return ", ".join(obj.recipients)
+
+    @admin.display(description="Succeeded")
+    def succeeded_csv(self, obj):
+        return ", ".join(obj.succeeded)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        replace_fields_map = {
+            "recipients": "recipients_csv",
+            "succeeded": "succeeded_csv",
+        }
+        return tuple(replace_fields_map.get(field, field) for field in fields)

@@ -1,6 +1,7 @@
-{% autoescape off %}Ho ho ho!
+{% autoescape off %}Happy Holidays!
 
 {% block content %}{% endblock content %}
 
-Merry Christmas!
+Best,
+The Advent Hunt Team
 {% endautoescape %}

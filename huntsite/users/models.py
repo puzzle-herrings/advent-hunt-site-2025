@@ -177,3 +177,47 @@ class Flair(models.Model):
 
     class Meta:
         ordering = ("order_by",)
+
+
+class EmailRecord(models.Model):
+    subject = models.CharField(max_length=255, blank=False, editable=False)
+    message = models.TextField(blank=False, editable=False)
+    recipients = models.JSONField(null=False, blank=False, editable=False)
+    recipients_count = models.IntegerField(null=False, blank=False, editable=False)
+
+    succeeded = models.JSONField(
+        null=False,
+        blank=True,
+        default=list,
+        editable=False,
+        help_text="List of email addresses that were sent to successfully.",
+    )
+    succeeded_count = models.IntegerField(
+        null=False,
+        blank=False,
+        default=0,
+        editable=False,
+        help_text="Number of email addresses that were sent to successfully.",
+    )
+
+    finished_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields", None)
+        if update_fields is not None:
+            update_fields = set(update_fields)
+            if "recipients" in update_fields:
+                self.recipients_count = len(self.recipients)
+                update_fields.add("recipients_count")
+            if "succeeded" in update_fields:
+                self.succeeded_count = len(self.succeeded)
+                update_fields.add("succeeded_count")
+            kwargs["update_fields"] = update_fields
+        else:
+            self.recipients_count = len(self.recipients)
+            self.succeeded_count = len(self.succeeded)
+
+        super().save(*args, **kwargs)
