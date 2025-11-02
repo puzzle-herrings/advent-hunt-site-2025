@@ -163,14 +163,27 @@ def _send_email_worker(
                     )
                     # Wait and retry once if we have a Retry-After header
                     if retry_after := e.response.headers.get("Retry-After"):
-                        sleep(float(retry_after))
                         try:
+                            sleep(float(retry_after))
                             email.send()
                             with transaction.atomic():
                                 email_record = EmailRecord.objects.get(id=email_record_id)
                                 email_record.succeeded.extend(batch)
                                 email_record.full_clean()
                                 email_record.save(update_fields=("succeeded",))
+                        except ValueError as e:
+                            if "could not convert string to float" in str(e):
+                                logger.error(
+                                    f"Retry-After header value was not a number: '{retry_after}'. "
+                                    "Did not try again.",
+                                    event="email_send_error",
+                                )
+                            else:
+                                logger.error(
+                                    f"Error sending email batch again after rate limit wait: {e}",
+                                    exception=e,
+                                    event="email_send_error",
+                                )
                         except Exception as e:
                             logger.error(
                                 f"Error sending email batch again after rate limit wait: {e}",
