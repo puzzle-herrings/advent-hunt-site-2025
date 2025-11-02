@@ -151,7 +151,8 @@ class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
-        return tuple(
-            "recipients_csv" if f == "recipients" else "succeeded_csv" if f == "succeeded" else f
-            for f in fields
-        )
+        replace_fields_map = {
+            "recipients": "recipients_csv",
+            "succeeded": "succeeded_csv",
+        }
+        return tuple(replace_fields_map.get(field, field) for field in fields)
