@@ -1,6 +1,6 @@
 from allauth.account.admin import EmailAddressAdmin as AllAuthEmailAddressAdmin
 from allauth.account.models import EmailAddress
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.safestring import mark_safe
 from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
@@ -108,7 +108,7 @@ def resend_email_to_failed_recipients(modeladmin, request, queryset):
         modeladmin.message_user(
             request,
             "Please select only one email record at a time to resend emails.",
-            level="error",
+            level=messages.ERROR,
         )
         return
     email_record = queryset.first()
@@ -124,7 +124,9 @@ def resend_email_to_failed_recipients(modeladmin, request, queryset):
             request, f"Queued emails to selected {len(recipients)} recipients."
         )
     else:
-        modeladmin.message_user(request, "No failed recipients to resend to.", level="error")
+        modeladmin.message_user(
+            request, "No failed recipients to resend to.", level=messages.ERROR
+        )
 
 
 @admin.register(models.EmailRecord)

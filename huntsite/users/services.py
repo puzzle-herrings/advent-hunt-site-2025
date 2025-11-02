@@ -191,7 +191,7 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
         sleep(settings.EMAIL_RATE_LIMIT_DELAY)
 
     with transaction.atomic():
-        email_record = EmailRecord.objects.get(id=email_record.id)
+        email_record = EmailRecord.objects.get(id=email_record_id)
         email_record.finished_at = timezone.now()
         email_record.full_clean()
         email_record.save(update_fields=("finished_at",))
