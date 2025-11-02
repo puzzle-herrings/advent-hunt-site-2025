@@ -6,7 +6,7 @@ from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
 from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
-from huntsite.users.forms import SendEmailAdminForm
+from huntsite.users.forms import SendEmailAdminForm, SendEmailToAddressesAdminForm
 import huntsite.users.models as models
 from huntsite.users.services import (
     email_address_select_all_active,
@@ -102,6 +102,13 @@ class EmailAddressAdmin(NoQuerySetAdminActionsMixin, AllAuthEmailAddressAdmin):
     no_queryset_actions = [send_email_to_all]
 
 
+@action_with_form(SendEmailToAddressesAdminForm, description="Send email to given email addresses")
+def send_email_to_addresses(modeladmin, request, data):
+    email_addresses = data["email_addresses"]
+    send_email(subject=data["subject"], message=data["message"], recipient_list=email_addresses)
+    modeladmin.message_user(request, f"Queued emails to {len(email_addresses)} addresses.")
+
+
 @admin.action(description="Resend email to failed recipients")
 def resend_email_to_failed_recipients(modeladmin, request, queryset):
     records = list(queryset)
@@ -131,7 +138,9 @@ def resend_email_to_failed_recipients(modeladmin, request, queryset):
 
 
 @admin.register(models.EmailRecord)
-class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+class EmailRecordAdmin(
+    UneditableAsReadOnlyAdminMixin, NoQuerySetAdminActionsMixin, admin.ModelAdmin
+):
     list_display = (
         "subject",
         "recipients_count",
@@ -140,7 +149,8 @@ class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         "finished_at",
     )
     ordering = ("-created_at",)
-    actions = [resend_email_to_failed_recipients]
+    actions = [send_email_to_addresses, resend_email_to_failed_recipients]
+    no_queryset_actions = [send_email_to_addresses]
 
     @admin.display(description="Recipients")
     def recipients_csv(self, obj):

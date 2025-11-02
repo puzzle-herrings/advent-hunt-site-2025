@@ -125,3 +125,24 @@ class SendEmailAdminForm(AdminActionForm):
 
     class Meta:
         list_objects = True
+
+
+class SendEmailToAddressesAdminForm(AdminActionForm):
+    """Form that accepts a list of email addresses to send to."""
+
+    email_addresses = forms.CharField(
+        widget=forms.Textarea,
+        help_text="Enter one email address per line.",
+    )
+    subject = forms.CharField(max_length=255)
+    message = forms.CharField(widget=forms.Textarea)
+
+    class Meta:
+        list_objects = False
+
+    def clean_email_addresses(self):
+        data = self.cleaned_data["email_addresses"]
+        emails = [line.strip() for line in data.splitlines() if line.strip()]
+        if not emails:
+            raise forms.ValidationError("Please enter at least one email address.")
+        return emails
