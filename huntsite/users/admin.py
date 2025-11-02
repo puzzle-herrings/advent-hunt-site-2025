@@ -83,24 +83,16 @@ class FlairAdmin(admin.ModelAdmin):
 @action_with_form(SendEmailAdminForm, description="Send email to selected email addresses")
 def send_email_to_selected(modeladmin, request, queryset, data):
     recipients = queryset.values_list("email", flat=True)
-    thread = threading.Thread(
-        target=send_email,
-        kwargs=dict(subject=data["subject"], message=data["message"], recipient_list=recipients),
-    )
-    thread.start()
-    modeladmin.message_user(request, f"Email sent to selected {queryset.count()} addresses.")
+    send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
+    modeladmin.message_user(request, f"Queued emails to selected {queryset.count()} addresses.")
 
 
 @action_with_form(SendEmailAdminForm, description="Send email to all email addresses")
 def send_email_to_all(modeladmin, request, data):
     queryset = email_address_select_all_active()
     recipients = queryset.values_list("email", flat=True)
-    thread = threading.Thread(
-        target=send_email,
-        kwargs=dict(subject=data["subject"], message=data["message"], recipient_list=recipients),
-    )
-    thread.start()
-    modeladmin.message_user(request, f"Email sent to all ({queryset.count()}) addresses.")
+    send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
+    modeladmin.message_user(request, f"Queued emails all ({queryset.count()}) addresses.")
 
 
 admin.site.unregister(EmailAddress)  # Unregister allauth's default admin
@@ -110,3 +102,15 @@ admin.site.unregister(EmailAddress)  # Unregister allauth's default admin
 class EmailAddressAdmin(NoQuerySetAdminActionsMixin, AllAuthEmailAddressAdmin):
     actions = AllAuthEmailAddressAdmin.actions + [send_email_to_selected, send_email_to_all]
     no_queryset_actions = [send_email_to_all]
+
+
+@admin.register(models.EmailRecord)
+class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = (
+        "subject",
+        "recipients_count",
+        "succeeded_count",
+        "created_at",
+        "finished_at",
+    )
+    ordering = ("-created_at",)

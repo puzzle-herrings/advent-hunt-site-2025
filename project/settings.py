@@ -458,6 +458,9 @@ logger.info("Using email backend: " + EMAIL_BACKEND)
 logger.info("Server emails will be sent from: " + DEFAULT_FROM_EMAIL)
 logger.info("Server emails will have reply-to address: " + EMAIL_REPLY_TO)
 
+EMAIL_BATCH_SIZE = env.int("EMAIL_BATCH_SIZE", default=10)
+EMAIL_RATE_LIMIT_DELAY = 0.1  # seconds
+
 ## Error and Performance Monitoring / Sentry
 
 if SENTRY_ENABLED := env.bool("SENTRY_ENABLED", default=False):

@@ -1,5 +1,6 @@
 from io import StringIO
 from itertools import islice
+import threading
 from time import sleep
 
 from allauth.account.models import EmailAddress
@@ -7,11 +8,12 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.template.loader import render_to_string
+from django.utils import timezone
 from loguru import logger
 import markdown
 from markdown import Markdown
 
-from huntsite.users.models import User
+from huntsite.users.models import EmailRecord, User
 
 
 @transaction.atomic
@@ -80,29 +82,42 @@ def _unmark(text):
     return __md.convert(text)
 
 
-EMAIL_BATCH_SIZE = 10
-
-
-def batched(iterable, n):
-    "Batch data into lists of length n. The last batch may be shorter."
-    # batched('ABCDEFG', 3) --> ABC DEF G
-    it = iter(iterable)
-    while True:
-        batch = list(islice(it, n))
-        if not batch:
-            return
-        yield batch
-
-
 def send_email(subject, message, recipient_list):
     """Send email to a list of recipients as BCC, with a markdown message converted to both HTML
     and plaintext."""
     logger.info(f"Sending email with subject '{subject}' to {len(recipient_list)} recipients.")
 
+    email_record = EmailRecord(subject=subject, message=message, recipients=list(recipient_list))
+    email_record.full_clean()
+    email_record.save()
+
     message_html = render_to_string("email.html", {"content": markdown.markdown(message)})
     message_plain = _unmark(message)
 
-    for batch in batched(recipient_list, EMAIL_BATCH_SIZE):
+    kwargs = {
+        "subject": subject,
+        "message_plain": message_plain,
+        "message_html": message_html,
+        "recipient_list": recipient_list,
+        "email_record_id": email_record.id,
+    }
+    thread = threading.Thread(target=_send_email_worker, kwargs=kwargs)
+    thread.start()
+
+
+def _batched(iterable, n):
+    "Batch data into lists of length n. The last batch may be shorter."
+    # batched('ABCDEFG', 3) --> ABC DEF G
+    it = iter(iterable)
+    while True:
+        batch = tuple(islice(it, n))
+        if not batch:
+            return
+        yield batch
+
+
+def _send_email_worker(subject, message_plain, message_html, recipient_list, email_record_id):
+    for batch in _batched(recipient_list, settings.EMAIL_BATCH_SIZE):
         email = EmailMultiAlternatives(
             subject=subject,
             body=message_plain,
@@ -112,4 +127,17 @@ def send_email(subject, message, recipient_list):
         )
         email.attach_alternative(message_html, "text/html")
         email.send()
-        sleep(0.1)
+
+        with transaction.atomic():
+            email_record = EmailRecord.objects.get(id=email_record_id)
+            email_record.succeeded.extend(batch)
+            email_record.full_clean()
+            email_record.save(update_fields=("succeeded",))
+
+        sleep(settings.EMAIL_RATE_LIMIT_DELAY)
+
+    with transaction.atomic():
+        email_record = EmailRecord.objects.get(id=email_record.id)
+        email_record.finished_at = timezone.now()
+        email_record.full_clean()
+        email_record.save(update_fields=("finished_at",))
