@@ -80,17 +80,17 @@ class FlairAdmin(admin.ModelAdmin):
 
 @action_with_form(SendEmailAdminForm, description="Send email to selected email addresses")
 def send_email_to_selected(modeladmin, request, queryset, data):
-    recipients = queryset.values_list("email", flat=True)
+    recipients = list(queryset.values_list("email", flat=True))
     send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
-    modeladmin.message_user(request, f"Queued emails to selected {queryset.count()} addresses.")
+    modeladmin.message_user(request, f"Queued emails to selected {len(recipients)} addresses.")
 
 
 @action_with_form(SendEmailAdminForm, description="Send email to all email addresses")
 def send_email_to_all(modeladmin, request, data):
     queryset = email_address_select_all_active()
-    recipients = queryset.values_list("email", flat=True)
+    recipients = list(queryset.values_list("email", flat=True))
     send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
-    modeladmin.message_user(request, f"Queued emails to all ({queryset.count()}) addresses.")
+    modeladmin.message_user(request, f"Queued emails to all ({len(recipients)}) addresses.")
 
 
 admin.site.unregister(EmailAddress)  # Unregister allauth's default admin
