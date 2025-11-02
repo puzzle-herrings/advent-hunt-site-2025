@@ -104,14 +104,15 @@ class EmailAddressAdmin(NoQuerySetAdminActionsMixin, AllAuthEmailAddressAdmin):
 
 @admin.action(description="Resend email to failed recipients")
 def resend_email_to_failed_recipients(modeladmin, request, queryset):
-    if queryset.count() != 1:
+    records = list(queryset)
+    if len(records) != 1:
         modeladmin.message_user(
             request,
             "Please select only one email record at a time to resend emails.",
             level=messages.ERROR,
         )
         return
-    email_record = queryset.first()
+    email_record = records[0]
     succeeded_set = set(email_record.succeeded)
     recipients = [address for address in email_record.recipients if address not in succeeded_set]
     if recipients:
