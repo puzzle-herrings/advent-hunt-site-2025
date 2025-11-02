@@ -1,4 +1,5 @@
 from textwrap import dedent
+import threading
 
 from django.core import mail
 from django.core.mail.backends.locmem import EmailBackend as LocMemEmailBackend
@@ -124,10 +125,12 @@ def test_send_email(settings):
 
 class FailingEmailBackend(LocMemEmailBackend):
     send_messages_counter = 0  # class variable
+    lock = threading.Lock()
 
     @classmethod
     def increment_counter(cls):
-        cls.send_messages_counter += 1
+        with cls.lock:
+            cls.send_messages_counter += 1
 
     def send_messages(self, email_messages):
         self.increment_counter()
