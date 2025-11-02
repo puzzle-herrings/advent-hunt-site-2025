@@ -112,3 +112,18 @@ class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         "finished_at",
     )
     ordering = ("-created_at",)
+
+    @admin.display(description="Recipients")
+    def recipients_csv(self, obj):
+        return ", ".join(obj.recipients)
+
+    @admin.display(description="Succeeded")
+    def succeeded_csv(self, obj):
+        return ", ".join(obj.succeeded)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return tuple(
+            "recipients_csv" if f == "recipients" else "succeeded_csv" if f == "succeeded" else f
+            for f in fields
+        )
