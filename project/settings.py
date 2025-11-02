@@ -16,6 +16,7 @@ from pathlib import Path
 import sys
 from warnings import filterwarnings
 
+from django.http import Http404
 from django.utils import timezone
 from environs import env
 from loguru import logger
@@ -226,6 +227,12 @@ if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEn
             return True
         return record["level"].no >= logger.level(env("LOGFIRE_ROOT_LOG_LEVEL")).no
 
+    logger.add(
+        **logfire.loguru_handler(),
+        filter=logfire_filter,
+        level=env("LOGFIRE_APP_LOG_LEVEL", "INFO"),
+    )
+
     OTEL_HEALTH_CHECK_SAMPLE_RATIO = env.float("OTEL_HEALTH_CHECK_SAMPLE_RATIO", default=0.01)
 
     class TraceSampler(Sampler):
@@ -242,18 +249,11 @@ if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEn
         def get_description(self):
             return "TraceSampler"
 
-    logger.add(
-        **logfire.loguru_handler(),
-        filter=logfire_filter,
-        level=env("LOGFIRE_APP_LOG_LEVEL", "INFO"),
-    )
-
-    excluded_url_patterns = []
-    if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
-        excluded_url_patterns += [
-            r"^https?://[^/]+/static/.*$",
-            r"^https?://[^/]+/__debug__/.*$",
-        ]
+    def logfire_exception_callback(helper: "logfire.types.ExceptionCallbackHelper"):
+        # Downgrade Django 404s from "error" to "info" and don't open Issues
+        if isinstance(helper.exception, Http404):
+            helper.level = "info"  # change severity
+            helper.create_issue = False  # don't create an Issue in Logfire
 
     logfire.configure(
         token=env("LOGFIRE_TOKEN"),
@@ -265,7 +265,16 @@ if env.bool("LOGFIRE_ENABLED", default=False) and DEPLOY_ENVIRONMENT != DeployEn
                 TraceSampler(),
             )
         ),
+        advanced=logfire.AdvancedOptions(exception_callback=logfire_exception_callback),
     )
+
+    excluded_url_patterns = []
+    if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
+        excluded_url_patterns += [
+            r"^https?://[^/]+/static/.*$",
+            r"^https?://[^/]+/__debug__/.*$",
+        ]
+
     logfire.instrument_django(
         excluded_urls=",".join(excluded_url_patterns),
     )
