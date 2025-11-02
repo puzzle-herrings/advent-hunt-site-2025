@@ -5,6 +5,7 @@ from django.core import mail
 import pytest
 
 from huntsite.users.factories import NO_EMAIL_ADDRESSES, EmailAddressFactory, UserFactory
+from huntsite.users.models import EmailRecord
 from huntsite.users.services import (
     _unmark,
     email_address_select_all_active,
@@ -83,6 +84,7 @@ def test_markdown_unmark():
     assert output == expected, output
 
 
+@pytest.mark.django_db(transaction=True)
 def test_send_email():
     subject = "Test Subject"
     message = "Test Message"
@@ -90,9 +92,12 @@ def test_send_email():
     email_addresses = [EmailAddressFactory() for _ in range(15)]
 
     assert mail.outbox == []
+    assert EmailRecord.objects.count() == 0
 
     recipients = [email.email for email in email_addresses]
-    send_email(subject, message, recipients)
+    thread = send_email(subject, message, recipients)
+    thread.join(timeout=2)
+    assert not thread.is_alive(), "worker thread did not finish"
 
     assert len(mail.outbox) == 2
     assert mail.outbox[0].subject == subject
@@ -104,3 +109,12 @@ def test_send_email():
     assert mail.outbox[1].body == message
     assert mail.outbox[0].to == [settings.EMAIL_REPLY_TO]
     assert mail.outbox[1].bcc == recipients[10:]
+
+    email_record = EmailRecord.objects.first()
+    assert email_record.subject == subject
+    assert email_record.message == message
+    assert set(email_record.recipients) == set(recipients)
+    assert set(email_record.succeeded) == set(recipients)
+    assert email_record.recipients_count == len(recipients)
+    assert email_record.succeeded_count == len(recipients)
+    assert email_record.finished_at is not None

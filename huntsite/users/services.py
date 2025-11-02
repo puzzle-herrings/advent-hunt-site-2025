@@ -2,11 +2,12 @@ from io import StringIO
 from itertools import islice
 import threading
 from time import sleep
+from typing import Collection
 
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db import transaction
+from django.db import close_old_connections, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 from loguru import logger
@@ -78,11 +79,11 @@ __md = Markdown(output_format="plain")
 __md.stripTopLevelTags = False
 
 
-def _unmark(text):
+def _unmark(text: str) -> str:
     return __md.convert(text)
 
 
-def send_email(subject, message, recipient_list):
+def send_email(subject: str, message: str, recipient_list: Collection[str]) -> threading.Thread:
     """Send email to a list of recipients as BCC, with a markdown message converted to both HTML
     and plaintext."""
     logger.info(f"Sending email with subject '{subject}' to {len(recipient_list)} recipients.")
@@ -101,8 +102,9 @@ def send_email(subject, message, recipient_list):
         "recipient_list": recipient_list,
         "email_record_id": email_record.id,
     }
-    thread = threading.Thread(target=_send_email_worker, kwargs=kwargs)
+    thread = threading.Thread(target=_send_email_worker, kwargs=kwargs, name="send_email_worker")
     thread.start()
+    return thread
 
 
 def _batched(iterable, n):
@@ -117,6 +119,7 @@ def _batched(iterable, n):
 
 
 def _send_email_worker(subject, message_plain, message_html, recipient_list, email_record_id):
+    close_old_connections()
     for batch in _batched(recipient_list, settings.EMAIL_BATCH_SIZE):
         email = EmailMultiAlternatives(
             subject=subject,
@@ -141,3 +144,4 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
         email_record.finished_at = timezone.now()
         email_record.full_clean()
         email_record.save(update_fields=("finished_at",))
+    close_old_connections()
