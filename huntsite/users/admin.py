@@ -102,6 +102,31 @@ class EmailAddressAdmin(NoQuerySetAdminActionsMixin, AllAuthEmailAddressAdmin):
     no_queryset_actions = [send_email_to_all]
 
 
+@admin.action(description="Resend email to failed recipients")
+def resend_email_to_failed_recipients(modeladmin, request, queryset):
+    if queryset.count() != 1:
+        modeladmin.message_user(
+            request,
+            "Please select only one email record at a time to resend emails.",
+            level="error",
+        )
+        return
+    email_record = queryset.first()
+    succeeded_set = set(email_record.succeeded)
+    recipients = [address for address in email_record.recipients if address not in succeeded_set]
+    if recipients:
+        send_email(
+            subject=email_record.subject,
+            message=email_record.message,
+            recipient_list=recipients,
+        )
+        modeladmin.message_user(
+            request, f"Queued emails to selected {len(recipients)} recipients."
+        )
+    else:
+        modeladmin.message_user(request, "No failed recipients to resend to.", level="error")
+
+
 @admin.register(models.EmailRecord)
 class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
@@ -112,6 +137,7 @@ class EmailRecordAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         "finished_at",
     )
     ordering = ("-created_at",)
+    actions = [resend_email_to_failed_recipients]
 
     @admin.display(description="Recipients")
     def recipients_csv(self, obj):
