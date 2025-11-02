@@ -18,6 +18,7 @@ def robots_urlpattern():
 
 
 urlpatterns = [
+    path("favicon.ico", views.favicon_redirect, name="favicon_redirect"),
     path("health/", views.health, name="health"),
     path("500/", views.server_error, name="server_error"),
     path("500/trigger/", views.trigger_server_error, name="server_error_trigger"),

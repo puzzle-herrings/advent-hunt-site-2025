@@ -1,3 +1,5 @@
+from pathlib import PurePosixPath
+
 from bs4 import BeautifulSoup
 from django.contrib.messages import get_messages
 from django.test import Client
@@ -13,6 +15,20 @@ from huntsite.puzzles.factories import FeederPuzzleFactory
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
+
+
+def test_favicon_redirect(client):
+    response = client.get(reverse("favicon_redirect"))
+    assert response.status_code == 302
+
+    redirect_filename = PurePosixPath(response["Location"]).name
+    assert redirect_filename.startswith("favicon")
+    assert redirect_filename.endswith(".ico")
+    assert response["Cache-Control"] == "public, max-age=86400"
+
+    # Redirected response should be 200
+    response = client.get(response["Location"])
+    assert response.status_code == 200
 
 
 def test_navbar(client):
