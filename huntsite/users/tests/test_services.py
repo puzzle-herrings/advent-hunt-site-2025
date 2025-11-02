@@ -85,11 +85,13 @@ def test_markdown_unmark():
 
 
 @pytest.mark.django_db(transaction=True)
-def test_send_email():
+def test_send_email(settings):
     subject = "Test Subject"
     message = "Test Message"
 
-    email_addresses = [EmailAddressFactory() for _ in range(15)]
+    n_emails = int(settings.EMAIL_BATCH_SIZE * 1.5)
+
+    email_addresses = [EmailAddressFactory() for _ in range(n_emails)]
 
     assert mail.outbox == []
     assert EmailRecord.objects.count() == 0
@@ -103,12 +105,12 @@ def test_send_email():
     assert mail.outbox[0].subject == subject
     assert mail.outbox[0].body == message
     assert mail.outbox[0].to == [settings.EMAIL_REPLY_TO]
-    assert mail.outbox[0].bcc == recipients[:10]
+    assert mail.outbox[0].bcc == recipients[: settings.EMAIL_BATCH_SIZE]
 
     assert mail.outbox[1].subject == subject
     assert mail.outbox[1].body == message
     assert mail.outbox[0].to == [settings.EMAIL_REPLY_TO]
-    assert mail.outbox[1].bcc == recipients[10:]
+    assert mail.outbox[1].bcc == recipients[settings.EMAIL_BATCH_SIZE :]
 
     email_record = EmailRecord.objects.first()
     assert email_record.subject == subject
