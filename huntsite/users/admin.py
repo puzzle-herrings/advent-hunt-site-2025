@@ -90,7 +90,7 @@ def send_email_to_all(modeladmin, request, data):
     queryset = email_address_select_all_active()
     recipients = queryset.values_list("email", flat=True)
     send_email(subject=data["subject"], message=data["message"], recipient_list=recipients)
-    modeladmin.message_user(request, f"Queued emails all ({queryset.count()}) addresses.")
+    modeladmin.message_user(request, f"Queued emails to all ({queryset.count()}) addresses.")
 
 
 admin.site.unregister(EmailAddress)  # Unregister allauth's default admin
