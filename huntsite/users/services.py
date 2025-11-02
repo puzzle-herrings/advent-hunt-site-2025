@@ -2,7 +2,7 @@ from io import StringIO
 from itertools import islice
 import threading
 from time import sleep
-from typing import Collection
+from typing import Collection, Iterable, Iterator
 
 from allauth.account.models import EmailAddress
 import anymail.exceptions
@@ -113,7 +113,7 @@ def send_email(subject: str, message: str, recipient_list: Collection[str]) -> t
     return thread
 
 
-def _batched(iterable, n):
+def _batched(iterable: Iterable, n: int) -> Iterator[tuple]:
     "Batch data into lists of length n. The last batch may be shorter."
     # batched('ABCDEFG', 3) --> ABC DEF G
     it = iter(iterable)
@@ -124,7 +124,15 @@ def _batched(iterable, n):
         yield batch
 
 
-def _send_email_worker(subject, message_plain, message_html, recipient_list, email_record_id):
+def _send_email_worker(
+    subject: str,
+    message_plain: str,
+    message_html: str,
+    recipient_list: Collection[str],
+    email_record_id,
+):
+    """Worker function to send emails in batches in a background thread."""
+
     close_old_connections()
     for batch in _batched(recipient_list, settings.EMAIL_BATCH_SIZE):
         email = EmailMultiAlternatives(
