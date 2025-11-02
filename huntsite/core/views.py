@@ -2,8 +2,9 @@ from textwrap import dedent
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
+from django.templatetags.static import static
 from django.views.decorators.http import require_POST, require_safe
 from loguru import logger
 
@@ -17,6 +18,13 @@ _ROBOTS_TXT_DISALLOW_ALL = dedent(
     Disallow: /
     """
 )
+
+
+@require_safe
+def favicon_redirect(request):
+    response = HttpResponseRedirect(static("icons/calendar-light-on-dark/favicon.ico"))
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @require_safe
