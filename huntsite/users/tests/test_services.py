@@ -1,6 +1,7 @@
 from textwrap import dedent
 
 from django.core import mail
+from django.core.mail.backends.locmem import EmailBackend as LocMemEmailBackend
 import pytest
 
 from huntsite.users.factories import NO_EMAIL_ADDRESSES, EmailAddressFactory, UserFactory
@@ -119,3 +120,47 @@ def test_send_email(settings):
     assert email_record.recipients_count == len(recipients)
     assert email_record.succeeded_count == len(recipients)
     assert email_record.finished_at is not None
+
+
+class FailingEmailBackend(LocMemEmailBackend):
+    send_messages_counter = 0  # class variable
+
+    @classmethod
+    def increment_counter(cls):
+        cls.send_messages_counter += 1
+
+    def send_messages(self, email_messages):
+        self.increment_counter()
+        if self.send_messages_counter >= 3:
+            raise Exception("Simulated email sending failure")
+        super().send_messages(email_messages)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_email_error(settings):
+    # Expect 2 successful batches, then failures
+    settings.EMAIL_BACKEND = "huntsite.users.tests.test_services.FailingEmailBackend"
+
+    subject = "Test Subject"
+    message = "Test Message"
+
+    n_emails = int(settings.EMAIL_BATCH_SIZE * 5)
+
+    email_addresses = [EmailAddressFactory() for _ in range(n_emails)]
+
+    assert mail.outbox == []
+    assert EmailRecord.objects.count() == 0
+
+    recipients = [email.email for email in email_addresses]
+    thread = send_email(subject, message, recipients)
+    thread.join(timeout=2)
+    assert not thread.is_alive(), "worker thread did not finish"
+
+    assert FailingEmailBackend.send_messages_counter == 3  # should break loop on 3rd batch
+    assert len(mail.outbox) == 2  # only 2 batches should have succeeded
+    email_record = EmailRecord.objects.first()
+    assert email_record.subject == subject
+    assert email_record.message == message
+    assert set(email_record.recipients) == set(recipients)
+    assert email_record.succeeded_count == settings.EMAIL_BATCH_SIZE * 2
+    assert email_record.finished_at

@@ -140,6 +140,11 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
         with logger.contextualize(email_record_id=email_record_id, email_subject=subject):
             try:
                 email.send()
+                with transaction.atomic():
+                    email_record = EmailRecord.objects.get(id=email_record_id)
+                    email_record.succeeded.extend(batch)
+                    email_record.full_clean()
+                    email_record.save(update_fields=("succeeded",))
             except anymail.exceptions.AnymailAPIError as e:
                 if e.status_code == 429:
                     # 429 Too Many Requests - rate limit exceeded
@@ -153,6 +158,11 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
                         sleep(float(retry_after))
                         try:
                             email.send()
+                            with transaction.atomic():
+                                email_record = EmailRecord.objects.get(id=email_record_id)
+                                email_record.succeeded.extend(batch)
+                                email_record.full_clean()
+                                email_record.save(update_fields=("succeeded",))
                         except Exception as e:
                             logger.error(
                                 f"Error sending email batch again after rate limit wait: {e}",
@@ -163,11 +173,12 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
                 else:
                     logger.error(
                         f"Anymail API error: {e}",
+                        status_code=e.status_code,
                         exception=e,
                         event="email_send_error",
                     )
                     break
-            except anymail.exceptions.AnymailException as e:
+            except anymail.exceptions.AnymailError as e:
                 logger.error(
                     f"Error sending email batch: {e}",
                     exception=e,
@@ -182,12 +193,6 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
                 )
                 break
 
-        with transaction.atomic():
-            email_record = EmailRecord.objects.get(id=email_record_id)
-            email_record.succeeded.extend(batch)
-            email_record.full_clean()
-            email_record.save(update_fields=("succeeded",))
-
         sleep(settings.EMAIL_RATE_LIMIT_DELAY)
 
     with transaction.atomic():
@@ -198,7 +203,8 @@ def _send_email_worker(subject, message_plain, message_html, recipient_list, ema
     close_old_connections()
 
     logger.success(
-        f"Finished sending email with subject '{subject}' to {len(recipient_list)} recipients.",
+        f"Finished sending email with subject '{subject}' to {email_record.succeeded_count} "
+        f"out of {email_record.recipients_count} recipients.",
         email_record_id=email_record_id,
         event="email_send_complete",
     )
