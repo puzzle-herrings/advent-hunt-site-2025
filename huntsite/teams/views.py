@@ -158,7 +158,7 @@ def team_list(request):
     return TemplateResponse(request, "team_list.html", context)
 
 
-class ColumnVisibility(StrEnum):
+class PuzzleEntryVisibility(StrEnum):
     HIDDEN = "hidden"
     HINTED = "hinted"
     VISIBLE = "visible"
@@ -276,67 +276,68 @@ def secret_leaderboard(request):
         ),
     )
 
-    # Figure out which columns to show
-    feeder_column_visibility = [
-        ColumnVisibility.VISIBLE
+    ## PUZZLE ENTRY VISIBILITY LOGIC ##
+    # Figure out which puzzles are visible/hinted/hidden for the current user based on their solves
+    feeder_entry_visibility = [
+        PuzzleEntryVisibility.VISIBLE
         if puzzle.id in solves_by_team[request.user.id]
-        else ColumnVisibility.HIDDEN
+        else PuzzleEntryVisibility.HIDDEN
         for puzzle in feeder_puzzles
     ]
     first_solve = None
     last_solve = None
-    # Find first solve and mark previous column as hinted
-    for i in range(len(feeder_column_visibility)):
-        if feeder_column_visibility[i] == ColumnVisibility.VISIBLE:
+    # Find first solve and mark previous entry as hinted
+    for i in range(len(feeder_entry_visibility)):
+        if feeder_entry_visibility[i] == PuzzleEntryVisibility.VISIBLE:
             first_solve = i
             break
         elif (
-            i < len(feeder_column_visibility) - 1
-            and feeder_column_visibility[i + 1] == ColumnVisibility.VISIBLE
+            i < len(feeder_entry_visibility) - 1
+            and feeder_entry_visibility[i + 1] == PuzzleEntryVisibility.VISIBLE
         ):
-            feeder_column_visibility[i] = ColumnVisibility.HINTED
+            feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
             first_solve = i + 1
             break
-    # Find last solve and mark next column as hinted
-    for i in range(len(feeder_column_visibility) - 1, -1, -1):
-        if feeder_column_visibility[i] == ColumnVisibility.VISIBLE:
+    # Find last solve and mark next entry as hinted
+    for i in range(len(feeder_entry_visibility) - 1, -1, -1):
+        if feeder_entry_visibility[i] == PuzzleEntryVisibility.VISIBLE:
             last_solve = i
             break
-        elif i > 0 and feeder_column_visibility[i - 1] == ColumnVisibility.VISIBLE:
-            feeder_column_visibility[i] = ColumnVisibility.HINTED
+        elif i > 0 and feeder_entry_visibility[i - 1] == PuzzleEntryVisibility.VISIBLE:
+            feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
             last_solve = i - 1
             break
-    # Mark one in-between column as hinted between any two solves
+    # Mark one in-between entry as hinted between any two solves
     if first_solve is not None and first_solve != last_solve:
         for i in range(first_solve, last_solve + 1):
             if (
-                feeder_column_visibility[i] == ColumnVisibility.HIDDEN
-                and feeder_column_visibility[i - 1] == ColumnVisibility.VISIBLE
+                feeder_entry_visibility[i] == PuzzleEntryVisibility.HIDDEN
+                and feeder_entry_visibility[i - 1] == PuzzleEntryVisibility.VISIBLE
             ):
-                feeder_column_visibility[i] = ColumnVisibility.HINTED
-    column_visibility = {
-        feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_column_visibility)
+                feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
+    puzzle_entry_visibility = {
+        feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_entry_visibility)
     }
-    column_visibility[secret_meta_puzzle.id] = (
-        ColumnVisibility.VISIBLE
+    puzzle_entry_visibility[secret_meta_puzzle.id] = (
+        PuzzleEntryVisibility.VISIBLE
         if secret_meta_solves_by_team[request.user.id]
-        else ColumnVisibility.HIDDEN
+        else PuzzleEntryVisibility.HIDDEN
     )
-    column_visibility[supermeta_puzzle.id] = (
-        ColumnVisibility.VISIBLE
+    puzzle_entry_visibility[supermeta_puzzle.id] = (
+        PuzzleEntryVisibility.VISIBLE
         if supermeta_solves_by_team[request.user.id]
-        else ColumnVisibility.HIDDEN
+        else PuzzleEntryVisibility.HIDDEN
     )
 
-    # story content
+    ## Story content ##
     story_content = StoryContent.get_solo()
 
     context = {
         "story_content": story_content,
         "puzzles": puzzles,
-        "column_visibility": column_visibility,
-        "ColumnVisibility": ColumnVisibility,
+        "puzzle_entry_visibility": puzzle_entry_visibility,
+        "PuzzleEntryVisibility": PuzzleEntryVisibility,
         "leaderboard_data": leaderboard_data,
-        "puzzle_ids": [puzzle.id for puzzle in puzzles],
+        "user_solves": solves_by_team.get(request.user.id, []),
     }
     return TemplateResponse(request, "secret_leaderboard.html", context)
