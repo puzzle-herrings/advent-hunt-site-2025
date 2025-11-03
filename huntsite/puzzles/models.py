@@ -340,6 +340,20 @@ class IntermediateAnswer(models.Model):
         self.answer_normalized = normalize_answer(self.answer)
         super().save(*args, **kwargs)
 
+    def label_or_default(self):
+        if self.label:
+            return self.label
+        else:
+            return GuessEvaluation.INTERMEDIATE.default_label
+
+    def message_or_default(self):
+        if self.message:
+            return self.message
+        else:
+            from huntsite.puzzles.services import GUESS_RESPONSE_DEFAULT_MESSAGES
+
+            return GUESS_RESPONSE_DEFAULT_MESSAGES[GuessEvaluation.INTERMEDIATE]
+
 
 class CannedHint(models.Model):
     puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE, related_name="canned_hints")
