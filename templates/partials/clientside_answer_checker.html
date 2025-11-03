@@ -96,7 +96,7 @@
     const guessCell = newRow.insertCell();
     const guessSpan = document.createElement("span");
     guessSpan.textContent = cleanAnswer(guess_text);
-    guessSpan.classList.add("mono");
+    guessSpan.classList.add("answer");
     guessCell.appendChild(guessSpan);
     guessCell.setAttribute("scope", "col");
     guessCell.setAttribute("align", "left");
