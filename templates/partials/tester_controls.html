@@ -26,7 +26,7 @@
             <strong><span class="mono spoiler scheme-background">{{ puzzle.secret_answer }}</span></strong>
           </p>
         {% endif %}
-        {% if puzzle.intermediate_answers %}
+        {% if puzzle.intermediate_answers.exists %}
           <p class="block">
             Intermediate answers:
             <br>
