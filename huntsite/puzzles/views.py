@@ -77,6 +77,7 @@ def puzzle_detail_serverside(request, slug: str):
             .with_clipboard_data()
             .with_external_links()
             .with_canned_hints(as_of=request.effective_now)
+            .with_intermediate_answers()
         )
         puzzle = get_object_or_404(queryset, slug=slug)
 

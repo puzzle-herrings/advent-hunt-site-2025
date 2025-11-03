@@ -72,6 +72,11 @@ class PuzzleQuerySet(models.QuerySet):
             models.Prefetch("errata", queryset=Erratum.objects.order_by("-published_at"))
         )
 
+    def with_intermediate_answers(self):
+        return self.prefetch_related(
+            models.Prefetch("intermediate_answers", queryset=IntermediateAnswer.objects.all())
+        )
+
     def with_user_solves(self, user):
         if user.is_anonymous:
             return self.annotate(
