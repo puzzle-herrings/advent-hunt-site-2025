@@ -30,10 +30,34 @@
           <p class="block">
             Intermediate answers:
             <br>
-            {% for ia in puzzle.intermediate_answers.all %}
-              <strong><span class="mono spoiler scheme-background">{{ ia.answer }}</span></strong>
-              {% if not forloop.last %}<br>{% endif %}
-            {% endfor %}
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Intermediate Answer</th>
+                  <th>
+                    Message <span data-tts aria-label="Shown as response to guess."><i class="bi bi-info-circle"></i></span>
+                  </th>
+                  <th>
+                    Label <span data-tts aria-label="Shown in table of guesses."><i class="bi bi-info-circle"></i></span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ia in puzzle.intermediate_answers.all %}
+                  <tr>
+                    <td>
+                      <strong><span class="mono spoiler scheme-background">{{ ia.answer }}</span></strong>
+                    </td>
+                    <td>
+                      <span class="spoiler scheme-background">{{ ia.message_or_default }}</span>
+                    </td>
+                    <td>
+                      <span class="spoiler scheme-background">{{ ia.label_or_default }}</span>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </p>
         {% endif %}
       </div>
