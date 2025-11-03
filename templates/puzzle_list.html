@@ -90,7 +90,8 @@
       <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
       <h1 class="title is-1 has-text-centered block">Puzzles</h1>
       {% if hunt_state >= HuntState.LIVE %}
-        <div class="block"
+        <div id="story-section"
+             class="block"
              x-data="{ open: $persist(true).as('puzzle_list:story') }">
           <header class="is-clickable block" x-on:click="open = !open">
             <h2 class="title is-4">

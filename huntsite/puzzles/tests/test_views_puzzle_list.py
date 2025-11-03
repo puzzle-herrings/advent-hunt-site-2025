@@ -252,7 +252,7 @@ def test_puzzle_list_view_story(client, settings):
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find("div", {"id": "story-card"})
+    assert not soup.find("div", {"id": "story-section"})
 
     # Hunt live
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
@@ -261,7 +261,7 @@ def test_puzzle_list_view_story(client, settings):
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert soup.find("div", {"id": "story-card"})
+    assert soup.find("div", {"id": "story-section"})
 
 
 def test_puzzle_list_tester_controls(client):
