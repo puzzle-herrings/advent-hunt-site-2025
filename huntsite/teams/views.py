@@ -334,7 +334,6 @@ def secret_leaderboard(request):
 
     context = {
         "story_content": story_content,
-        "puzzle_ids": [puzzle.id for puzzle in puzzles],
         "puzzles": puzzles,
         "puzzle_entry_visibility": puzzle_entry_visibility,
         "PuzzleEntryVisibility": PuzzleEntryVisibility,
