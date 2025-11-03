@@ -55,14 +55,14 @@
           </p>
           <p class="puzzle-answer block">
             {% if puzzle.is_solved %}
-              ✅ <b><span class="mono">{{ puzzle.answer }}</span></b>
+              ✅ <span class="answer">{{ puzzle.answer }}</span>
             {% else %}
-              <b><span class="mono">?</span></b>
+              <span class="answer">?</span>
             {% endif %}
           </p>
           {% if puzzle.is_secret_solved %}
             <p class="puzzle-answer block">
-              🔍 <b><span class="mono">{{ puzzle.secret_answer }}</span></b>
+              🔍 <span class="answer">{{ puzzle.secret_answer }}</span>
             </p>
           {% endif %}
           {% if puzzle.is_meta %}<div class="meta-icon">{{ puzzle.symbol|safe }}</div>{% endif %}
@@ -182,14 +182,14 @@
                           {% endif %}
                         </td>
                         <td>
-                          {% if puzzle.is_solved %}✅ <span class="mono"><strong>{{ puzzle.answer }}</strong></span>{% endif %}
+                          {% if puzzle.is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
                           </td>
                           {% if hunt_state >= HuntState.ENDED %}
                             <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
                             <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
                           {% endif %}
                           <td>
-                            {% if puzzle.is_secret_solved %}🔍 <span class="mono"><strong>{{ puzzle.secret_answer }}</strong></span>{% endif %}
+                            {% if puzzle.is_secret_solved %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
                             </td>
                           </tr>
                         {% endif %}

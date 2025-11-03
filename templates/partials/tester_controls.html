@@ -17,13 +17,13 @@
         <p class="block">
           Answer:
           <br>
-          <strong><span class="mono spoiler scheme-background">{{ puzzle.answer }}</span></strong>
+          <strong><span class="answer spoiler scheme-background">{{ puzzle.answer }}</span></strong>
         </p>
         {% if puzzle.secret_answer %}
           <p class="block">
             Secret answer:
             <br>
-            <strong><span class="mono spoiler scheme-background">{{ puzzle.secret_answer }}</span></strong>
+            <strong><span class="answer spoiler scheme-background">{{ puzzle.secret_answer }}</span></strong>
           </p>
         {% endif %}
         {% if puzzle.intermediate_answers.exists %}
@@ -46,7 +46,7 @@
                 {% for ia in puzzle.intermediate_answers.all %}
                   <tr>
                     <td>
-                      <strong><span class="mono spoiler scheme-background">{{ ia.answer }}</span></strong>
+                      <strong><span class="answer spoiler scheme-background">{{ ia.answer }}</span></strong>
                     </td>
                     <td>
                       <span class="spoiler scheme-background">{{ ia.message_or_default }}</span>
