@@ -92,9 +92,9 @@
 @font-face {
     font-family: 'Red Hat Mono';
     src: local('Red Hat Mono'),
-        local('Red Hat Mono Regular'),
-        url('RedHatMono-Regular.woff2') format('woff2'),
-        url('RedHatMono-Regular.woff') format('woff');
+        local('RedHatMono-Regular'),
+        url('../fonts/redhatmono/RedHatMono-Regular.woff2') format('woff2'),
+        url('../fonts/redhatmono/RedHatMono-Regular.woff') format('woff');
     font-style: normal;
     font-display: swap;
 }
