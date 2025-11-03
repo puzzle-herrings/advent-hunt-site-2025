@@ -16,7 +16,7 @@
       <h1 class="title is-1 block">Solution: {{ puzzle.title }}</h1>
       <a class="button is-primary block" href={{ puzzle.get_absolute_url }}>Back to puzzle</a>
       <p class="block">
-        <strong>Answer:&nbsp;&nbsp;<span class="mono spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
+        <strong>Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
       </p>
       {% if not puzzle.solution_pdf_url %}
         <p class="block">Sorry, the solution for this puzzle isn't available yet.</p>

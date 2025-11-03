@@ -88,29 +88,18 @@
     font-display: swap;
 }
 
-/* LM Mono 10 */
+/* Red Hat Mono */
 @font-face {
-    font-family: 'LM Mono 10';
-    src: local('LM Mono 10 Regular'),
-        local('LMMono10-Regular'),
-        url('../fonts/latinmodern/LMMono10-Regular.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMMono10-Regular.woff') format('woff');
-    font-weight: 400; /* normal */
+    font-family: 'Red Hat Mono';
+    src: local('Red Hat Mono'),
+        local('RedHatMono-Regular'),
+        url('../fonts/redhatmono/RedHatMono-Regular.woff2') format('woff2'),
+        url('../fonts/redhatmono/RedHatMono-Regular.woff') format('woff');
     font-style: normal;
     font-display: swap;
 }
 
-@font-face {
-    font-family: 'LM Mono 10';
-    src: local('LM Mono 10 Italic'),
-        local('LMMono10-Italic'),
-        url('../fonts/latinmodern/LMMono10-Italic.woff2') format('woff2'),
-        url('../fonts/latinmodern/LMMono10-Italic.woff') format('woff');
-    font-weight: 400; /* normal */
-    font-style: italic;
-    font-display: swap;
-}
-
+/* Sketch Serif */
 @font-face {
     font-family: "Sketch Serif";
     src: url("../fonts/sketchserif/SketchSerif-latin.woff2") format("woff2"),
@@ -158,11 +147,12 @@ pre,
 tt,
 kbd,
 samp {
-    font-family: "LM Mono 10", monospace, monospace;
+    font-family: "Red Hat Mono", monospace, monospace;
 }
 
-.mono {
-    font-family: "LM Mono 10", monospace, monospace;
+.answer {
+    font-family: "Red Hat Mono", monospace, monospace;
+    font-weight: 600;
 }
 
 /* Override Bulma colors */
