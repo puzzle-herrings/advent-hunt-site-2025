@@ -364,7 +364,7 @@ def test_team_view_secret_solves(client):
 
 
 def test_secret_content_view_access(client):
-    """Test that only organizers can access the secret leaderboard."""
+    """Test that only organizers can access the secret content page."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     organizer = UserFactory(team_name="Organizer", is_organizer=True)
@@ -372,40 +372,40 @@ def test_secret_content_view_access(client):
     SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
     SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
 
-    # Anonymous user cannot access the secret leaderboard
+    # Anonymous user cannot access the secret content page
     response = client.get(reverse("secret_content"))
     assert response.status_code == 404
 
-    # Regular user cannot access the secret leaderboard
+    # Regular user cannot access the secret content page
     client.force_login(team1)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 404
 
-    # Regular user solves the puzzle's straight answer but still cannot access the secret
-    # leaderboard
+    # Regular user solves the puzzle's straight answer but still cannot access the secret content
+    # page
     guess_submit(puzzle=puzzle, user=team1, guess_text=puzzle.answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 404
 
-    # Regular user solves the puzzle's secret answer and now can access the secret leaderboard
+    # Regular user solves the puzzle's secret answer and now can access the secret content page
     guess_submit(puzzle=puzzle, user=team1, guess_text=puzzle.secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
 
-    # Second user directly solves the secret answer and can access the leaderboard
+    # Second user directly solves the secret answer and can access the secret content page
     client.force_login(team2)
     guess_submit(puzzle=puzzle, user=team2, guess_text=puzzle.secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
 
-    # Organizer can access the secret leaderboard
+    # Organizer can access the secret secret content page
     client.force_login(organizer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
 
 
 def test_secret_content_view_puzzle_filtering(client):
-    """Test that the secret leaderboard only shows puzzles that user has solved."""
+    """Test that the secret content page only shows puzzles that user has solved."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team_tryhard = UserFactory(team_name="Team Tryhard")

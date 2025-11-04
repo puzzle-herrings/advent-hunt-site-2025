@@ -177,7 +177,7 @@ class PuzzleEntryVisibility(StrEnum):
 
 @require_safe
 def secret_content(request):
-    """View to display the secret leaderboard."""
+    """View to display the secret content page."""
 
     has_discovered_secrets = (
         request.user.is_authenticated and request.user.puzzle_state.has_discovered_secrets
