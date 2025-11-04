@@ -47,7 +47,13 @@
             {% for flair in entry.team.flairs.all %}
               <span data-tts aria-label="{{ flair.label }}">{{ flair.icon|safe }}</span>
             {% endfor %}
-            <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
+            {% if entry.team.id == request.user.id %}
+              <a data-tts
+                 aria-label="This is you!"
+                 href="{% url 'team_detail' entry.team.id %}"><b>{{ entry.team.team_name|truncatechars:128 }}</b></a>
+            {% else %}
+              <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
+            {% endif %}
           </td>
           <td align="right">{{ entry.solved_ids|length }}</td>
           {% for puzzle in puzzles %}
