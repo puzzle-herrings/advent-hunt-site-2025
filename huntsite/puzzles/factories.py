@@ -65,14 +65,14 @@ class IntermediateAnswerFactory(factory.django.DjangoModelFactory):
 
 class FeederPuzzleFactory(PuzzleFactory):
     puzzle_type = PuzzleType.FEEDER
-    calendar_day = factory.fuzzy.FuzzyInteger(1, 24)
+    calendar_day = factory.Sequence(lambda n: n + 1)
     available_at = factory.LazyFunction(timezone.now)
 
 
 class MetaPuzzleFactory(PuzzleFactory):
     puzzle_type = PuzzleType.META
     icon = factory.Faker("emoji")
-    meta_index = factory.fuzzy.FuzzyInteger(1, 4)
+    meta_index = factory.sequence(lambda n: n + 1)
     pre_story_content = factory.Faker("paragraph", nb_sentences=4)
     post_story_content = factory.Faker("paragraph", nb_sentences=3)
 
