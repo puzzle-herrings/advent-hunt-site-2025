@@ -322,14 +322,18 @@ def secret_content(request):
     puzzle_entry_visibility = {
         feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_entry_visibility)
     }
+    # Secret meta visibility
+    # Should be visible if secret meta is unlocked
     puzzle_entry_visibility[secret_meta_puzzle.id] = (
         PuzzleEntryVisibility.VISIBLE
-        if secret_meta_solves_by_team[request.user.id]
+        if request.user.puzzle_state.has_secret_meta_unlocked
         else PuzzleEntryVisibility.HIDDEN
     )
+    # Supermeta visibility
+    # Should be visible if secret meta is solved
     puzzle_entry_visibility[supermeta_puzzle.id] = (
         PuzzleEntryVisibility.VISIBLE
-        if supermeta_solves_by_team[request.user.id]
+        if secret_meta_solves_by_team[request.user.id]
         else PuzzleEntryVisibility.HIDDEN
     )
 
