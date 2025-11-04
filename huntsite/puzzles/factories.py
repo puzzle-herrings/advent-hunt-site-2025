@@ -72,7 +72,7 @@ class FeederPuzzleFactory(PuzzleFactory):
 class MetaPuzzleFactory(PuzzleFactory):
     puzzle_type = PuzzleType.META
     icon = factory.Faker("emoji")
-    meta_index = factory.sequence(lambda n: n + 1)
+    meta_index = factory.Sequence(lambda n: n + 1)
     pre_story_content = factory.Faker("paragraph", nb_sentences=4)
     post_story_content = factory.Faker("paragraph", nb_sentences=3)
 
