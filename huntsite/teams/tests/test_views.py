@@ -150,6 +150,28 @@ def test_team_list_view_spoilerfree(client, settings):
     assert "🦅" in header.text
 
 
+def team_list_view_leaderboard_highlight_own_team(client):
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+    tester = UserFactory(team_name="Team Test", is_tester=True)
+
+    for team in (team1, team2, team3, tester):
+        client.force_login(team)
+        response = client.get(reverse("team_list"))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        table = soup.find("table", id="leaderboard")
+        rows = table.find("tbody").find_all("tr")
+        for row in rows:
+            if int(row["data-user-id"]) == team.id:
+                assert "<b>" in str(row)
+                assert "This is you!" in str(row)
+            else:
+                assert "<b>" not in str(row)
+                assert "This is you!" not in str(row)
+
+
 def test_team_detail_view(client):
     team = UserFactory(team_name="Team 1")
     other_team = UserFactory(team_name="Team 2")
@@ -680,3 +702,25 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[5]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == secret_meta.natural_key_slug
     assert header_cells[7]["data-col-vis"] == supermeta.natural_key_slug
+
+
+def team_secret_content_view_leaderboard_highlight_own_team(client):
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+    tester = UserFactory(team_name="Team Test", is_tester=True)
+
+    for team in (team1, team2, team3, tester):
+        client.force_login(team)
+        response = client.get(reverse("secret_content"))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        table = soup.find("table", id="secret-leaderboard")
+        rows = table.find("tbody").find_all("tr")
+        for row in rows:
+            if int(row["data-user-id"]) == team.id:
+                assert "<b>" in str(row)
+                assert "This is you!" in str(row)
+            else:
+                assert "<b>" not in str(row)
+                assert "This is you!" not in str(row)
