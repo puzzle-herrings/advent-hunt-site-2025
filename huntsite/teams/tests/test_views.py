@@ -363,7 +363,7 @@ def test_team_view_secret_solves(client):
     assert soup.find(id=f"solve-secret-{supermeta.natural_key_slug}")
 
 
-def test_secret_leaderboard_view_access(client):
+def test_secret_content_view_access(client):
     """Test that only organizers can access the secret leaderboard."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
@@ -373,38 +373,38 @@ def test_secret_leaderboard_view_access(client):
     SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
 
     # Anonymous user cannot access the secret leaderboard
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 404
 
     # Regular user cannot access the secret leaderboard
     client.force_login(team1)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 404
 
     # Regular user solves the puzzle's straight answer but still cannot access the secret
     # leaderboard
     guess_submit(puzzle=puzzle, user=team1, guess_text=puzzle.answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 404
 
     # Regular user solves the puzzle's secret answer and now can access the secret leaderboard
     guess_submit(puzzle=puzzle, user=team1, guess_text=puzzle.secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
 
     # Second user directly solves the secret answer and can access the leaderboard
     client.force_login(team2)
     guess_submit(puzzle=puzzle, user=team2, guess_text=puzzle.secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
 
     # Organizer can access the secret leaderboard
     client.force_login(organizer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
 
 
-def test_secret_leaderboard_view_puzzle_filtering(client):
+def test_secret_content_view_puzzle_filtering(client):
     """Test that the secret leaderboard only shows puzzles that user has solved."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
@@ -429,7 +429,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
     guess_submit(puzzle=supermeta, user=team_tryhard, guess_text=supermeta.secret_answer)
 
     client.force_login(team_tryhard)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -445,7 +445,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
     guess_submit(puzzle=feeders[0], user=team1, guess_text=feeders[0].secret_answer)
 
     client.force_login(team1)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -457,7 +457,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
 
     # Team 1 now solves last puzzle
     guess_submit(puzzle=feeders[-1], user=team1, guess_text=feeders[-1].secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -470,7 +470,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
 
     # Team 1 now solves the third feeder
     guess_submit(puzzle=feeders[2], user=team1, guess_text=feeders[2].secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -486,7 +486,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
     # Team 2 solved the second feeder
     guess_submit(puzzle=feeders[1], user=team2, guess_text=feeders[1].secret_answer)
     client.force_login(team2)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -499,7 +499,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
 
     # Now Team 2 solves second to last feeder
     guess_submit(puzzle=feeders[-2], user=team2, guess_text=feeders[-2].secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -514,7 +514,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
 
     # Now Team 2 solves the third feeder
     guess_submit(puzzle=feeders[2], user=team2, guess_text=feeders[2].secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -530,7 +530,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
 
     # Now Team 2 solves the secret meta
     guess_submit(puzzle=secret_meta, user=team2, guess_text=secret_meta.answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
@@ -547,7 +547,7 @@ def test_secret_leaderboard_view_puzzle_filtering(client):
 
     # Now Team 2 solves the supermeta
     guess_submit(puzzle=supermeta, user=team2, guess_text=supermeta.secret_answer)
-    response = client.get(reverse("secret_leaderboard"))
+    response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")

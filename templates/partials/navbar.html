@@ -54,7 +54,7 @@
         {% if user_puzzle_state and user_puzzle_state.has_discovered_secrets %}
           <a class="navbar-item"
              id="nav-secret-leaderboard"
-             href="{% url 'secret_leaderboard' %}">🔍 Secret?</a>
+             href="{% url 'secret_content' %}">🔍 Secret?</a>
         {% endif %}
         <a class="navbar-item" href="{% url 'about' %}">About</a>
         {% if navbar_updates_enabled %}

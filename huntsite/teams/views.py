@@ -176,7 +176,7 @@ class PuzzleEntryVisibility(StrEnum):
 
 
 @require_safe
-def secret_leaderboard(request):
+def secret_content(request):
     """View to display the secret leaderboard."""
 
     has_discovered_secrets = (
@@ -346,4 +346,4 @@ def secret_leaderboard(request):
     }
     if is_tester(request.user):
         context["is_tester_user_id"] = request.user.id
-    return TemplateResponse(request, "secret_leaderboard.html", context)
+    return TemplateResponse(request, "secret_content.html", context)

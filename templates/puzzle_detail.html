@@ -11,7 +11,7 @@
 {% if guess_result.discovered_secret %}
   <p id="secret-discovered-message" class="block">
     <i class="bi bi-question-circle-fill"></i> Huh? A secret answer? Keep quiet about it, and see the
-    <a href="{% url 'secret_leaderboard' %}">🔍 Secret?</a> page.
+    <a href="{% url 'secret_content' %}">🔍 Secret?</a> page.
   </p>
 {% endif %}
 {% if guess_result.unlocked_supermeta %}

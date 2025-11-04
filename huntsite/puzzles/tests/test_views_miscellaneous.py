@@ -14,7 +14,7 @@ from huntsite.users.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_navbar_secret_leaderboard_link(client):
+def test_navbar_secret_content_link(client):
     """Secret leaderboard link in navbar appears under expected conditions."""
     puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1), secret_answer="SECRET ANSWER"
