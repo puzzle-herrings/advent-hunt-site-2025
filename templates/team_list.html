@@ -37,7 +37,7 @@
     </thead>
     <tbody>
       {% for entry in leaderboard_data %}
-        <tr>
+        <tr data-user-id="{{ entry.team.id }}">
           <td align="right">{{ entry.rank }}</td>
           <td class="team-name">
             {% if is_tester_user_id and entry.team.id == is_tester_user_id %}
