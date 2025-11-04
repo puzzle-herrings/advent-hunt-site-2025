@@ -8,5 +8,5 @@ teams_urlpatterns = [
 ]
 
 secret_urlpatterns = [
-    path("", views.secret_leaderboard, name="secret_leaderboard"),
+    path("", views.secret_content, name="secret_content"),
 ]

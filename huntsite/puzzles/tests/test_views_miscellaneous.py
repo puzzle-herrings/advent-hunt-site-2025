@@ -14,8 +14,8 @@ from huntsite.users.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_navbar_secret_leaderboard_link(client):
-    """Secret leaderboard link in navbar appears under expected conditions."""
+def test_navbar_secret_content_link(client):
+    """Secret content page link in navbar appears under expected conditions."""
     puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1), secret_answer="SECRET ANSWER"
     )
@@ -23,7 +23,7 @@ def test_navbar_secret_leaderboard_link(client):
     response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find("a", id="nav-secret-leaderboard")
+    assert not soup.find("a", id="nav-secret-content")
 
     # User has not discovered any secret answers yet
     user = UserFactory()
@@ -32,7 +32,7 @@ def test_navbar_secret_leaderboard_link(client):
     response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find("a", id="nav-secret-leaderboard")
+    assert not soup.find("a", id="nav-secret-content")
 
     # Now the user discovers a secret answer
     guess_submit(puzzle, user, "SECRET ANSWER")
@@ -41,7 +41,7 @@ def test_navbar_secret_leaderboard_link(client):
     response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    link = soup.find("a", id="nav-secret-leaderboard")
+    link = soup.find("a", id="nav-secret-content")
     assert link
 
 
