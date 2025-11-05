@@ -49,7 +49,6 @@ def puzzle_list(request):
         "supermeta_key": (PuzzleType.SUPERMETA.value,),
         "secret_meta_key": (PuzzleType.SECRET_META.value,),
         "puzzles_map": {puzzle.natural_key: puzzle for puzzle in queryset},
-        "PuzzleType": PuzzleType,
     }
     return TemplateResponse(request, "puzzle_list.html", context)
 
@@ -98,7 +97,6 @@ def puzzle_detail_serverside(request, slug: str):
         )
         context = {
             "puzzle": puzzle,
-            "PuzzleType": PuzzleType,
             "is_solved": is_solved,
             "is_solved_secret": is_solved_secret,
             "guesses": puzzle_services.guess_list_for_puzzle_and_user(
