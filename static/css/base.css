@@ -164,6 +164,12 @@ samp {
     --white-l-invert: 7%;
     --white: hsl(var(--white-h), var(--white-s), var(--white-l));
 
+    /* gray: #69748c */
+    --gray-h: 221deg;
+    --gray-s: 14%;
+    --gray-l: 48%;
+    --gray: hsl(var(--gray-h), var(--gray-s), var(--gray-l));
+
     /* black: #121212 */
     --black-h: 0deg;
     --black-s: 0%;
@@ -255,6 +261,8 @@ samp {
     --bulma-text-s: var(--night-s);
     --bulma-text-l: var(--night-l);
     --bulma-text-invert-l: var(--night-l-invert);
+
+    --bulma-hr-background-color: var(--gray);
 
     --bulma-link-text: var(--dark-cerulean);
 

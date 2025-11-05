@@ -68,6 +68,7 @@
       <h1 class="title is-1 block">{{ puzzle.title }}</h1>
       <div class="block">
         {% if is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
+        {% if is_solved and is_solved_secret %}<span class="mx-4">|</span>{% endif %}
         {% if is_solved_secret %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
       </div>
       {# BEGIN SOLUTION AND SOLVE STATS #}
@@ -86,13 +87,13 @@
       {# END SOLUTION AND SOLVE STATS #}
       {# BEGIN META NOTE #}
       {% if puzzle.is_meta or puzzle.is_secret_meta %}
-        <p class="block" id="meta-note">
+        <p class="has-text-grey-dark block mb-6" id="meta-note">
           <i class="bi bi-info-circle-fill"></i>
           This puzzle is a metapuzzle. It uses answers from some of the daily "feeder" puzzles. It's up to you to determine when
           you have enough information to solve them.
         </p>
       {% elif puzzle.is_supermeta %}
-        <p class="block" id="supermeta-note">
+        <p class="has-text-grey-dark block mb-6" id="supermeta-note">
           <i class="bi bi-info-circle-fill"></i>
           This puzzle is the supermeta finale. It uses answers from any of the other puzzles in the hunt.
         </p>
@@ -106,6 +107,27 @@
         </div>
       {% endif %}
       {# END SECRET META SOLVED FLAVORTEXT #}
+      {# BEGIN STORY #}
+      {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+        <div id="story"
+             class="block mb-6"
+             x-data="{ open: $persist(true).as('puzzle_detail:{{ puzzle.slug }}:story') }">
+          <header class="is-clickable has-text-left block" x-on:click="open = !open">
+            <h2 class="title is-4">
+              <span class="icon has-text-gray mr-2"><i :class="open ? 'bi bi-caret-down-fill' : 'bi bi-caret-right-fill'"></i></span>
+              <i class="bi bi-journal-bookmark-fill mr-2"></i>Story
+            </h2>
+          </header>
+          <div class="content has-text-left block" x-show="open" x-cloak>
+            {{ puzzle.render_pre_story_content|safe }}
+            {% if is_solved %}
+              <hr />
+              {{ puzzle.render_post_story_content|safe }}
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+      {# END STORY #}
       {# BEGIN ERRATA #}
       {% if puzzle.errata.exists %}
         <div id="errata"
@@ -165,25 +187,6 @@
         </div>
       {% endif %}
       {# END CANNED HINTS #}
-      {# BEGIN STORY #}
-      {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
-        <div id="story"
-             class="card block"
-             x-data="{ open: $persist(true).as('puzzle_detail:{{ puzzle.slug }}:story') }">
-          <header class="card-header is-clickable" x-on:click="open = !open">
-            <p class="card-header-title">Story</p>
-            {% include "partials/card_toggle_indicator.html" %}
-          </header>
-          <div class="card-content has-text-left" x-show="open" x-cloak>
-            {{ puzzle.render_pre_story_content|safe }}
-            {% if is_solved %}
-              <hr />
-              {{ puzzle.render_post_story_content|safe }}
-            {% endif %}
-          </div>
-        </div>
-      {% endif %}
-      {# END STORY #}
       {# BEGIN ANSWER CHECKER #}
       <div id="answer-checker" class="card block" x-data="{ open: true }">
         <header class="card-header is-clickable" x-on:click="open = !open">
