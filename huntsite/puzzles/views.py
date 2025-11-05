@@ -81,6 +81,13 @@ def puzzle_detail_serverside(request, slug: str):
         )
         puzzle = get_object_or_404(queryset, slug=slug)
 
+        is_solved = Solve.objects.filter(
+            puzzle=puzzle, user=request.user, is_secret=False
+        ).exists()
+        is_solved_secret = Solve.objects.filter(
+            puzzle=puzzle, user=request.user, is_secret=True
+        ).exists()
+
         logger.info(
             f"Team '{request.user.team_name}' ({request.user.username}) is viewing "
             f"puzzle {puzzle}.",
@@ -92,6 +99,8 @@ def puzzle_detail_serverside(request, slug: str):
         context = {
             "puzzle": puzzle,
             "PuzzleType": PuzzleType,
+            "is_solved": is_solved,
+            "is_solved_secret": is_solved_secret,
             "guesses": puzzle_services.guess_list_for_puzzle_and_user(
                 puzzle=puzzle,
                 user=request.user,
@@ -99,9 +108,8 @@ def puzzle_detail_serverside(request, slug: str):
             "form": GuessForm(slug=slug),
         }
 
-        if puzzle.puzzle_type in (PuzzleType.META, PuzzleType.SECRET_META, PuzzleType.SUPERMETA):
-            # Check for solve for showing story content
-            context["is_solved"] = Solve.objects.filter(puzzle=puzzle, user=request.user).exists()
+        if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved:
+            context["secret_meta_puzzle"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
 
         return TemplateResponse(request, "puzzle_detail.html", context)
 
@@ -247,6 +255,17 @@ def discovered_secrets_toggle_status(request):
 def secret_meta_toggle_unlock(request):
     state = puzzle_services.secret_meta_toggle_unlock(request.user)
     msg = f"Secret meta unlock state toggled to {state.has_secret_meta_unlocked}."
+    messages.success(request, msg)
+    response = HttpResponse(msg)
+    response["HX-Refresh"] = "true"
+    return response
+
+
+@supertester_required
+@require_POST
+def secret_meta_toggle_solved(request):
+    state = puzzle_services.secret_meta_toggle_solved(request.user)
+    msg = f"Secret meta solved state toggled to {state.has_secret_meta_solved}."
     messages.success(request, msg)
     response = HttpResponse(msg)
     response["HX-Refresh"] = "true"
