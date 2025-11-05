@@ -114,7 +114,7 @@
              x-data="{ open: $persist(true).as('puzzle_detail:{{ puzzle.slug }}:story') }">
           <header class="is-clickable has-text-left block" x-on:click="open = !open">
             <h2 class="title is-4">
-              <span class="icon has-text-gray mr-2"><i :class="open ? 'bi bi-caret-down-fill' : 'bi bi-caret-right-fill'"></i></span>
+              <span class="icon mr-2"><i :class="open ? 'bi bi-caret-down-fill' : 'bi bi-caret-right-fill'"></i></span>
               <i class="bi bi-journal-bookmark-fill mr-2"></i>Story
             </h2>
           </header>
