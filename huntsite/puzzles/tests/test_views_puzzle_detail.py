@@ -350,6 +350,30 @@ def test_puzzle_detail_meta_note_displayed(client, settings):
     assert not soup.find(id="supermeta-note")
 
 
+def test_puzzle_detail_secret_meta_post_flavortext(client):
+    """Secret meta post-story content is shown only after solving the secret meta."""
+    supermeta = SuperMetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+
+    user = UserFactory()
+    client.force_login(user)
+    supermeta_unlock(user)
+
+    # Before solving secret meta
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-meta-post-flavortext")
+
+    # Now after solving secret meta
+    guess_submit(puzzle=secret_meta, user=user, guess_text=secret_meta.answer)
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
+    assert post_story_div
+
+
 def test_puzzle_detail_meta_story_content(client, settings):
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
 

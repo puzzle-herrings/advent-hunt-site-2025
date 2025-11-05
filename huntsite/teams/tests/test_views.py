@@ -11,7 +11,7 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.services import guess_submit, supermeta_unlock
+from huntsite.puzzles.services import guess_submit, secrets_mark_discovered, supermeta_unlock
 from huntsite.users.factories import FlairFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -426,6 +426,29 @@ def test_secret_content_view_access(client):
     assert response.status_code == 200
 
 
+def test_secret_content_view_secret_meta_post_story(client):
+    """Test that the secret meta post-story content is shown only after solving the secret meta."""
+    team1 = UserFactory(team_name="Team 1")
+    secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
+    SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+    secrets_mark_discovered(team1)
+
+    # Team 1 has not solved the secret meta yet
+    client.force_login(team1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-meta-post-flavortext")
+
+    # Now Team 1 has solved the secret meta
+    guess_submit(puzzle=secret_meta, user=team1, guess_text=secret_meta.answer)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
+    assert post_story_div
+
+
 def test_secret_content_view_puzzle_list_filtering(client):
     """Test that the "Discovered Secrets" list shows only puzzles that should be visible to a
     user."""
@@ -452,10 +475,10 @@ def test_secret_content_view_puzzle_list_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list = soup.find("table", id="puzzle-list")
     puzzle_rows = puzzle_list.find("tbody").find_all("tr", attrs={"data-row-vis": True})
-    # Expect: feeders[0], hinted
+    # Expect: feeders[0], unknown
     assert len(puzzle_rows) == 2
     assert puzzle_rows[0]["data-row-vis"] == feeders[0].natural_key_slug
-    assert puzzle_rows[1]["data-row-vis"] == "hinted"
+    assert puzzle_rows[1]["data-row-vis"] == "unknown"
 
     # Now Team 1 has solved the fourth feeder (2)
     guess_submit(puzzle=feeders[3], user=team1, guess_text=feeders[3].secret_answer)
@@ -464,12 +487,13 @@ def test_secret_content_view_puzzle_list_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list = soup.find("table", id="puzzle-list")
     puzzle_rows = puzzle_list.find("tbody").find_all("tr", attrs={"data-row-vis": True})
-    # Expect: feeders[0], hinted, feeders[3], hinted
-    assert len(puzzle_rows) == 4
+    # Expect: feeders[0], hinted x 2, feeders[3], unknown
+    assert len(puzzle_rows) == 5
     assert puzzle_rows[0]["data-row-vis"] == feeders[0].natural_key_slug
     assert puzzle_rows[1]["data-row-vis"] == "hinted"
-    assert puzzle_rows[2]["data-row-vis"] == feeders[3].natural_key_slug
-    assert puzzle_rows[3]["data-row-vis"] == "hinted"
+    assert puzzle_rows[2]["data-row-vis"] == "hinted"
+    assert puzzle_rows[3]["data-row-vis"] == feeders[3].natural_key_slug
+    assert puzzle_rows[4]["data-row-vis"] == "unknown"
 
     # Now Team 1 has solved the fifth feeder (3)
     # This also unlocks the secret meta
@@ -479,14 +503,16 @@ def test_secret_content_view_puzzle_list_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list = soup.find("table", id="puzzle-list")
     puzzle_rows = puzzle_list.find("tbody").find_all("tr", attrs={"data-row-vis": True})
-    # Expect: feeders[0], hinted, feeders[3], feeders[4], hinted, secret_meta
-    assert len(puzzle_rows) == 6
+    # Expect: feeders[0], hinted x 2, feeders[3], feeders[4], unknown, secret_meta
+    assert len(puzzle_rows) == 7
     assert puzzle_rows[0]["data-row-vis"] == feeders[0].natural_key_slug
     assert puzzle_rows[1]["data-row-vis"] == "hinted"
-    assert puzzle_rows[2]["data-row-vis"] == feeders[3].natural_key_slug
-    assert puzzle_rows[3]["data-row-vis"] == feeders[4].natural_key_slug
-    assert puzzle_rows[4]["data-row-vis"] == "hinted"
-    assert puzzle_rows[5]["data-row-vis"] == secret_meta.natural_key_slug
+    assert puzzle_rows[2]["data-row-vis"] == "hinted"
+    assert puzzle_rows[3]["data-row-vis"] == feeders[3].natural_key_slug
+    assert puzzle_rows[4]["data-row-vis"] == feeders[4].natural_key_slug
+    assert puzzle_rows[5]["data-row-vis"] == "unknown"
+    assert puzzle_rows[6]["data-row-vis"] == secret_meta.natural_key_slug
+    assert secret_meta.answer not in puzzle_rows[6].text
 
     # Now Team 1 has solved the secret meta
     guess_submit(puzzle=secret_meta, user=team1, guess_text=secret_meta.answer)
@@ -495,31 +521,35 @@ def test_secret_content_view_puzzle_list_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list = soup.find("table", id="puzzle-list")
     puzzle_rows = puzzle_list.find("tbody").find_all("tr", attrs={"data-row-vis": True})
-    # Expect: feeders[0], hinted, feeders[3], feeders[4], hinted, secret_meta, supermeta
+    # Expect: feeders[0], hinted x 2, feeders[3], feeders[4], unknown, secret_meta
     assert len(puzzle_rows) == 7
     assert puzzle_rows[0]["data-row-vis"] == feeders[0].natural_key_slug
     assert puzzle_rows[1]["data-row-vis"] == "hinted"
-    assert puzzle_rows[2]["data-row-vis"] == feeders[3].natural_key_slug
-    assert puzzle_rows[3]["data-row-vis"] == feeders[4].natural_key_slug
-    assert puzzle_rows[4]["data-row-vis"] == "hinted"
-    assert puzzle_rows[5]["data-row-vis"] == secret_meta.natural_key_slug
-    assert puzzle_rows[6]["data-row-vis"] == supermeta.natural_key_slug
+    assert puzzle_rows[2]["data-row-vis"] == "hinted"
+    assert puzzle_rows[3]["data-row-vis"] == feeders[3].natural_key_slug
+    assert puzzle_rows[4]["data-row-vis"] == feeders[4].natural_key_slug
+    assert puzzle_rows[5]["data-row-vis"] == "unknown"
+    assert puzzle_rows[6]["data-row-vis"] == secret_meta.natural_key_slug
+    assert secret_meta.answer in puzzle_rows[6].text
 
-    # But they haven't unlocked the supermeta yet, so it shouldn't be visible
-    assert supermeta.title not in puzzle_rows[6].text
-    assert supermeta.get_absolute_url() not in str(puzzle_rows[6])
-    assert "🔒" in puzzle_rows[6].text
-
-    # Now they do unlock the supermeta
+    # Now they solve the supermeta secret
     supermeta_unlock(user=team1)
+    guess_submit(puzzle=supermeta, user=team1, guess_text=supermeta.secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     puzzle_list = soup.find("table", id="puzzle-list")
     puzzle_rows = puzzle_list.find("tbody").find_all("tr", attrs={"data-row-vis": True})
-    assert supermeta.title in puzzle_rows[6].text
-    assert supermeta.get_absolute_url() in str(puzzle_rows[6])
-    assert "🔒" not in puzzle_rows[6].text
+    # Expect: feeders[0], hinted x 2, feeders[3], feeders[4], unknown, secret_meta
+    assert len(puzzle_rows) == 8
+    assert puzzle_rows[0]["data-row-vis"] == feeders[0].natural_key_slug
+    assert puzzle_rows[1]["data-row-vis"] == "hinted"
+    assert puzzle_rows[2]["data-row-vis"] == "hinted"
+    assert puzzle_rows[3]["data-row-vis"] == feeders[3].natural_key_slug
+    assert puzzle_rows[4]["data-row-vis"] == feeders[4].natural_key_slug
+    assert puzzle_rows[5]["data-row-vis"] == "unknown"
+    assert puzzle_rows[6]["data-row-vis"] == secret_meta.natural_key_slug
+    assert puzzle_rows[7]["data-row-vis"] == supermeta.natural_key_slug
 
 
 def test_secret_content_view_leaderboard_puzzle_filtering(client):
@@ -568,23 +598,24 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: feeders[0], hinted
+    # Expect: feeders[0], unknown
     assert len(header_cells) == 2
     assert header_cells[0]["data-col-vis"] == feeders[0].natural_key_slug
-    assert header_cells[1]["data-col-vis"] == "hinted"
+    assert header_cells[1]["data-col-vis"] == "unknown"
 
-    # Team 1 now solves last puzzle (2)
+    # Team 1 now solves last feeder (2)
     guess_submit(puzzle=feeders[-1], user=team1, guess_text=feeders[-1].secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: feeders[0], hinted, feeders[-1]
-    assert len(header_cells) == 3
+    # Expect: feeders[0], hinted x 5, feeders[6]
+    assert len(header_cells) == 7
     assert header_cells[0]["data-col-vis"] == feeders[0].natural_key_slug
-    assert header_cells[1]["data-col-vis"] == "hinted"
-    assert header_cells[2]["data-col-vis"] == feeders[-1].natural_key_slug
+    for i in range(1, 6):
+        assert header_cells[i]["data-col-vis"] == "hinted"
+    assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
 
     # Team 1 now solves the third feeder (3)
     # This also unlocks the secret meta
@@ -594,14 +625,16 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: feeders[0], hinted, feeders[2], hinted, feeders[-1], secret_meta
-    assert len(header_cells) == 6
+    # Expect: feeders[0], hinted, feeders[2], hinted x 3, feeders[6], secret_meta
+    assert len(header_cells) == 8
     assert header_cells[0]["data-col-vis"] == feeders[0].natural_key_slug
     assert header_cells[1]["data-col-vis"] == "hinted"
     assert header_cells[2]["data-col-vis"] == feeders[2].natural_key_slug
     assert header_cells[3]["data-col-vis"] == "hinted"
-    assert header_cells[4]["data-col-vis"] == feeders[-1].natural_key_slug
-    assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    assert header_cells[4]["data-col-vis"] == "hinted"
+    assert header_cells[5]["data-col-vis"] == "hinted"
+    assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
+    assert header_cells[7]["data-col-vis"] == secret_meta.natural_key_slug
 
     # Team 1 now solves the second feeder (4)
     guess_submit(puzzle=feeders[1], user=team1, guess_text=feeders[1].secret_answer)
@@ -611,13 +644,15 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
     # Expect: feeders[0], feeders[1], feeders[2], hinted, feeders[-1], secret_meta
-    assert len(header_cells) == 6
+    assert len(header_cells) == 8
     assert header_cells[0]["data-col-vis"] == feeders[0].natural_key_slug
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == feeders[2].natural_key_slug
     assert header_cells[3]["data-col-vis"] == "hinted"
-    assert header_cells[4]["data-col-vis"] == feeders[-1].natural_key_slug
-    assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    assert header_cells[4]["data-col-vis"] == "hinted"
+    assert header_cells[5]["data-col-vis"] == "hinted"
+    assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
+    assert header_cells[7]["data-col-vis"] == secret_meta.natural_key_slug
 
     # Team 2 solved the second feeder (1)
     guess_submit(puzzle=feeders[1], user=team2, guess_text=feeders[1].secret_answer)
@@ -631,22 +666,22 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert len(header_cells) == 3
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
-    assert header_cells[2]["data-col-vis"] == "hinted"
+    assert header_cells[2]["data-col-vis"] == "unknown"
 
-    # Now Team 2 solves second to last feeder (2)
-    guess_submit(puzzle=feeders[-2], user=team2, guess_text=feeders[-2].secret_answer)
+    # Now Team 2 solves fourth feeder (2)
+    guess_submit(puzzle=feeders[3], user=team2, guess_text=feeders[3].secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: hinted, feeders[1], hinted, feeders[-2], hinted
+    # Expect: hinted, feeders[1], hinted, feeders[4], unknown
     assert len(header_cells) == 5
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == "hinted"
-    assert header_cells[3]["data-col-vis"] == feeders[-2].natural_key_slug
-    assert header_cells[4]["data-col-vis"] == "hinted"
+    assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
+    assert header_cells[4]["data-col-vis"] == "unknown"
 
     # Now Team 2 solves the third feeder (3)
     # This also unlocks the secret meta
@@ -656,34 +691,38 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: hinted, feeders[1], feeders[2], hinted, feeders[-2], hinted, secret_meta
-    assert len(header_cells) == 7
+    # Expect: hinted, feeders[1], feeders[2], feeders[3], unknown, secret_meta
+    assert len(header_cells) == 6
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == feeders[2].natural_key_slug
-    assert header_cells[3]["data-col-vis"] == "hinted"
-    assert header_cells[4]["data-col-vis"] == feeders[-2].natural_key_slug
-    assert header_cells[5]["data-col-vis"] == "hinted"
-    assert header_cells[6]["data-col-vis"] == secret_meta.natural_key_slug
+    assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
+    assert header_cells[4]["data-col-vis"] == "unknown"
+    assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    # Secret meta cells should be all question marks
+    secret_meta_cells = table.find_all("td", attrs={"data-col-vis": secret_meta.natural_key_slug})
+    for cell in secret_meta_cells:
+        assert cell.text.strip() == "?"
 
     # Now Team 2 solves the secret meta
-    # This also makes the supermeta visible
     guess_submit(puzzle=secret_meta, user=team2, guess_text=secret_meta.answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: hinted, feeders[1], feeders[2], hinted, feeders[-2], hinted, secret_meta, supermeta
-    assert len(header_cells) == 8
+    # Expect: hinted, feeders[1], hinted x 3, feeders[-2], unknown, secret_meta
+    assert len(header_cells) == 6
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == feeders[2].natural_key_slug
-    assert header_cells[3]["data-col-vis"] == "hinted"
-    assert header_cells[4]["data-col-vis"] == feeders[-2].natural_key_slug
-    assert header_cells[5]["data-col-vis"] == "hinted"
-    assert header_cells[6]["data-col-vis"] == secret_meta.natural_key_slug
-    assert header_cells[7]["data-col-vis"] == supermeta.natural_key_slug
+    assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
+    assert header_cells[4]["data-col-vis"] == "unknown"
+    assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    # Secret meta cells should now show solves
+    secret_meta_cells = table.find_all("td", attrs={"data-col-vis": secret_meta.natural_key_slug})
+    for cell in secret_meta_cells:
+        assert cell.text.strip() in ("", "🔍")
 
     # Now Team 2 solves the supermeta
     guess_submit(puzzle=supermeta, user=team2, guess_text=supermeta.secret_answer)
@@ -692,16 +731,15 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     header_cells = table.find("thead").find_all("th", attrs={"data-col-vis": True})
-    # Expect: hinted, feeders[1], feeders[2], hinted, feeders[-2], hinted, secret_meta, supermeta
-    assert len(header_cells) == 8
+    # Expect: hinted, feeders[1], hinted x 3, feeders[-2], unknown, secret_meta, supermeta
+    assert len(header_cells) == 7
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == feeders[2].natural_key_slug
-    assert header_cells[3]["data-col-vis"] == "hinted"
-    assert header_cells[4]["data-col-vis"] == feeders[-2].natural_key_slug
-    assert header_cells[5]["data-col-vis"] == "hinted"
-    assert header_cells[6]["data-col-vis"] == secret_meta.natural_key_slug
-    assert header_cells[7]["data-col-vis"] == supermeta.natural_key_slug
+    assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
+    assert header_cells[4]["data-col-vis"] == "unknown"
+    assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    assert header_cells[6]["data-col-vis"] == supermeta.natural_key_slug
 
 
 def team_secret_content_view_leaderboard_highlight_own_team(client):

@@ -16,4 +16,9 @@ unlock_urlpatterns = [
         views.discovered_secrets_toggle_status,
         name="discovered_secrets_toggle_status",
     ),
+    path(
+        "unlock/secret-meta-solved/",
+        views.secret_meta_toggle_solved,
+        name="secret_meta_toggle_solved",
+    ),
 ]

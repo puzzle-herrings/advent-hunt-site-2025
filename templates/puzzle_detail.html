@@ -66,6 +66,10 @@
       {% include "partials/messages.html" %}
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
       <h1 class="title is-1 block">{{ puzzle.title }}</h1>
+      <div class="block">
+        {% if is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
+        {% if is_solved_secret %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
+      </div>
       {# BEGIN SOLUTION AND SOLVE STATS #}
       {% if hunt_state >= HuntState.ENDED %}
         <div id="solution-and-stats"
@@ -81,19 +85,27 @@
       {% endif %}
       {# END SOLUTION AND SOLVE STATS #}
       {# BEGIN META NOTE #}
-      {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META %}
+      {% if puzzle.is_meta or puzzle.is_secret_meta %}
         <p class="block" id="meta-note">
           <i class="bi bi-info-circle-fill"></i>
           This puzzle is a metapuzzle. It uses answers from some of the daily "feeder" puzzles. It's up to you to determine when
           you have enough information to solve them.
         </p>
-      {% elif puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+      {% elif puzzle.is_supermeta %}
         <p class="block" id="supermeta-note">
           <i class="bi bi-info-circle-fill"></i>
           This puzzle is the supermeta finale. It uses answers from any of the other puzzles in the hunt.
         </p>
       {% endif %}
       {# END META NOTE #}
+      {# BEGIN SECRET META SOLVED FLAVORTEXT #}
+      {% if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved %}
+        <div id="secret-meta-post-flavortext"
+             class="notification is-success content block">
+          {{ secret_meta_puzzle.render_post_story_content | safe }}
+        </div>
+      {% endif %}
+      {# END SECRET META SOLVED FLAVORTEXT #}
       {# BEGIN ERRATA #}
       {% if puzzle.errata.exists %}
         <div id="errata"
@@ -154,7 +166,7 @@
       {% endif %}
       {# END CANNED HINTS #}
       {# BEGIN STORY #}
-      {% if puzzle.puzzle_type == PuzzleType.META or puzzle.puzzle_type == PuzzleType.SECRET_META or puzzle.puzzle_type == PuzzleType.SUPERMETA %}
+      {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
         <div id="story"
              class="card block"
              x-data="{ open: $persist(true).as('puzzle_detail:{{ puzzle.slug }}:story') }">

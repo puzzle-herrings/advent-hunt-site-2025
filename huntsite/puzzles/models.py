@@ -558,6 +558,7 @@ class UserPuzzleState(models.Model):
     has_discovered_secrets = models.BooleanField(default=False)
     secret_solve_count = models.PositiveIntegerField(default=0, editable=False)
     has_secret_meta_unlocked = models.BooleanField(default=False)
+    has_secret_meta_solved = models.BooleanField(default=False)
 
     is_finished = models.BooleanField(default=False, editable=False)
 

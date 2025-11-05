@@ -90,6 +90,49 @@ def test_supermeta_toggle_unlock(client):
     assert not state.has_supermeta_unlocked
 
 
+def test_has_discovered_secrets_toggle_status(client):
+    # Anonymous user should get 404
+    response = client.post(reverse("discovered_secrets_toggle_status"))
+    assert response.status_code == 404
+
+    user = UserFactory()
+    client.force_login(user)
+    state = user.puzzle_state
+    assert not state.has_discovered_secrets
+
+    # Regular user should 404
+    response = client.get(reverse("discovered_secrets_toggle_status"))
+    assert response.status_code == 404
+    assert not state.has_discovered_secrets
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    # Tester should still 404
+    response = client.get(reverse("discovered_secrets_toggle_status"))
+    assert response.status_code == 404
+    assert not state.has_discovered_secrets
+
+    # Set user to supertester
+    user.is_supertester = True
+    user.save()
+
+    response = client.post(reverse("discovered_secrets_toggle_status"))
+    assert response.status_code == 200
+    assert "Discovered secrets toggle state toggled to True." in response.content.decode()
+
+    state.refresh_from_db()
+    assert state.has_discovered_secrets
+
+    response = client.post(reverse("discovered_secrets_toggle_status"))
+    assert response.status_code == 200
+    assert "Discovered secrets toggle state toggled to False." in response.content.decode()
+
+    state.refresh_from_db()
+    assert not state.has_discovered_secrets
+
+
 def test_secret_meta_toggle_unlock(client):
     # Anonymous user should get 404
     response = client.post(reverse("secret_meta_toggle_unlock"))
@@ -131,3 +174,46 @@ def test_secret_meta_toggle_unlock(client):
 
     state.refresh_from_db()
     assert not state.has_secret_meta_unlocked
+
+
+def test_secret_meta_toggle_solved(client):
+    # Anonymous user should get 404
+    response = client.post(reverse("secret_meta_toggle_solved"))
+    assert response.status_code == 404
+
+    user = UserFactory()
+    client.force_login(user)
+    state = user.puzzle_state
+    assert not state.has_secret_meta_solved
+
+    # Regular user should 404
+    response = client.get(reverse("secret_meta_toggle_solved"))
+    assert response.status_code == 404
+    assert not state.has_secret_meta_solved
+
+    # Set user to tester
+    user.is_tester = True
+    user.save()
+
+    # Tester should still 404
+    response = client.get(reverse("secret_meta_toggle_solved"))
+    assert response.status_code == 404
+    assert not state.has_secret_meta_solved
+
+    # Set user to supertester
+    user.is_supertester = True
+    user.save()
+
+    response = client.post(reverse("secret_meta_toggle_solved"))
+    assert response.status_code == 200
+    assert "Secret meta solved state toggled to True." in response.content.decode()
+
+    state.refresh_from_db()
+    assert state.has_secret_meta_solved
+
+    response = client.post(reverse("secret_meta_toggle_solved"))
+    assert response.status_code == 200
+    assert "Secret meta solved state toggled to False." in response.content.decode()
+
+    state.refresh_from_db()
+    assert not state.has_secret_meta_solved
