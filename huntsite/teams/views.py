@@ -322,7 +322,6 @@ def secret_content(request):
     # Should be visible if supermeta secret is solved
     puzzle_entry_visibility[supermeta_puzzle.id] = (
         PuzzleEntryVisibility.VISIBLE
-        # if secret_meta_solves_by_team[request.user.id]
         if supermeta_solves_by_team[request.user.id]
         else PuzzleEntryVisibility.HIDDEN
     )
