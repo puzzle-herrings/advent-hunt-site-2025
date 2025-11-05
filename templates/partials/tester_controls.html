@@ -94,9 +94,9 @@
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
               Supermeta unlock status:&nbsp;
               {% if user_puzzle_state.has_supermeta_unlocked %}
-                <strong>UNLOCKED</strong>
+                <strong>✨ UNLOCKED</strong>
               {% else %}
-                <strong>LOCKED</strong>
+                <strong>🔒 LOCKED</strong>
               {% endif %}
               <button type="submit" class="button is-primary ml-2">Toggle</button>
             </div>
@@ -108,9 +108,9 @@
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
               Secrets discovery status:&nbsp;
               {% if user_puzzle_state.has_discovered_secrets %}
-                <strong>UNLOCKED</strong>
+                <strong>✨ DISCOVERED</strong>
               {% else %}
-                <strong>LOCKED</strong>
+                <strong>🔒 UNDISCOVERED</strong>
               {% endif %}
               <button type="submit" class="button is-primary ml-2">Toggle</button>
             </div>
@@ -122,9 +122,23 @@
             <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
               Secret meta unlock status:&nbsp;
               {% if user_puzzle_state.has_secret_meta_unlocked %}
-                <strong>UNLOCKED</strong>
+                <strong>✨ UNLOCKED</strong>
               {% else %}
-                <strong>LOCKED</strong>
+                <strong>🔒 LOCKED</strong>
+              {% endif %}
+              <button type="submit" class="button is-primary ml-2">Toggle</button>
+            </div>
+          </form>
+          <form id="tester-unlock-form-secret-meta-solve"
+                class="block"
+                hx-post="{% url 'secret_meta_toggle_solved' %}">
+            {% csrf_token %}
+            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+              Secret meta solve status:&nbsp;
+              {% if user_puzzle_state.has_secret_meta_solved %}
+                <strong>✨ SOLVED</strong>
+              {% else %}
+                <strong>🔒 UNSOLVED</strong>
               {% endif %}
               <button type="submit" class="button is-primary ml-2">Toggle</button>
             </div>
