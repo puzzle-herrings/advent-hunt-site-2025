@@ -100,7 +100,10 @@
       {# END META NOTE #}
       {# BEGIN SECRET META SOLVED FLAVORTEXT #}
       {% if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved %}
-        <div class="notification is-success content block">{{ secret_meta_puzzle.render_post_story_content | safe }}</div>
+        <div id="secret-meta-post-flavortext"
+             class="notification is-success content block">
+          {{ secret_meta_puzzle.render_post_story_content | safe }}
+        </div>
       {% endif %}
       {# END SECRET META SOLVED FLAVORTEXT #}
       {# BEGIN ERRATA #}

@@ -438,14 +438,14 @@ def test_secret_content_view_secret_meta_post_story(client):
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find(id="secret-meta-post-story")
+    assert not soup.find(id="secret-meta-post-flavortext")
 
     # Now Team 1 has solved the secret meta
     guess_submit(puzzle=secret_meta, user=team1, guess_text=secret_meta.answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    post_story_div = soup.find(id="secret-meta-post-story")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
     assert post_story_div
 
 
