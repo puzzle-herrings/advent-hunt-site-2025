@@ -289,7 +289,7 @@ def secret_content(request):
         else PuzzleEntryVisibility.HIDDEN
         for puzzle in feeder_puzzles
     ]
-    last_solve = 0
+    last_solve = -1
     # Find the last solve
     # Iterate through feeder entries backwards
     for i in range(len(feeder_entry_visibility) - 1, -1, -1):
