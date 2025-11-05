@@ -289,22 +289,20 @@ def secret_content(request):
         else PuzzleEntryVisibility.HIDDEN
         for puzzle in feeder_puzzles
     ]
-    last_solve = None
+    last_solve = 0
     # Find the last solve
     # Iterate through feeder entries backwards
     for i in range(len(feeder_entry_visibility) - 1, -1, -1):
         if feeder_entry_visibility[i] == PuzzleEntryVisibility.VISIBLE:
             last_solve = i
             break
-    # If solved at least one feeder...
-    if last_solve is not None:
-        # Mark all prior unsolved as hinted
-        for i in range(last_solve):
-            if feeder_entry_visibility[i] == PuzzleEntryVisibility.HIDDEN:
-                feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
-        # Mark the next unsolved as unknown
-        if last_solve + 1 < len(feeder_entry_visibility):
-            feeder_entry_visibility[last_solve + 1] = PuzzleEntryVisibility.UNKNOWN
+    # Mark all prior unsolved as hinted
+    for i in range(last_solve):
+        if feeder_entry_visibility[i] == PuzzleEntryVisibility.HIDDEN:
+            feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
+    # Mark the next unsolved as unknown
+    if last_solve + 1 < len(feeder_entry_visibility):
+        feeder_entry_visibility[last_solve + 1] = PuzzleEntryVisibility.UNKNOWN
 
     puzzle_entry_visibility = {
         feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_entry_visibility)
