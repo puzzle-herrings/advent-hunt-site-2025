@@ -165,6 +165,7 @@ def team_list(request):
 class PuzzleEntryVisibility(StrEnum):
     HIDDEN = "hidden"
     HINTED = "hinted"
+    UNKNOWN = "unknown"
     VISIBLE = "visible"
 
     @property
@@ -288,40 +289,27 @@ def secret_content(request):
         else PuzzleEntryVisibility.HIDDEN
         for puzzle in feeder_puzzles
     ]
-    first_solve = None
     last_solve = None
-    # Find first solve and mark previous entry as hinted
-    for i in range(len(feeder_entry_visibility)):
-        if feeder_entry_visibility[i] == PuzzleEntryVisibility.VISIBLE:
-            first_solve = i
-            break
-        elif (
-            i < len(feeder_entry_visibility) - 1
-            and feeder_entry_visibility[i + 1] == PuzzleEntryVisibility.VISIBLE
-        ):
-            feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
-            first_solve = i + 1
-            break
-    # Find last solve and mark next entry as hinted
+    # Find the last solve
+    # Iterate through feeder entries backwards
     for i in range(len(feeder_entry_visibility) - 1, -1, -1):
         if feeder_entry_visibility[i] == PuzzleEntryVisibility.VISIBLE:
             last_solve = i
             break
-        elif i > 0 and feeder_entry_visibility[i - 1] == PuzzleEntryVisibility.VISIBLE:
-            feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
-            last_solve = i - 1
-            break
-    # Mark one in-between entry as hinted between any two solves
-    if first_solve is not None and first_solve != last_solve:
-        for i in range(first_solve, last_solve + 1):
-            if (
-                feeder_entry_visibility[i] == PuzzleEntryVisibility.HIDDEN
-                and feeder_entry_visibility[i - 1] == PuzzleEntryVisibility.VISIBLE
-            ):
+    # If solved at least one feeder...
+    if last_solve is not None:
+        # Mark all prior unsolved as hinted
+        for i in range(last_solve):
+            if feeder_entry_visibility[i] == PuzzleEntryVisibility.HIDDEN:
                 feeder_entry_visibility[i] = PuzzleEntryVisibility.HINTED
+        # Mark the next unsolved as unknown
+        if last_solve + 1 < len(feeder_entry_visibility):
+            feeder_entry_visibility[last_solve + 1] = PuzzleEntryVisibility.UNKNOWN
+
     puzzle_entry_visibility = {
         feeder.id: vis for feeder, vis in zip(feeder_puzzles, feeder_entry_visibility)
     }
+
     # Secret meta visibility
     # Should be visible if secret meta is unlocked
     puzzle_entry_visibility[secret_meta_puzzle.id] = (
@@ -329,11 +317,13 @@ def secret_content(request):
         if request.user.puzzle_state.has_secret_meta_unlocked
         else PuzzleEntryVisibility.HIDDEN
     )
+
     # Supermeta visibility
-    # Should be visible if secret meta is solved
+    # Should be visible if supermeta secret is solved
     puzzle_entry_visibility[supermeta_puzzle.id] = (
         PuzzleEntryVisibility.VISIBLE
-        if secret_meta_solves_by_team[request.user.id]
+        # if secret_meta_solves_by_team[request.user.id]
+        if supermeta_solves_by_team[request.user.id]
         else PuzzleEntryVisibility.HIDDEN
     )
 
@@ -345,8 +335,11 @@ def secret_content(request):
         "puzzles": puzzles,
         "puzzle_entry_visibility": puzzle_entry_visibility,
         "PuzzleEntryVisibility": PuzzleEntryVisibility,
+        "secret_meta_puzzle": secret_meta_puzzle,
         "leaderboard_data": leaderboard_data,
         "user_solves": solves_by_team.get(request.user.id, []),
+        "has_solved_secret_meta": secret_meta_solves_by_team.get(request.user.id, False),
+        "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
     if is_tester(request.user):
         context["is_tester_user_id"] = request.user.id
