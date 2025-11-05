@@ -11,7 +11,7 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.services import guess_submit, supermeta_unlock
+from huntsite.puzzles.services import guess_submit, secrets_mark_discovered, supermeta_unlock
 from huntsite.users.factories import FlairFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -424,6 +424,29 @@ def test_secret_content_view_access(client):
     client.force_login(organizer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
+
+
+def test_secret_content_view_secret_meta_post_story(client):
+    """Test that the secret meta post-story content is shown only after solving the secret meta."""
+    team1 = UserFactory(team_name="Team 1")
+    secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
+    SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+    secrets_mark_discovered(team1)
+
+    # Team 1 has not solved the secret meta yet
+    client.force_login(team1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-meta-post-story")
+
+    # Now Team 1 has solved the secret meta
+    guess_submit(puzzle=secret_meta, user=team1, guess_text=secret_meta.answer)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-story")
+    assert post_story_div
 
 
 def test_secret_content_view_puzzle_list_filtering(client):
