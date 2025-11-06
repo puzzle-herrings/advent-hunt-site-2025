@@ -22,3 +22,10 @@ def should_notify_unlocks() -> bool:
         settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED
         and NotificationType.UNLOCKS in settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES
     )
+
+
+def should_notify_new_users() -> bool:
+    return (
+        settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED
+        and NotificationType.NEW_USERS in settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES
+    )
