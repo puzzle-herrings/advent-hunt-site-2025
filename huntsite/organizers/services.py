@@ -23,13 +23,13 @@ def post_message_to_discord_on_commit(message: str):
 
 def _post_message_worker(message: str):
     try:
-        message = DiscordWebhook(
+        webhook = DiscordWebhook(
             url=settings.ORGANIZERS_DISCORD_WEBHOOK_URL,
             content=message,
             rate_limit_retry=True,
             timeout=5,
         )
-        return message.execute()
+        return webhook.execute()
     except Exception as e:
         logger.error(f"Failed to post message to Discord webhook: {e}", exception=e)
 
