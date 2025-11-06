@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import pytest
 
 from huntsite.puzzles.factories import (
@@ -10,6 +12,9 @@ from huntsite.puzzles.models import Guess, Solve
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
     guess_submit,
+    secret_meta_unlock,
+    secrets_mark_discovered,
+    supermeta_unlock,
 )
 from huntsite.users.factories import UserFactory
 
@@ -158,6 +163,50 @@ def test_guess_submit_secret_answer(puzzle_factory):
     assert Guess.objects.filter(puzzle=puzzle, user=user2).count() == 2
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=False).exists()
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=True).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_guess_submit_notify_discord(settings, monkeypatch):
+    """Using guess_submit with organizer Discord notifications enabled should run without error."""
+    mock_post_message_to_discord = Mock()
+    monkeypatch.setattr(
+        "huntsite.organizers.services.post_message_to_discord",
+        mock_post_message_to_discord,
+    )
+    settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = True
+    settings.ORGANIZERS_DISCORD_WEBHOOK_URL = "https://www.adventhunt.com/fake-webhook-url"
+    NotificationType = settings.ENUM_NOTIFICATION_TYPE
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = list(NotificationType)  # all types
+
+    user = UserFactory()
+    puzzle = FeederPuzzleFactory(answer="CORRECT ANSWER")
+
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(puzzle, user, "WRONG ANSWER")
+    assert mock_post_message_to_discord.called
+
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(puzzle, user, "CORRECT ANSWER")
+    assert mock_post_message_to_discord.called
+
+    puzzle2 = MetaPuzzleFactory(answer="ANOTHER CORRECT ANSWER", secret_answer="SECRET ANSWER")
+
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(puzzle2, user, "SECRET ANSWER")
+    assert mock_post_message_to_discord.called
+
+    mock_post_message_to_discord.reset_mock()
+    supermeta_unlock(user)
+    assert mock_post_message_to_discord.called
+
+    mock_post_message_to_discord.reset_mock()
+    user = UserFactory()  # Need new user, since we called in secret answer already
+    secrets_mark_discovered(user)
+    assert mock_post_message_to_discord.called
+
+    mock_post_message_to_discord.reset_mock()
+    secret_meta_unlock(user)
+    assert mock_post_message_to_discord.called
 
 
 def test_unlock_supermeta():
