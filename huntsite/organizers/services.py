@@ -17,8 +17,9 @@ def _post_message_worker(message: str):
         url=settings.ORGANIZERS_DISCORD_WEBHOOK_URL,
         content=message,
         rate_limit_retry=True,
+        timeout=5,
     )
-    message.execute()
+    return message.execute()
 
 
 @atexit.register
