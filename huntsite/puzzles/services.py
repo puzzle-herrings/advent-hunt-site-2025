@@ -122,7 +122,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
         guess.full_clean()
         guess.save()
 
-        # Post to Organizers Discord if enabled
+        # Post guess to Organizers Discord if enabled
         if should_notify_guesses():
             discord_message = (
                 f"Team **{user.team_name}** submitted guess for puzzle "
@@ -143,7 +143,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 event="puzzle_solved",
             )
 
-            # Post to Organizers Discord if enabled
+            # Post solve to Organizers Discord if enabled
             if should_notify_solves():
                 discord_message = f"Team **{user.team_name}** solved puzzle **{puzzle.title}**! ✅"
                 post_message_to_discord(discord_message)
@@ -176,7 +176,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 f"for puzzle '{puzzle}'!",
                 event="puzzle_secret_solved",
             )
-            # Post to Organizers Discord if enabled
+            # Post secret solve to Organizers Discord if enabled
             if should_notify_solves():
                 discord_message = (
                     f"Team **{user.team_name}** found secret answer for puzzle "
@@ -212,7 +212,7 @@ def secrets_mark_discovered(user: User) -> tuple[UserPuzzleState, bool]:
             "for the first time.",
             event="secrets_discovered",
         )
-        # Post to Organizers Discord if enabled
+        # Post unlock to Organizers Discord if enabled
         if should_notify_unlocks():
             discord_message = f"Team **{user.team_name}** has discovered secret answers! 🔍"
             post_message_to_discord(discord_message)
@@ -232,7 +232,7 @@ def secret_meta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
             f"Team '{user.team_name}' ({user.username}) has unlocked the secret meta.",
             event="secret_meta_unlocked",
         )
-        # Post to Organizers Discord if enabled
+        # Post unlock to Organizers Discord if enabled
         if should_notify_unlocks():
             discord_message = f"Team **{user.team_name}** has unlocked the secret meta! 🔓"
             post_message_to_discord(discord_message)
@@ -268,7 +268,7 @@ def supermeta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
             f"Team '{user.team_name}' ({user.username}) has unlocked the supermeta.",
             event="supermeta_unlocked",
         )
-        # Post to Organizers Discord if enabled
+        # Post unlock to Organizers Discord if enabled
         if should_notify_unlocks():
             discord_message = f"Team **{user.team_name}** has unlocked the supermeta! 🔓"
             post_message_to_discord(discord_message)
