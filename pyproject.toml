@@ -96,3 +96,6 @@ filterwarnings = """
 
 [tool.coverage.run]
 source = ["huntsite"]
+
+[tool.logfire]
+ignore_no_config = true

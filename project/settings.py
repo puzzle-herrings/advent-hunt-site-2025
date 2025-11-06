@@ -554,6 +554,7 @@ class NotificationType(StrEnum):
     SOLVES = "solves"
     GUESSES = "guesses"
     UNLOCKS = "unlocks"
+    NEW_USERS = "new_users"
 
 
 ENUM_NOTIFICATION_TYPE = NotificationType
