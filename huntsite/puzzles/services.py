@@ -125,7 +125,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
         # Post guess to Organizers Discord if enabled
         if should_notify_guesses():
             discord_message = (
-                f"{GUESS_EVALUATION_EMOJI[evaluation]}"
+                f"{GUESS_EVALUATION_EMOJI[evaluation]} "
                 f"Team **{user.team_name}** submitted guess for puzzle "
                 f"**{puzzle.title}**: `{guess.text}` → {evaluation.value}"
             )
