@@ -576,3 +576,10 @@ ORGANIZERS_DISCORD_NOTIFICATION_TYPES = env.list(
     subcast=NotificationType,
     default=[],
 )
+
+if ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED:
+    logger.info(
+        "Organizers Discord notifications are ENABLED with types: {}".format(
+            ", ".join(t.value for t in ORGANIZERS_DISCORD_NOTIFICATION_TYPES)
+        )
+    )
