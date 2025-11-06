@@ -9,7 +9,6 @@ from huntsite.puzzles.factories import (
     SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.models import Guess, Solve
-import huntsite.puzzles.services
 from huntsite.puzzles.services import (
     guess_list_for_puzzle_and_user,
     guess_submit,

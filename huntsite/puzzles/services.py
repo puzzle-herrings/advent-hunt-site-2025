@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from loguru import logger
 
-from huntsite.organizers.services import post_message_to_discord
+from huntsite.organizers.services import post_message_to_discord_on_commit
 from huntsite.organizers.utils import (
     should_notify_guesses,
     should_notify_solves,
@@ -129,7 +129,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 f"**{puzzle.title}**: `{guess.text}` → "
                 f"{GUESS_EVALUATION_EMOJI[evaluation]} {evaluation.value}"
             )
-            post_message_to_discord(discord_message)
+            post_message_to_discord_on_commit(discord_message)
 
         guess_result = GuessResult(evaluation=evaluation, message=message)
 
@@ -146,7 +146,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             # Post solve to Organizers Discord if enabled
             if should_notify_solves():
                 discord_message = f"Team **{user.team_name}** solved puzzle **{puzzle.title}**! ✅"
-                post_message_to_discord(discord_message)
+                post_message_to_discord_on_commit(discord_message)
 
             if puzzle.is_meta:
                 # Increment meta solve count
@@ -182,7 +182,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                     f"Team **{user.team_name}** found secret answer for puzzle "
                     f"**{puzzle.title}**! 🔍"
                 )
-                post_message_to_discord(discord_message)
+                post_message_to_discord_on_commit(discord_message)
 
             _, guess_result.discovered_secret = secrets_mark_discovered(user)
 
@@ -215,7 +215,7 @@ def secrets_mark_discovered(user: User) -> tuple[UserPuzzleState, bool]:
         # Post unlock to Organizers Discord if enabled
         if should_notify_unlocks():
             discord_message = f"Team **{user.team_name}** has discovered secret answers! 🔍"
-            post_message_to_discord(discord_message)
+            post_message_to_discord_on_commit(discord_message)
         return state, True
     return state, False
 
@@ -235,7 +235,7 @@ def secret_meta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
         # Post unlock to Organizers Discord if enabled
         if should_notify_unlocks():
             discord_message = f"Team **{user.team_name}** has unlocked the secret meta! 🔓"
-            post_message_to_discord(discord_message)
+            post_message_to_discord_on_commit(discord_message)
         return state, True
     return state, False
 
@@ -271,7 +271,7 @@ def supermeta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
         # Post unlock to Organizers Discord if enabled
         if should_notify_unlocks():
             discord_message = f"Team **{user.team_name}** has unlocked the supermeta! 🔓"
-            post_message_to_discord(discord_message)
+            post_message_to_discord_on_commit(discord_message)
         return state, True
     return state, False
 
