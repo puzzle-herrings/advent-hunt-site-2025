@@ -16,5 +16,5 @@ def create_team_profile(sender, instance, created, **kwargs):
 @receiver(post_save, sender=get_user_model())
 def notify_new_user(sender, instance, created, **kwargs):
     if created and should_notify_new_users():
-        message = f"👤 New user registered: {instance.team_name}"
+        message = f"👤 New team registered: {instance.team_name}"
         post_message_to_discord_on_commit(message)
