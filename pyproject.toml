@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = "~=3.13.0"
 dependencies = [
   "crispy-bulma",
+  "discord-webhook",
   "django",
   "django-admin-action-forms",
   "django-allauth",

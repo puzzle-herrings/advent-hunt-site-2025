@@ -546,3 +546,32 @@ if DISCORD_SERVER_LINK := env("DISCORD_SERVER_LINK", default=None):
 
 ## Attributions page
 ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)
+
+## Organizers Discord Webhook
+
+
+class NotificationType(StrEnum):
+    SOLVES = "solves"
+    GUESSES = "guesses"
+    UNLOCKS = "unlocks"
+
+
+NOTIFICATION_TYPE = NotificationType
+
+if DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
+    ORGANIZERS_DISCORD_WEBHOOK_ENABLED = False
+else:
+    ORGANIZERS_DISCORD_WEBHOOK_ENABLED = env.bool(
+        "ORGANIZERS_DISCORD_WEBHOOK_ENABLED", default=False
+    )
+ORGANIZERS_DISCORD_WEBHOOK_URL = env("ORGANIZERS_DISCORD_WEBHOOK_URL", default="")
+if ORGANIZERS_DISCORD_WEBHOOK_ENABLED and not ORGANIZERS_DISCORD_WEBHOOK_URL:
+    raise ValueError(
+        "ORGANIZERS_DISCORD_WEBHOOK_ENABLED is True but ORGANIZERS_DISCORD_WEBHOOK_URL is not set."
+    )
+
+ORGANIZERS_DISCORD_NOTIFICATION_TYPES = env.list(
+    "ORGANIZERS_DISCORD_NOTIFICATION_TYPES",
+    subcast=NotificationType,
+    default=[],
+)
