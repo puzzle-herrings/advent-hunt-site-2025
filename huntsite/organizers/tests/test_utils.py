@@ -6,63 +6,63 @@ from huntsite.organizers.utils import (
 
 
 def test_should_notify_guesses(settings):
-    NotificatonType = settings.ENUM_NOTIFICATION_TYPE
+    NotificationType = settings.ENUM_NOTIFICATION_TYPE
 
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = True
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.GUESSES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.GUESSES]
     assert should_notify_guesses() is True
 
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES.append(NotificatonType.SOLVES)
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES.append(NotificationType.SOLVES)
     assert should_notify_guesses() is True
 
     settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = []
     assert should_notify_guesses() is False
 
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.SOLVES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.SOLVES]
     assert should_notify_guesses() is False
 
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = False
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.GUESSES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.GUESSES]
     assert should_notify_guesses() is False
 
 
 def test_should_notify_solves(settings):
-    NotificatonType = settings.ENUM_NOTIFICATION_TYPE
+    NotificationType = settings.ENUM_NOTIFICATION_TYPE
 
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = True
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.SOLVES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.SOLVES]
     assert should_notify_solves() is True
 
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES.append(NotificatonType.GUESSES)
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES.append(NotificationType.GUESSES)
     assert should_notify_solves() is True
 
     settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = []
     assert should_notify_solves() is False
 
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.GUESSES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.GUESSES]
     assert should_notify_solves() is False
 
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = False
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.SOLVES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.SOLVES]
     assert should_notify_solves() is False
 
 
 def test_should_notify_unlocks(settings):
-    NotificatonType = settings.ENUM_NOTIFICATION_TYPE
+    NotificationType = settings.ENUM_NOTIFICATION_TYPE
 
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = True
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.UNLOCKS]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.UNLOCKS]
     assert should_notify_unlocks() is True
 
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES.append(NotificatonType.GUESSES)
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES.append(NotificationType.GUESSES)
     assert should_notify_unlocks() is True
 
     settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = []
     assert should_notify_unlocks() is False
 
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.GUESSES]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.GUESSES]
     assert should_notify_unlocks() is False
 
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = False
-    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificatonType.UNLOCKS]
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [NotificationType.UNLOCKS]
     assert should_notify_unlocks() is False
