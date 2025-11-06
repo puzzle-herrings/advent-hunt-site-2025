@@ -165,11 +165,12 @@ def test_guess_submit_secret_answer(puzzle_factory):
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=True).exists()
 
 
+@pytest.mark.django_db(transaction=True)
 def test_guess_submit_notify_discord(settings, monkeypatch):
     """Using guess_submit with organizer Discord notifications enabled should run without error."""
     mock_post_message_to_discord = Mock()
     monkeypatch.setattr(
-        "huntsite.puzzles.services.post_message_to_discord",
+        "huntsite.organizers.services.post_message_to_discord",
         mock_post_message_to_discord,
     )
     settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = True
