@@ -142,12 +142,14 @@ def puzzle_detail_serverside(request, slug: str):
                     request,
                     "You've unlocked the finale puzzle!",
                 )
+                context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
             # If unlocked secret meta, add a message
             if guess_result.unlocked_secret_meta:
                 messages.success(
                     request,
                     "You've unlocked a secret metapuzzle!",
                 )
+                context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
         else:
             payload = dict(request.POST.copy())
             if "csrfmiddlewaretoken" in payload:
