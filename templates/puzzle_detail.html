@@ -266,16 +266,17 @@
           </button>
         </p>
       </div>
-      <div class="has-text-centered block">
+      <div class="has-text-centered block"
         {# djlint:off #}
-        <div x-data="{
+        x-data="{
           isIOS: (() => {
             const ua = navigator.userAgent || '';
             const touch = (navigator.maxTouchPoints || 0) > 1;
             return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && touch);
           })()
-        }">
+        }"
         {# djlint:on #}
+        >
         <template x-if="!isIOS">
           <object data="{{ puzzle.pdf_url }}"
                   type="application/pdf"
@@ -303,11 +304,12 @@
           </div>
         </template>
       </div>
+      {# PDF container #}
       <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
             rel="stylesheet" />
     </div>
-  </div>
-</section>
+    {# container #}
+  </section>
 {% endblock body %}
 {% block footer %}
 {% endblock footer %}
