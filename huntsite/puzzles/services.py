@@ -28,6 +28,12 @@ ALREADY_SUBMITTED = object()
 NOT_READY = object()
 """Sentinel object to indicate that a user is not ready to submit this guess."""
 
+NOT_READY_MESSAGE = (
+    '<i class="bi bi-sign-stop-fill"></i> '
+    "You are not yet ready to use this negotiation tactic. "
+    "Complete a side quest first, and then try it again."
+)
+
 
 def guess_list_for_puzzle_and_user(puzzle: Puzzle, user: User) -> Iterable[Guess]:
     """Function to return all guesses for a puzzle by a team."""
@@ -97,11 +103,6 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 not state.has_secret_meta_solved
                 and puzzle.secret_answer_normalized == guess_text_normalized
             ):
-                evaluation = NOT_READY
-                message = (
-                    "You are not yet ready for this negotiation approach. "
-                    "Complete a side quest first and then try again."
-                )
                 logger.info(
                     "Supermeta secret answer submitted before solving secret meta.",
                     event="guess_not_ready",
@@ -113,7 +114,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                         f"`{guess_text}` → NOT READY"
                     )
                     post_message_to_discord_on_commit(discord_message)
-                return GuessResult(evaluation=NOT_READY, message=message)
+                return GuessResult(evaluation=NOT_READY, message=NOT_READY_MESSAGE)
 
         # Check if guess matches intermediate answers
         for intermediate_answer in puzzle.intermediate_answers.all():
