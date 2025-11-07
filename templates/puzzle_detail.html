@@ -280,7 +280,8 @@
         <template x-if="!isIOS">
           <object data="{{ puzzle.pdf_url }}"
                   type="application/pdf"
-                  class="puzzle-pdf-frame">
+                  class="puzzle-pdf-frame"
+                  aria-label="Puzzle PDF Viewer">
             <div class="box mb-6">
               <p>
                 Uh oh! Something prevented us from displaying the puzzle. Please open the puzzle in a
