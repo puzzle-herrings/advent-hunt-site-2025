@@ -574,7 +574,7 @@ class UserPuzzleState(models.Model):
 
 
 class Testsolve(models.Model):
-    """Model to track testsolves made by past testers and organizers."""
+    """Model to track testsolves made by past testers."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="testsolves"
