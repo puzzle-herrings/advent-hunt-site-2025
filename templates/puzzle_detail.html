@@ -267,52 +267,47 @@
         </p>
       </div>
       <div class="has-text-centered block">
-        <script>
-          function detectIsIOS() {
+        {# djlint:off #}
+        <div x-data="{
+          isIOS: (() => {
             const ua = navigator.userAgent || '';
             const touch = (navigator.maxTouchPoints || 0) > 1;
-
-            // True for iPhones, iPads, and iPadOS devices that report as "Macintosh"
-            const isIOS =
-              /iPad|iPhone|iPod/.test(ua) ||
-              (/Macintosh/.test(ua) && touch);
-
-            return isIOS;
-          }
-        </script>
-        <div x-data="{ isIOS: detectIsIOS() }">
-          <template x-if="!isIOS">
-            <object data="{{ puzzle.pdf_url }}"
-                    type="application/pdf"
-                    class="puzzle-pdf-frame">
-              <div class="box mb-6">
-                <p>
-                  Uh oh! Something prevented us from displaying the puzzle. Please open the puzzle in a
-                  <a href="{{ puzzle.pdf_url }}" target="_blank" rel="noopener">
-                    new tab <i class="bi bi-box-arrow-up-right"></i>
-                  </a>, or
-                  <a href="{{ puzzle.pdf_url }}" download>download it <i class="bi bi-download"></i></a> instead.
-                </p>
-              </div>
-            </object>
-          </template>
-          <template x-if="isIOS">
+            return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && touch);
+          })()
+        }">
+        {# djlint:on #}
+        <template x-if="!isIOS">
+          <object data="{{ puzzle.pdf_url }}"
+                  type="application/pdf"
+                  class="puzzle-pdf-frame">
             <div class="box mb-6">
               <p>
-                Sorry! The puzzle does not render correctly inline on iPhone and iPad. Please open the puzzle in a
+                Uh oh! Something prevented us from displaying the puzzle. Please open the puzzle in a
                 <a href="{{ puzzle.pdf_url }}" target="_blank" rel="noopener">
                   new tab <i class="bi bi-box-arrow-up-right"></i>
                 </a>, or
                 <a href="{{ puzzle.pdf_url }}" download>download it <i class="bi bi-download"></i></a> instead.
               </p>
             </div>
-          </template>
-        </div>
-        <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
-              rel="stylesheet" />
+          </object>
+        </template>
+        <template x-if="isIOS">
+          <div class="box mb-6">
+            <p>
+              Sorry! The puzzle does not render correctly inline on iPhone and iPad. Please open the puzzle in a
+              <a href="{{ puzzle.pdf_url }}" target="_blank" rel="noopener">
+                new tab <i class="bi bi-box-arrow-up-right"></i>
+              </a>, or
+              <a href="{{ puzzle.pdf_url }}" download>download it <i class="bi bi-download"></i></a> instead.
+            </p>
+          </div>
+        </template>
       </div>
+      <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
+            rel="stylesheet" />
     </div>
-  </section>
+  </div>
+</section>
 {% endblock body %}
 {% block footer %}
 {% endblock footer %}
