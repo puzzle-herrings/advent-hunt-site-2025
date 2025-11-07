@@ -72,7 +72,7 @@ class Command(BaseCommand):
                 puzzles[i].save()
                 puzzles_with_secrets.append(puzzles[i])
 
-            # Puzzle zero has some keep going answers
+            # Puzzle zero has some intermediate answers
             for _ in range(7):
                 puzzle_factories.IntermediateAnswerFactory(puzzle=puzzles[0])
 
@@ -111,7 +111,11 @@ class Command(BaseCommand):
                 puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i + 1)
 
             # Create the secret meta
-            puzzle_factories.SecretMetaPuzzleFactory(icon="❓")
+            secret_meta = puzzle_factories.SecretMetaPuzzleFactory(icon="❓")
+
+            # Secret meta has 50 intermediate answers
+            for _ in range(50):
+                puzzle_factories.IntermediateAnswerFactory(puzzle=secret_meta)
 
             # Create the supermeta
             puzzle_factories.SuperMetaPuzzleFactory(icon="🎅")
