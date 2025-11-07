@@ -22,37 +22,15 @@ class UserQuerySet(models.QuerySet):
         return self.select_related("puzzle_state")
 
     def filter_participants_or_user(self, user):
-        """Filter to only active nonprivileged users and self."""
-        is_participant = (
-            models.Q(is_active=True)
-            & models.Q(is_tester=False)  # Supertesters are also automatically testers
-            & models.Q(was_tester=False)
-            & models.Q(is_organizer=False)
-            # Staff/Superusers are also automatically other roles
-        )
+        """Filter to only active participant users and self."""
         if user.is_authenticated:
-            return self.filter(is_participant | models.Q(id=user.id))
+            return self.filter(models.Q(is_participant=True) | models.Q(id=user.id))
         else:
-            return self.filter(is_participant)
+            return self.filter(is_participant=True)
 
 
 class UserManager(DefaultUserManager.from_queryset(UserQuerySet)):
     pass
-
-
-class ParticipantManager(models.Manager):
-    """Custom Manager for the User model that only returns active nonprivileged users."""
-
-    def get_queryset(self) -> models.QuerySet:
-        return (
-            super()
-            .get_queryset()
-            .filter(is_active=True)
-            .filter(is_tester=False)
-            .filter(is_organizer=False)
-            .filter(is_staff=False)
-            .filter(is_superuser=False)
-        )
 
 
 TEAM_NAME_MAX_LENGTH = 127
@@ -140,10 +118,28 @@ class User(AbstractUser):
     is_organizer = models.BooleanField(default=False, db_index=True)
     was_tester = models.BooleanField(default=False, db_index=True)
 
+    is_participant = models.GeneratedField(
+        expression=models.Case(
+            models.When(
+                is_active=True,
+                is_tester=False,
+                was_tester=False,
+                is_organizer=False,
+                is_staff=False,
+                is_superuser=False,
+                then=models.Value(True),
+            ),
+            default=models.Value(False),
+            output_field=models.BooleanField(),
+        ),
+        output_field=models.BooleanField(),
+        db_persist=True,
+        db_index=True,
+    )
+
     REQUIRED_FIELDS = ["team_name"]
 
     objects = UserManager()
-    participants = ParticipantManager.from_queryset(UserQuerySet)()
 
     def save(self, *args, **kwargs):
         self.team_name, self.team_name_compare = normalize_team_name(self.team_name)

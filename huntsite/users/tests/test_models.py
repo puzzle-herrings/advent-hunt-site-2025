@@ -1,3 +1,4 @@
+from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 import pytest
@@ -77,23 +78,41 @@ def test_team_name_compare_uniqueness():
         new_user.save()
 
 
-def test_participants_user_manager():
-    assert User.objects.count() == 0
-    assert User.participants.count() == 0
-
-    normal_user = UserFactory(username="normie")
-    UserFactory(username="admin", is_staff=True, is_superuser=True)
-    UserFactory(username="tester", is_tester=True)
-    UserFactory(username="organizer", is_organizer=True)
-
-    assert User.objects.count() == 4
-    assert User.participants.count() == 1
-    assert User.participants.first() == normal_user
-
-
 def test_staff_sets_privileged_flags():
     u = UserFactory(is_staff=True)
     u.refresh_from_db()
     assert u.is_staff is True
     assert u.is_tester is True
     assert u.is_organizer is True
+
+
+def test_generated_field_is_participant():
+    assert UserFactory().is_participant is True
+    assert not UserFactory(is_tester=True).is_participant
+    assert not UserFactory(was_tester=True).is_participant
+    assert not UserFactory(is_organizer=True).is_participant
+    assert not UserFactory(is_staff=True).is_participant
+    assert not UserFactory(is_superuser=True).is_participant
+    assert not UserFactory(is_active=False).is_participant
+
+
+def test_queryset_method_filter_participants_or_user():
+    participant_user = UserFactory()
+    non_participant_user = UserFactory(is_tester=True)
+
+    qs = User.objects.all()
+
+    # Test filtering for anonymous user
+    result_qs = qs.filter_participants_or_user(AnonymousUser())
+    assert participant_user in result_qs
+    assert non_participant_user not in result_qs
+
+    # Test filtering for participant user
+    result_qs = qs.filter_participants_or_user(participant_user)
+    assert participant_user in result_qs
+    assert non_participant_user not in result_qs
+
+    # Test filtering for non-participant user
+    result_qs = qs.filter_participants_or_user(non_participant_user)
+    assert participant_user in result_qs
+    assert non_participant_user in result_qs
