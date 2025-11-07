@@ -3,7 +3,7 @@ from functools import wraps
 from django.http import Http404
 
 
-def is_organizer(user):
+def is_organizer(user) -> bool:
     """Check if a user is an organizer."""
     return user.is_authenticated and user.is_organizer
 
@@ -20,14 +20,9 @@ def organizer_required(view_func):
     return _wrapped_view
 
 
-def is_tester(user):
+def is_tester(user) -> bool:
     """Check if a user is a tester."""
     return user.is_authenticated and user.is_tester
-
-
-def is_supertester(user):
-    """Check if a user is a supertester."""
-    return user.is_authenticated and user.is_supertester
 
 
 def tester_required(view_func):
@@ -42,6 +37,11 @@ def tester_required(view_func):
     return _wrapped_view
 
 
+def is_supertester(user) -> bool:
+    """Check if a user is a supertester."""
+    return user.is_authenticated and user.is_supertester
+
+
 def supertester_required(view_func):
     """Decorator to require that the user is a supertester."""
 
@@ -52,3 +52,8 @@ def supertester_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return _wrapped_view
+
+
+def was_tester(user) -> bool:
+    """Check if a user is a past tester."""
+    return user.is_authenticated and user.was_tester
