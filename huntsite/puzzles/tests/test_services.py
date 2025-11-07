@@ -10,8 +10,11 @@ from huntsite.puzzles.factories import (
 )
 from huntsite.puzzles.models import Guess, Solve
 from huntsite.puzzles.services import (
+    NOT_READY,
+    GuessEvaluation,
     guess_list_for_puzzle_and_user,
     guess_submit,
+    secret_meta_mark_solved,
     secret_meta_unlock,
     secrets_mark_discovered,
     supermeta_unlock,
@@ -141,6 +144,8 @@ def test_guess_submit_secret_answer(puzzle_factory):
     assert not Solve.objects.filter(puzzle=puzzle, user=user1, is_secret=True).exists()
 
     # Secret answer
+    if puzzle.is_supermeta:
+        secret_meta_mark_solved(user1)
     guess_submit(puzzle, user1, "SUPER SECRET ANSWER")
     assert Guess.objects.filter(puzzle=puzzle, user=user1).count() == 3
     assert Solve.objects.filter(puzzle=puzzle, user=user1, is_secret=False).exists()
@@ -153,6 +158,8 @@ def test_guess_submit_secret_answer(puzzle_factory):
     assert not Solve.objects.filter(puzzle=puzzle, user=user2).exists()
 
     # Secret answer
+    if puzzle.is_supermeta:
+        secret_meta_mark_solved(user2)
     guess_submit(puzzle, user2, "SUPER SECRET ANSWER")
     assert Guess.objects.filter(puzzle=puzzle, user=user2).count() == 1
     assert not Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=False).exists()
@@ -163,6 +170,37 @@ def test_guess_submit_secret_answer(puzzle_factory):
     assert Guess.objects.filter(puzzle=puzzle, user=user2).count() == 2
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=False).exists()
     assert Solve.objects.filter(puzzle=puzzle, user=user2, is_secret=True).exists()
+
+
+def test_guess_submit_supermeta_secret_answer():
+    supermeta = SuperMetaPuzzleFactory(
+        answer="SUPER META ANSWER",
+        secret_answer="SUPER SECRET META ANSWER",
+    )
+    user = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=supermeta, user=user).exists()
+    assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=False).exists()
+    assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=True).exists()
+
+    # User tries to submit secret answer before completing secret meta
+    assert user.puzzle_state.has_secret_meta_solved is False
+    result = guess_submit(supermeta, user, "SUPER SECRET META ANSWER")
+    assert result.evaluation is NOT_READY
+    assert not Guess.objects.filter(puzzle=supermeta, user=user).exists()
+    assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=False).exists()
+    assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=True).exists()
+
+    # User completes secret meta
+    secret_meta_mark_solved(user)
+    user.puzzle_state.refresh_from_db()
+    assert user.puzzle_state.has_secret_meta_solved is True
+    result = guess_submit(supermeta, user, "SUPER SECRET META ANSWER")
+    assert result.evaluation == GuessEvaluation.SECRET
+    assert Guess.objects.filter(puzzle=supermeta, user=user).count() == 1
+    assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=False).exists()
+    assert Solve.objects.filter(puzzle=supermeta, user=user, is_secret=True).exists()
 
 
 @pytest.mark.django_db(transaction=True)

@@ -25,6 +25,9 @@ from huntsite.users.utils import is_supertester, is_tester
 ALREADY_SUBMITTED = object()
 """Sentinel object to indicate that a guess has already been submitted."""
 
+NOT_READY = object()
+"""Sentinel object to indicate that a user is not ready to submit this guess."""
+
 
 def guess_list_for_puzzle_and_user(puzzle: Puzzle, user: User) -> Iterable[Guess]:
     """Function to return all guesses for a puzzle by a team."""
@@ -86,6 +89,31 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 evaluation=ALREADY_SUBMITTED,
                 message=GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED],
             )
+
+        # If supermeta, check if this is secret answer but user hasn't solved secret meta yet
+        if puzzle.is_supermeta and puzzle.secret_answer:
+            state = user.puzzle_state
+            if (
+                not state.has_secret_meta_solved
+                and puzzle.secret_answer_normalized == guess_text_normalized
+            ):
+                evaluation = NOT_READY
+                message = (
+                    "You are not yet ready for this negotiation approach. "
+                    "Complete a side quest first and then try again."
+                )
+                logger.info(
+                    "Supermeta secret answer submitted before solving secret meta.",
+                    event="guess_not_ready",
+                )
+                if should_notify_guesses() or should_notify_solves():
+                    discord_message = (
+                        f"⚠️ Team **{user.team_name}** submitted secret answer for supermeta "
+                        f"**{puzzle.title}** before solving the secret meta: "
+                        f"`{guess_text}` → NOT READY"
+                    )
+                    post_message_to_discord_on_commit(discord_message)
+                return GuessResult(evaluation=NOT_READY, message=message)
 
         # Check if guess matches intermediate answers
         for intermediate_answer in puzzle.intermediate_answers.all():
