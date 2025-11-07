@@ -8,6 +8,7 @@ import huntsite.puzzles.models as models
 class IntermediateAnswerInline(admin.TabularInline):
     model = models.IntermediateAnswer
     extra = 0
+    ordering = ("answer_normalized",)
 
 
 class ClipboardDataInline(admin.TabularInline):
