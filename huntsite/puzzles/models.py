@@ -2,6 +2,7 @@ import datetime
 import enum
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -570,3 +571,30 @@ class UserPuzzleState(models.Model):
 
     def __str__(self):
         return f"{self.user.team_name}"
+
+
+class Testsolve(models.Model):
+    """Model to track testsolves made by past testers and organizers."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="testsolves"
+    )
+    puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Testsolve"
+        verbose_name_plural = "Testsolves"
+        unique_together = ("user", "puzzle")
+        ordering = ("puzzle",)
+
+    def __str__(self):
+        return f"Testsolve: {self.user.team_name} - {self.puzzle.title}"
+
+    def clean(self):
+        super().clean()
+        User = get_user_model()
+        if not User.objects.filter(id=self.user_id, was_tester=True).exists():
+            raise ValidationError("Testsolves can only be created for past testers.")

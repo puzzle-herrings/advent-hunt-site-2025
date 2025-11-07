@@ -6,6 +6,7 @@ from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
 from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
+import huntsite.puzzles.models as puzzle_models
 from huntsite.users.forms import SendEmailAdminForm, SendEmailToAddressesAdminForm
 import huntsite.users.models as models
 from huntsite.users.services import (
@@ -167,3 +168,28 @@ class EmailRecordAdmin(
             "succeeded": "succeeded_csv",
         }
         return tuple(replace_fields_map.get(field, field) for field in fields)
+
+
+class TestsolveInline(admin.TabularInline):
+    model = puzzle_models.Testsolve
+    show_change_link = False
+    extra = 0
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "puzzle":
+            formfield.widget.can_add_related = False
+            formfield.widget.can_change_related = False
+            formfield.widget.can_view_related = False
+        return formfield
+
+
+@admin.register(models.PastTester)
+class PastTesterAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ("username", "email", "team_name", "was_tester")
+    search_fields = ("username", "email", "team_name")
+
+    fields = ("username", "email", "team_name")
+    readonly_fields = ("username", "email", "team_name")
+
+    inlines = [TestsolveInline]

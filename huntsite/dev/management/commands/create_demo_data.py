@@ -23,6 +23,8 @@ INCORRECTED_GUESS_MAX = 10
 
 USER_FLAIR_PROP = 0.2
 
+PASSWORD = env.str("DEMO_DATA_PASSWORD", "hohohomerrychristmas!")
+
 
 class Command(BaseCommand):
     def add_arguments(self, parser: CommandParser) -> None:
@@ -120,7 +122,7 @@ class Command(BaseCommand):
             for i in trange(10):
                 testers.append(
                     team_factories.UserFactory(
-                        username=f"tester{i}", password="hohohomerrychristmas!", is_tester=True
+                        username=f"tester{i}", password=PASSWORD, is_tester=True
                     )
                 )
             supertesters = []
@@ -128,7 +130,7 @@ class Command(BaseCommand):
                 supertesters.append(
                     team_factories.UserFactory(
                         username=f"supertester{i}",
-                        password="hohohomerrychristmas!",
+                        password=PASSWORD,
                         is_supertester=True,
                     )
                 )
@@ -137,9 +139,17 @@ class Command(BaseCommand):
             logger.info("Creating regular users...")
             users = []
             for i in trange(options["num_users"]):
-                users.append(
+                users.append(team_factories.UserFactory(username=f"user{i}", password=PASSWORD))
+
+            # Past testers
+            logger.info("Creating past tester users...")
+            past_testers = []
+            for i in trange(5):
+                past_testers.append(
                     team_factories.UserFactory(
-                        username=f"user{i}", password="hohohomerrychristmas!"
+                        username=f"pasttester{i}",
+                        password=PASSWORD,
+                        was_tester=True,
                     )
                 )
 

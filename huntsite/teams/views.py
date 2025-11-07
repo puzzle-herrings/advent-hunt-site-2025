@@ -12,7 +12,7 @@ from django.views.decorators.http import require_safe
 from huntsite.content.models import StoryContent
 from huntsite.puzzles import models as puzzle_models
 from huntsite.users.models import User
-from huntsite.users.utils import is_organizer, is_tester
+from huntsite.users.utils import is_organizer, is_tester, was_tester
 
 
 @require_safe
@@ -156,7 +156,7 @@ def team_list(request):
         "leaderboard_data": leaderboard_data,
     }
 
-    if is_tester(request.user):
+    if is_tester(request.user) or was_tester(request.user):
         context["is_tester_user_id"] = request.user.id
 
     return TemplateResponse(request, "team_list.html", context)
@@ -338,6 +338,6 @@ def secret_content(request):
         "has_solved_secret_meta": secret_meta_solves_by_team.get(request.user.id, False),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
-    if is_tester(request.user):
+    if is_tester(request.user) or was_tester(request.user):
         context["is_tester_user_id"] = request.user.id
     return TemplateResponse(request, "secret_content.html", context)

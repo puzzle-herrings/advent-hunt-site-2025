@@ -25,10 +25,10 @@ class UserQuerySet(models.QuerySet):
         """Filter to only active nonprivileged users and self."""
         is_participant = (
             models.Q(is_active=True)
-            & models.Q(is_tester=False)
+            & models.Q(is_tester=False)  # Supertesters are also automatically testers
+            & models.Q(was_tester=False)
             & models.Q(is_organizer=False)
-            & models.Q(is_staff=False)
-            & models.Q(is_superuser=False)
+            # Staff/Superusers are also automatically other roles
         )
         if user.is_authenticated:
             return self.filter(is_participant | models.Q(id=user.id))
@@ -135,9 +135,10 @@ class User(AbstractUser):
         editable=False,
         help_text="A normalized version of the team name for uniqueness checks.",
     )
-    is_tester = models.BooleanField(default=False)
-    is_supertester = models.BooleanField(default=False)
-    is_organizer = models.BooleanField(default=False)
+    is_tester = models.BooleanField(default=False, db_index=True)
+    is_supertester = models.BooleanField(default=False, db_index=True)
+    is_organizer = models.BooleanField(default=False, db_index=True)
+    was_tester = models.BooleanField(default=False, db_index=True)
 
     REQUIRED_FIELDS = ["team_name"]
 
@@ -221,3 +222,15 @@ class EmailRecord(models.Model):
             self.succeeded_count = len(self.succeeded)
 
         super().save(*args, **kwargs)
+
+
+class PastTesterManager(UserManager):
+    def get_queryset(self):
+        return super().get_queryset().filter(was_tester=True)
+
+
+class PastTester(User):
+    class Meta:
+        proxy = True
+
+    objects = PastTesterManager()
