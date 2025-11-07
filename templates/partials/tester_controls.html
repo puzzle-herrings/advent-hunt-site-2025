@@ -43,7 +43,7 @@
                 </tr>
               </thead>
               <tbody>
-                {% for ia in puzzle.intermediate_answers.all %}
+                {% for ia in puzzle.intermediate_answers.all|dictsort:"answer_normalized" %}
                   <tr>
                     <td>
                       <strong><span class="answer spoiler scheme-background">{{ ia.answer }}</span></strong>
