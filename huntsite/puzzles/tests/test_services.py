@@ -61,7 +61,7 @@ def test_guess_list_for_puzzle_and_user(puzzle_factory):
 
 @parametrize_puzzle_factories
 def test_guesses_available_count(puzzle_factory):
-    """guess_submit should return the correct guesses available count."""
+    """guess_get_available_count should return the correct number of available guesses."""
     puzzle = puzzle_factory(guess_limit_count=3, guess_limit_hours=1)
     user = UserFactory()
 
