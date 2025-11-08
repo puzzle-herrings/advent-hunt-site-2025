@@ -645,6 +645,42 @@ def test_puzzle_guess_submit(client):
     assert "Correct" in eval_message.text
 
 
+def test_puzzle_guess_submit_rate_limit_exceeded(client):
+    puzzle = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        answer="FELIZ NAVIDAD",
+        guess_limit_count=2,
+        guess_limit_hours=1,
+    )
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # First incorrect guess
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "I AM GUESSING"})
+    assert response.status_code == 200
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
+
+    # Second incorrect guess
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
+    assert response.status_code == 200
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
+    # Rate limit exceeded on third guess
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "THIRD GUESS"})
+    assert response.status_code == 200
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
+    # django-template-partials does not support assertTemplateUsed
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    assertTemplateNotUsed(response, "puzzle_detail.html")
+    soup = BeautifulSoup(response.content, "html.parser")
+    guess_rows = soup.find_all("tr", class_="guess-list-row")
+    assert len(guess_rows) == 2
+    eval_message = soup.find(id="evaluation-message")
+    assert "You have exceeded your guess limit" in eval_message.text
+    assert f"{puzzle.guess_limit_count} guesses" in eval_message.text
+    assert f"{puzzle.guess_limit_hours} hour" in eval_message.text
+
+
 def test_puzzle_guess_submit_intermediate_answer(client):
     puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1),
