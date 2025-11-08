@@ -65,7 +65,7 @@ SECRET_META_UNLOCK_SOLVE_COUNT = 3
 SUPERMETA_UNLOCK_META_SOLVE_COUNT = 4
 
 
-def guesses_available(puzzle: Puzzle, user: User) -> int:
+def guess_get_available_count(puzzle: Puzzle, user: User) -> int:
     """Check how many guesses are available for a user on a puzzle against the rate limit."""
     in_window_guess_count = Guess.objects.filter(
         puzzle=puzzle,
@@ -92,7 +92,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
         )
 
         # Check rate limit
-        guesses_available_count = guesses_available(puzzle, user)
+        guesses_available_count = guess_get_available_count(puzzle, user)
         if guesses_available_count <= 0 and not is_supertester(user):
             logger.info(
                 "Team has exceeded their guess rate limit.",

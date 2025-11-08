@@ -103,7 +103,9 @@ def puzzle_detail_serverside(request, slug: str):
                 puzzle=puzzle,
                 user=request.user,
             ),
-            "guesses_available_count": puzzle_services.guesses_available(puzzle, request.user),
+            "guesses_available_count": puzzle_services.guess_get_available_count(
+                puzzle, request.user
+            ),
             "form": GuessForm(slug=slug),
         }
 
