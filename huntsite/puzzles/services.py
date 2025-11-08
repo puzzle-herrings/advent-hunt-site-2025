@@ -3,6 +3,7 @@ from typing import Iterable
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.utils import timezone
 from loguru import logger
 
 from huntsite.organizers.services import post_message_to_discord_on_commit
@@ -25,6 +26,9 @@ from huntsite.users.utils import is_supertester, is_tester
 ALREADY_SUBMITTED = object()
 """Sentinel object to indicate that a guess has already been submitted."""
 
+RATE_LIMIT_EXCEEDED = object()
+"""Sentinel object to indicate that a guess rate limit has been exceeded."""
+
 
 def guess_list_for_puzzle_and_user(puzzle: Puzzle, user: User) -> Iterable[Guess]:
     """Function to return all guesses for a puzzle by a team."""
@@ -37,6 +41,10 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
     GuessEvaluation.INTERMEDIATE: "You got an intermediate answer!",
     GuessEvaluation.SECRET: "You found a secret answer!",
     ALREADY_SUBMITTED: "You've already submitted that guess.",
+    RATE_LIMIT_EXCEEDED: (
+        '<i class="bi bi-sign-stop-fill"></i> '
+        "You have exceeded your guess limit. Please wait before submitting more guesses."
+    ),
 }
 
 GUESS_EVALUATION_EMOJI = {
@@ -51,6 +59,7 @@ GUESS_EVALUATION_EMOJI = {
 class GuessResult:
     evaluation: GuessEvaluation | object
     message: str
+    guesses_available_count: int
     discovered_secret: bool = False
     unlocked_secret_meta: bool = False
     unlocked_supermeta: bool = False
@@ -58,6 +67,17 @@ class GuessResult:
 
 SECRET_META_UNLOCK_SOLVE_COUNT = 3
 SUPERMETA_UNLOCK_META_SOLVE_COUNT = 4
+
+
+def guess_get_available_count(puzzle: Puzzle, user: User) -> int:
+    """Check how many guesses are available for a user on a puzzle against the rate limit."""
+    in_window_guess_count = Guess.objects.filter(
+        puzzle=puzzle,
+        user=user,
+        created_at__gte=timezone.now() - timezone.timedelta(hours=puzzle.guess_limit_hours),
+    ).count()
+
+    return puzzle.guess_limit_count - in_window_guess_count
 
 
 @transaction.atomic
@@ -75,6 +95,21 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             event="guess_submit",
         )
 
+        # Check rate limit
+        guesses_available_count = guess_get_available_count(puzzle, user)
+        if guesses_available_count <= 0 and not is_supertester(user):
+            logger.info(
+                "Team has exceeded their guess rate limit.",
+                event="guess_rate_limit_exceeded",
+                limit_count=puzzle.guess_limit_count,
+                limit_hours=puzzle.guess_limit_hours,
+            )
+            return GuessResult(
+                evaluation=RATE_LIMIT_EXCEEDED,
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[RATE_LIMIT_EXCEEDED],
+                guesses_available_count=guesses_available_count,
+            )
+
         guess_text_normalized = normalize_answer(guess_text)
 
         # Check if guess already exists
@@ -85,7 +120,10 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             return GuessResult(
                 evaluation=ALREADY_SUBMITTED,
                 message=GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED],
+                guesses_available_count=guesses_available_count,
             )
+
+        ## PROCESS GUESS
 
         # Check if guess matches intermediate answers
         for intermediate_answer in puzzle.intermediate_answers.all():
@@ -131,7 +169,13 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             )
             post_message_to_discord_on_commit(discord_message)
 
-        guess_result = GuessResult(evaluation=evaluation, message=message)
+        guess_result = GuessResult(
+            evaluation=evaluation,
+            message=message,
+            guesses_available_count=guesses_available_count - 1,
+        )
+
+        ## PROCESS POST-GUESS ACTIONS
 
         if evaluation == GuessEvaluation.CORRECT:
             solve = Solve(user=user, puzzle=puzzle, is_secret=False)

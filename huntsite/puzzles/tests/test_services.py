@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import Mock
 
 import pytest
@@ -8,8 +9,11 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.models import Guess, Solve
+from huntsite.puzzles.models import Guess, GuessEvaluation, Solve
 from huntsite.puzzles.services import (
+    ALREADY_SUBMITTED,
+    RATE_LIMIT_EXCEEDED,
+    guess_get_available_count,
     guess_list_for_puzzle_and_user,
     guess_submit,
     secret_meta_unlock,
@@ -56,6 +60,32 @@ def test_guess_list_for_puzzle_and_user(puzzle_factory):
 
 
 @parametrize_puzzle_factories
+def test_guesses_available_count(puzzle_factory):
+    """guess_get_available_count should return the correct number of available guesses."""
+    puzzle = puzzle_factory(guess_limit_count=3, guess_limit_hours=1)
+    user = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=puzzle, user=user).exists()
+
+    guess_submit(puzzle, user, "GUESS ONE")
+    assert guess_get_available_count(puzzle, user) == 2
+
+    guess_submit(puzzle, user, "GUESS TWO")
+    assert guess_get_available_count(puzzle, user) == 1
+
+    guess_submit(puzzle, user, "GUESS THREE")
+    assert guess_get_available_count(puzzle, user) == 0
+
+    # Change the created_at timestamp of the first guess to be more than an hour ago
+    first_guess = Guess.objects.filter(puzzle=puzzle, user=user).earliest("created_at")
+    first_guess.created_at -= timedelta(hours=1, minutes=1)
+    first_guess.save()
+
+    assert guess_get_available_count(puzzle, user) == 1
+
+
+@parametrize_puzzle_factories
 def test_guess_submit(puzzle_factory):
     """guess_submit should create a guess and mark the puzzle as solved if correct."""
     puzzle = puzzle_factory(answer="SUPER CORRECT ANSWER")
@@ -65,22 +95,66 @@ def test_guess_submit(puzzle_factory):
     assert not Guess.objects.filter(puzzle=puzzle, user=user).exists()
     assert not Solve.objects.filter(puzzle=puzzle, user=user).exists()
 
-    guess_submit(puzzle, user, "WRONG ANSWER")
+    result = guess_submit(puzzle, user, "WRONG ANSWER")
+    assert result.evaluation == GuessEvaluation.INCORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 1
     assert not Solve.objects.filter(puzzle=puzzle, user=user).exists()
 
-    guess_submit(puzzle, user, "STILL WRONG ANSWER")
+    result = guess_submit(puzzle, user, "STILL WRONG ANSWER")
+    assert result.evaluation == GuessEvaluation.INCORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
     assert not Solve.objects.filter(puzzle=puzzle, user=user).exists()
 
     # Duplicated guess
-    guess_submit(puzzle, user, "STILL WRONG ANSWER")
+    result = guess_submit(puzzle, user, "STILL WRONG ANSWER")
+    assert result.evaluation == ALREADY_SUBMITTED
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
     assert not Solve.objects.filter(puzzle=puzzle, user=user).exists()
 
-    guess_submit(puzzle, user, "SUPER CORRECT ANSWER")
+    result = guess_submit(puzzle, user, "SUPER CORRECT ANSWER")
+    assert result.evaluation == GuessEvaluation.CORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 3
     assert Solve.objects.filter(puzzle=puzzle, user=user).exists()
+
+
+@parametrize_puzzle_factories
+def test_guess_rate_limit(puzzle_factory):
+    """guess_submit should enforce rate limiting."""
+    puzzle = puzzle_factory(answer="CORRECT ANSWER", guess_limit_count=2, guess_limit_hours=1)
+    user = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=puzzle, user=user).exists()
+
+    # First guess
+    result = guess_submit(puzzle, user, "WRONG ANSWER")
+    assert result.evaluation != RATE_LIMIT_EXCEEDED
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 1
+
+    # Second guess
+    result = guess_submit(puzzle, user, "ANOTHER WRONG ANSWER")
+    assert result.evaluation != RATE_LIMIT_EXCEEDED
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
+
+    # Third guess should be rate limited
+    result = guess_submit(puzzle, user, "YET ANOTHER WRONG ANSWER")
+    assert result.evaluation == RATE_LIMIT_EXCEEDED
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
+
+    # Another try should be rate limited
+    result = guess_submit(puzzle, user, "CORRECT ANSWER")
+    assert result.evaluation == RATE_LIMIT_EXCEEDED
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
+
+    # Now change the created_at timestamp of the first guess to be more than an hour ago
+    first_guess = Guess.objects.filter(puzzle=puzzle, user=user).earliest("created_at")
+    first_guess.created_at -= timedelta(hours=1, minutes=1)
+    first_guess.save()
+
+    # Now the user should be able to make another guess
+    result = guess_submit(puzzle, user, "CORRECT ANSWER")
+    assert result.evaluation == GuessEvaluation.CORRECT
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 3
 
 
 @parametrize_puzzle_factories
