@@ -82,7 +82,12 @@
       {% include "partials/announcement_message.html" %}
       {% include "partials/messages.html" %}
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
-      <h1 class="title is-1 block">{{ puzzle.title }}</h1>
+      <h1 class="title is-1 block">
+        {% if puzzle.is_meta or puzzle.is_supermeta or puzzle.is_secret_meta %}
+          <span class="title-icon mr-2">{{ puzzle.symbol|safe }}</span>
+        {% endif %}
+        <span>{{ puzzle.title }}</span>
+      </h1>
       <div class="block">
         {% if is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
         {% if is_solved and is_solved_secret %}<span class="mx-4">|</span>{% endif %}
