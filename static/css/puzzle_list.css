@@ -75,7 +75,7 @@
     color: var(--bulma-text-invert);
 }
 
-.answers-section {
+.puzzle-calendar-cell .answers-section {
     margin-top: auto;
     margin-bottom: auto;
 }
