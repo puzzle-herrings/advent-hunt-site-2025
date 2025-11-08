@@ -63,6 +63,7 @@ class LeaderboardEntry(NamedTuple):
     team: User
     solved_ids: list[int]
     rank: int
+    feeder_solve_count: int = 0
     meta_solve_count: int = 0
 
 
@@ -152,6 +153,7 @@ def team_list(request):
                 team=team,
                 solved_ids=solves_by_team[team.id],
                 rank=ranks[team.id],
+                feeder_solve_count=feeder_solve_count_by_team[team.id],
                 meta_solve_count=meta_solve_count_by_team[team.id],
             )
             for team in teams
