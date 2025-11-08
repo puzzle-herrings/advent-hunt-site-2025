@@ -57,6 +57,9 @@ def test_team_list_view_meta_columns(client, settings):
         MetaPuzzleFactory()
     SuperMetaPuzzleFactory()
 
+    for _ in range(5):
+        UserFactory(team_name=f"Team {_ + 1}")
+
     # Prehunt state
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
 
@@ -81,6 +84,7 @@ def test_team_list_view_meta_columns(client, settings):
     header_cols = header.find_all("th")
     expected_col_count = 9  # Rank, Team, Dailies, 4 x Feeders, Metas, Supermeta
     assert len(header_cols) == expected_col_count
+    body = soup.find("table", id="leaderboard").find("tbody")
     for row in body.find_all("tr"):
         cols = row.find_all("td")
         assert len(cols) == expected_col_count
@@ -94,6 +98,7 @@ def test_team_list_view_meta_columns(client, settings):
     header_cols = header.find_all("th")
     expected_col_count = 11  # Rank, Team, Dailies, 4 x Feeders, 3 x Metas, Supermeta
     assert len(header_cols) == expected_col_count
+    body = soup.find("table", id="leaderboard").find("tbody")
     for row in body.find_all("tr"):
         cols = row.find_all("td")
         assert len(cols) == expected_col_count
