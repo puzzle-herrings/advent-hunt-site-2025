@@ -50,6 +50,60 @@ def test_team_list_view_correct_teams(client):
     assert "Team Deactivated" not in response.content.decode()
 
 
+def test_team_list_view_meta_columns(client, settings):
+    for _ in range(4):
+        FeederPuzzleFactory()
+    for _ in range(3):
+        MetaPuzzleFactory()
+    SuperMetaPuzzleFactory()
+
+    for _ in range(5):
+        UserFactory(team_name=f"Team {_ + 1}")
+
+    # Prehunt state
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead")
+    header_cols = header.find_all("th")
+    expected_col_count = 11  # Rank, Team, Dailies, 4 x Feeders, 3 x Metas, Supermeta
+    assert len(header_cols) == expected_col_count
+    body = soup.find("table", id="leaderboard").find("tbody")
+    for row in body.find_all("tr"):
+        cols = row.find_all("td")
+        assert len(cols) == expected_col_count
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead")
+    header_cols = header.find_all("th")
+    expected_col_count = 9  # Rank, Team, Dailies, 4 x Feeders, Metas, Supermeta
+    assert len(header_cols) == expected_col_count
+    body = soup.find("table", id="leaderboard").find("tbody")
+    for row in body.find_all("tr"):
+        cols = row.find_all("td")
+        assert len(cols) == expected_col_count
+
+    # Hunt ended
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead")
+    header_cols = header.find_all("th")
+    expected_col_count = 11  # Rank, Team, Dailies, 4 x Feeders, 3 x Metas, Supermeta
+    assert len(header_cols) == expected_col_count
+    body = soup.find("table", id="leaderboard").find("tbody")
+    for row in body.find_all("tr"):
+        cols = row.find_all("td")
+        assert len(cols) == expected_col_count
+
+
 def test_team_list_view_expected_solves(client):
     """Test for correct solves and rankings on leaderboard."""
     team1 = UserFactory(team_name="Team 1")
@@ -79,8 +133,9 @@ def test_team_list_view_expected_solves(client):
     response = client.get(reverse("team_list"))
     assert response.status_code == 200
     context = response.context
-    assert context["puzzles"].count() == 6
-    assert secret_meta not in context["puzzles"]
+    assert len(context["feeders"]) == 3
+    assert len(context["metas"]) == 2
+    assert context["supermeta"] == supermeta
 
     leaderboard_data = context["leaderboard_data"]
     assert len(leaderboard_data) == 3

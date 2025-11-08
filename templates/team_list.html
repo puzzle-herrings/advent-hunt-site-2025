@@ -27,11 +27,25 @@
       <tr>
         <th align="right">Rank</th>
         <th>Team Name</th>
-        <th align="right">Solves</th>
-        {% if hunt_state == HuntState.PREHUNT %}
-          {% for puzzle in puzzles %}<th align="center">{{ puzzle.symbol_spoilerfree }}</th>{% endfor %}
+        <th data-tts aria-label="Count of daily puzzle solves" align="right">Dailies</th>
+        {% if hunt_state <= HuntState.PREHUNT %}
+          {% for feeder in feeders %}<th align="center">{{ feeder.symbol_spoilerfree|safe }}</th>{% endfor %}
+          {% for meta in metas %}<th align="center">{{ meta.symbol_spoilerfree|safe }}</th>{% endfor %}
+          <th align="center">{{ supermeta.symbol_spoilerfree|safe }}</th>
+        {% elif hunt_state <= HuntState.LIVE %}
+          {% for feeder in feeders %}<th align="center">{{ feeder.symbol|safe }}</th>{% endfor %}
+          <th data-tts aria-label="Count of metapuzzle solves" align="center">
+            <span class="has-text-grey-dark">
+              {# djlint: off #}
+              {{ "{" }}{% for meta in metas %}{{ meta.symbol|safe }}{% if not forloop.last %}|{% endif %}{% endfor %}{{ "}" }}
+              {# djlint: on #}
+            </span>
+          </th>
+          <th align="center">{{ supermeta.symbol|safe }}</th>
         {% else %}
-          {% for puzzle in puzzles %}<th align="center">{{ puzzle.symbol }}</th>{% endfor %}
+          {% for feeder in feeders %}<th align="center">{{ feeder.symbol|safe }}</th>{% endfor %}
+          {% for meta in metas %}<th align="center">{{ meta.symbol|safe }}</th>{% endfor %}
+          <th align="center">{{ supermeta.symbol|safe }}</th>
         {% endif %}
       </tr>
     </thead>
@@ -55,12 +69,34 @@
               <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
             {% endif %}
           </td>
-          <td align="right">{{ entry.solved_ids|length }}</td>
-          {% for puzzle in puzzles %}
+          <td align="right">{{ entry.feeder_solve_count }}</td>
+          {% if hunt_state == HuntState.LIVE %}
+            {% for feeder in feeders %}
+              <td align="center">
+                {% if feeder.id in entry.solved_ids %}❆{% endif %}
+              </td>
+            {% endfor %}
             <td align="center">
-              {% if puzzle.id in entry.solved_ids %}❆{% endif %}
+              {% if entry.meta_solve_count %}{{ entry.meta_solve_count }}{% endif %}
             </td>
-          {% endfor %}
+            <td align="center">
+              {% if supermeta.id in entry.solved_ids %}❆{% endif %}
+            </td>
+          {% else %}
+            {% for feeder in feeders %}
+              <td align="center">
+                {% if feeder.id in entry.solved_ids %}❆{% endif %}
+              </td>
+            {% endfor %}
+            {% for meta in metas %}
+              <td align="center">
+                {% if meta.id in entry.solved_ids %}❆{% endif %}
+              </td>
+            {% endfor %}
+            <td align="center">
+              {% if supermeta.id in entry.solved_ids %}❆{% endif %}
+            </td>
+          {% endif %}
         </tr>
       {% endfor %}
     </tbody>
