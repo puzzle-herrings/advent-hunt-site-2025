@@ -26,6 +26,9 @@ from huntsite.users.utils import is_supertester, is_tester
 ALREADY_SUBMITTED = object()
 """Sentinel object to indicate that a guess has already been submitted."""
 
+NOT_READY = object()
+"""Sentinel object to indicate that a user is not ready to submit this guess."""
+
 RATE_LIMIT_EXCEEDED = object()
 """Sentinel object to indicate that a guess rate limit has been exceeded."""
 
@@ -44,6 +47,11 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
     RATE_LIMIT_EXCEEDED: (
         '<i class="bi bi-sign-stop-fill"></i> '
         "You have exceeded your guess limit. Please wait before submitting more guesses."
+    ),
+    NOT_READY: (
+        '<i class="bi bi-sign-stop-fill"></i> '
+        "You are not yet ready to use this negotiation tactic. "
+        "Go on a side quest first, and then try it again later."
     ),
 }
 
@@ -122,6 +130,31 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 message=GUESS_RESPONSE_DEFAULT_MESSAGES[ALREADY_SUBMITTED],
                 guesses_available_count=guesses_available_count,
             )
+
+        # If supermeta, check if this is secret answer but user hasn't solved secret meta yet
+        # Short-circuit in that case and reject
+        if puzzle.is_supermeta and puzzle.secret_answer:
+            state = user.puzzle_state
+            if (
+                not state.has_secret_meta_solved
+                and puzzle.secret_answer_normalized == guess_text_normalized
+            ):
+                logger.info(
+                    "Supermeta secret answer submitted before solving secret meta.",
+                    event="guess_not_ready",
+                )
+                if should_notify_guesses() or should_notify_solves():
+                    discord_message = (
+                        f"⚠️ Team **{user.team_name}** submitted secret answer for supermeta "
+                        f"**{puzzle.title}** before solving the secret meta: "
+                        f"`{guess_text}` → NOT READY"
+                    )
+                    post_message_to_discord_on_commit(discord_message)
+                return GuessResult(
+                    evaluation=NOT_READY,
+                    message=GUESS_RESPONSE_DEFAULT_MESSAGES[NOT_READY],
+                    guesses_available_count=guesses_available_count,
+                )
 
         ## PROCESS GUESS
 

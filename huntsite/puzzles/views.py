@@ -130,6 +130,7 @@ def puzzle_detail_serverside(request, slug: str):
             should_reset_form = guess_result.evaluation not in {
                 puzzle_services.ALREADY_SUBMITTED,
                 puzzle_services.RATE_LIMIT_EXCEEDED,
+                puzzle_services.NOT_READY,
             }
 
             # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
@@ -151,12 +152,14 @@ def puzzle_detail_serverside(request, slug: str):
                     request,
                     "You've unlocked the finale puzzle!",
                 )
+                context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
             # If unlocked secret meta, add a message
             if guess_result.unlocked_secret_meta:
                 messages.success(
                     request,
                     "You've unlocked a secret metapuzzle!",
                 )
+                context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
         else:
             payload = dict(request.POST.copy())
             if "csrfmiddlewaretoken" in payload:

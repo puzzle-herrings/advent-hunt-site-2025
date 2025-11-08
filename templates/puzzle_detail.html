@@ -6,24 +6,30 @@
 {% partialdef guess_list %}
 {% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message|safe }}</p>{% endif %}
 {% if post_story_content %}
-  <div id="evaluation-post-story" class="content block">{{ post_story_content|safe }}</div>
+  <div id="evaluation-post-story" class="content block">{{ post_story_content | safe }}</div>
 {% endif %}
 {% if guess_result.discovered_secret %}
-  <p id="secret-discovered-message" class="block">
-    <i class="bi bi-question-circle-fill"></i> Huh? A secret answer? Keep quiet about it, and see the
-    <a href="{% url 'secret_content' %}">🔍 Secret?</a> page.
+  <p id="secret-discovered-message" class="block mb-6">
+    <strong>
+      <i class="bi bi-question-circle-fill"></i> Huh? A secret answer? Keep quiet about it, and see the
+      <a href="{% url 'secret_content' %}">🔍 Secret?</a> page.
+    </strong>
   </p>
 {% endif %}
 {% if guess_result.unlocked_supermeta %}
-  <p id="supermeta-unlocked-message" class="block">
-    <i class="bi bi-exclamation-circle"></i> You've unlocked the finale puzzle! It can be found on the
-    <a href="{% url 'puzzle_list' %}">Puzzles</a> page.
+  <p id="supermeta-unlocked-message" class="block mb-6">
+    <strong>
+      <i class="bi bi-exclamation-circle"></i> You've unlocked the finale puzzle:
+      <a href="{{ supermeta.get_absolute_url }}">{{ supermeta.symbol }} {{ supermeta.title }}</a>!
+    </strong>
   </p>
 {% endif %}
 {% if guess_result.unlocked_secret_meta %}
-  <p id="secret-meta-unlocked-message" class="block">
-    <i class="bi bi-exclamation-circle"></i> You've unlocked a secret metapuzzle! It can be found on the
-    <a href="{% url 'puzzle_list' %}">Puzzles</a> page.
+  <p id="secret-meta-unlocked-message" class="block mb-6">
+    <strong>
+      <i class="bi bi-exclamation-circle"></i> You've unlocked a secret metapuzzle:
+      <a href="{{ secret_meta.get_absolute_url }}">{{ secret_meta.symbol }} {{ secret_meta.title }}</a>!
+    </strong>
   </p>
 {% endif %}
 <p id="guesses-available-count" class="block">
