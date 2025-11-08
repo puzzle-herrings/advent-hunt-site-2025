@@ -677,8 +677,6 @@ def test_puzzle_guess_submit_rate_limit_exceeded(client):
     assert len(guess_rows) == 2
     eval_message = soup.find(id="evaluation-message")
     assert "You have exceeded your guess limit" in eval_message.text
-    assert f"{puzzle.guess_limit_count} guesses" in eval_message.text
-    assert f"{puzzle.guess_limit_hours} hour" in eval_message.text
 
 
 def test_puzzle_guess_submit_intermediate_answer(client):

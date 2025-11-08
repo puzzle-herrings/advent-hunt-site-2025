@@ -207,7 +207,6 @@
           {% if hunt_state < HuntState.ENDED %}
             <!--SERVERSIDE ANSWER CHECKER-->
             <div id="guess-form-container" class="block">{% crispy form %}</div>
-            <div id="guesses-available" class="block"></div>
             <div id="guesses-results" class="block">
               {% if guesses %}
                 {% partial guess_list %}

@@ -41,6 +41,10 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
     GuessEvaluation.INTERMEDIATE: "You got an intermediate answer!",
     GuessEvaluation.SECRET: "You found a secret answer!",
     ALREADY_SUBMITTED: "You've already submitted that guess.",
+    RATE_LIMIT_EXCEEDED: (
+        '<i class="bi bi-sign-stop-fill"></i> '
+        "You have exceeded your guess limit. Please wait before submitting more guesses."
+    ),
 }
 
 GUESS_EVALUATION_EMOJI = {
@@ -102,12 +106,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             )
             return GuessResult(
                 evaluation=RATE_LIMIT_EXCEEDED,
-                message=(
-                    '<i class="bi bi-sign-stop-fill"></i> '
-                    f"You have exceeded your guess limit of {puzzle.guess_limit_count} "
-                    f"guesses per {puzzle.guess_limit_hours} hours. Please wait before "
-                    "submitting more guesses."
-                ),
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[RATE_LIMIT_EXCEEDED],
                 guesses_available_count=guesses_available_count,
             )
 

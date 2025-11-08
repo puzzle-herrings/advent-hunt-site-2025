@@ -176,6 +176,9 @@ def puzzle_detail_serverside(request, slug: str):
                 "Sorry, something went wrong with the answer checker! "
                 "Hunt organizers have been notified."
             )
+            context["guesses_available_count"] = puzzle_services.guess_get_available_count(
+                puzzle, request.user
+            )
             should_reset_form = False
 
         all_puzzle_guesses = puzzle_services.guess_list_for_puzzle_and_user(
