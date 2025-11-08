@@ -63,6 +63,7 @@ class LeaderboardEntry(NamedTuple):
     team: User
     solved_ids: list[int]
     rank: int
+    meta_solve_count: int = 0
 
 
 @require_safe
@@ -87,6 +88,17 @@ def team_list(request):
     puzzles = puzzle_models.Puzzle.objects.filter(
         puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES
     )
+
+    feeders = []
+    metas = []
+    supermeta = None
+    for puzzle in puzzles:
+        if puzzle.puzzle_type == puzzle_models.PuzzleType.FEEDER:
+            feeders.append(puzzle)
+        elif puzzle.puzzle_type == puzzle_models.PuzzleType.META:
+            metas.append(puzzle)
+        elif puzzle.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            supermeta = puzzle
 
     # Calculate leaderboard ranking
     solves_by_team = defaultdict(list)
@@ -140,6 +152,7 @@ def team_list(request):
                 team=team,
                 solved_ids=solves_by_team[team.id],
                 rank=ranks[team.id],
+                meta_solve_count=meta_solve_count_by_team[team.id],
             )
             for team in teams
         ),
@@ -152,7 +165,9 @@ def team_list(request):
     )
 
     context = {
-        "puzzles": puzzles,
+        "feeders": feeders,
+        "metas": metas,
+        "supermeta": supermeta,
         "leaderboard_data": leaderboard_data,
     }
 
