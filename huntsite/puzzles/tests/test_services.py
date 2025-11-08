@@ -64,7 +64,13 @@ def test_guess_list_for_puzzle_and_user(puzzle_factory):
 @parametrize_puzzle_factories
 def test_guesses_available_count(puzzle_factory):
     """guess_get_available_count should return the correct number of available guesses."""
-    puzzle = puzzle_factory(guess_limit_count=3, guess_limit_hours=1)
+    puzzle = puzzle_factory(
+        guess_limit_count=3,
+        guess_limit_hours=1,
+        intermediate_answers=["KEEP GOING"],
+        answer="CORRECT",
+        secret_answer="SECRET",
+    )
     user = UserFactory()
 
     # No guesses should exist
@@ -74,6 +80,15 @@ def test_guesses_available_count(puzzle_factory):
     assert guess_get_available_count(puzzle, user) == 2
 
     guess_submit(puzzle, user, "GUESS TWO")
+    assert guess_get_available_count(puzzle, user) == 1
+
+    guess_submit(puzzle, user, "KEEP GOING")  # Intermediate answer, should not count
+    assert guess_get_available_count(puzzle, user) == 1
+
+    guess_submit(puzzle, user, "CORRECT")  # Correct answer, should not count
+    assert guess_get_available_count(puzzle, user) == 1
+
+    guess_submit(puzzle, user, "SECRET")  # Secret answer, should not count
     assert guess_get_available_count(puzzle, user) == 1
 
     guess_submit(puzzle, user, "GUESS THREE")
@@ -157,6 +172,11 @@ def test_guess_rate_limit(puzzle_factory):
     result = guess_submit(puzzle, user, "CORRECT ANSWER")
     assert result.evaluation == GuessEvaluation.CORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 3
+
+    # Correct answer didn't count against rate limit, so another guess should be allowed
+    result = guess_submit(puzzle, user, "WHY AM I STILL GUESSING")
+    assert result.evaluation == GuessEvaluation.INCORRECT
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 4
 
 
 @parametrize_puzzle_factories
