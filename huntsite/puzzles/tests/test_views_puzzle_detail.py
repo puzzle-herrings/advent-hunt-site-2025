@@ -854,6 +854,7 @@ def test_puzzle_guess_submit_unlock_secret_meta(client):
         FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}")
         for i in range(SECRET_META_UNLOCK_SOLVE_COUNT + 1)
     ]
+    SecretMetaPuzzleFactory()
 
     user = UserFactory()
     client.force_login(user)
@@ -893,6 +894,7 @@ def test_puzzle_guess_submit_unlock_secret_meta(client):
 def test_puzzle_guess_submit_unlock_supermeta(client):
     """Solving all meta puzzles should give appropriate supermeta unlocked message."""
     metas = [MetaPuzzleFactory() for _ in range(SUPERMETA_UNLOCK_META_SOLVE_COUNT)]
+    SuperMetaPuzzleFactory()
 
     user = UserFactory()
     client.force_login(user)

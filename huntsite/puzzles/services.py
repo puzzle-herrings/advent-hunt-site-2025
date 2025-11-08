@@ -150,7 +150,11 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                         f"`{guess_text}` → NOT READY"
                     )
                     post_message_to_discord_on_commit(discord_message)
-                return GuessResult(evaluation=NOT_READY, message=NOT_READY_MESSAGE)
+                return GuessResult(
+                    evaluation=NOT_READY,
+                    message=GUESS_RESPONSE_DEFAULT_MESSAGES[NOT_READY],
+                    guesses_available_count=guesses_available_count,
+                )
 
         ## PROCESS GUESS
 
