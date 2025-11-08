@@ -173,7 +173,7 @@ def test_guess_rate_limit(puzzle_factory):
     assert result.evaluation == GuessEvaluation.CORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 3
 
-    # Correct answer didn't count against rate limit, so another guess should be rate limited
+    # Correct answer didn't count against rate limit, so another guess should be allowed
     result = guess_submit(puzzle, user, "WHY AM I STILL GUESSING")
     assert result.evaluation == GuessEvaluation.INCORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 4
