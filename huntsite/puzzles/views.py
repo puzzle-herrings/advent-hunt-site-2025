@@ -130,6 +130,7 @@ def puzzle_detail_serverside(request, slug: str):
             should_reset_form = guess_result.evaluation not in {
                 puzzle_services.ALREADY_SUBMITTED,
                 puzzle_services.RATE_LIMIT_EXCEEDED,
+                puzzle_services.NOT_READY,
             }
 
             # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
