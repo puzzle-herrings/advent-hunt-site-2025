@@ -103,6 +103,7 @@ def puzzle_detail_serverside(request, slug: str):
                 puzzle=puzzle,
                 user=request.user,
             ),
+            "guesses_available_count": puzzle_services.guesses_available(puzzle, request.user),
             "form": GuessForm(slug=slug),
         }
 
@@ -115,13 +116,19 @@ def puzzle_detail_serverside(request, slug: str):
         puzzle = get_object_or_404(queryset, slug=slug)
 
         # Submission to answer checker
-        context = {}
+        context = {"puzzle": puzzle}
         form = GuessForm(request.POST, slug=slug)
         if form.is_valid():
             guess_text = form.cleaned_data["guess"]
             guess_result = puzzle_services.guess_submit(puzzle, request.user, guess_text)
             context["guess_result"] = guess_result
             context["evaluation_message"] = guess_result.message
+            context["guesses_available_count"] = guess_result.guesses_available_count
+
+            should_reset_form = guess_result.evaluation not in {
+                puzzle_services.ALREADY_SUBMITTED,
+                puzzle_services.RATE_LIMIT_EXCEEDED,
+            }
 
             # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
             if guess_result.evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
@@ -167,13 +174,17 @@ def puzzle_detail_serverside(request, slug: str):
                 "Sorry, something went wrong with the answer checker! "
                 "Hunt organizers have been notified."
             )
+            should_reset_form = False
 
         all_puzzle_guesses = puzzle_services.guess_list_for_puzzle_and_user(
             puzzle=puzzle,
             user=request.user,
         )
         context["guesses"] = all_puzzle_guesses
-        return render(request, "puzzle_detail.html#guess_list", context)
+        response = render(request, "puzzle_detail.html#guess_list", context)
+        if should_reset_form:
+            response["HX-Trigger"] = json.dumps({"guess-form:reset": True})
+        return response
 
 
 def puzzle_detail_clientside(request, slug: str):

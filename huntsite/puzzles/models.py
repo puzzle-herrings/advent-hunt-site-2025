@@ -181,6 +181,9 @@ class Puzzle(models.Model):
 
     puzzle_type = models.CharField(max_length=32, choices=PuzzleType.choices, editable=False)
 
+    guess_limit_count = models.PositiveSmallIntegerField(default=20)
+    guess_limit_hours = models.PositiveSmallIntegerField(default=24)
+
     # Automatically generated fields
     order_by = models.PositiveSmallIntegerField(editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

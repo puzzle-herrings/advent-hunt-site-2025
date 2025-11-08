@@ -19,7 +19,7 @@ class GuessForm(forms.Form):
         self.helper.attrs = {
             "hx-post": ".",
             "hx-target": "#guesses-results",
-            "hx-on::after-request": "if(event.detail.successful) this.reset()",
+            "hx-on:guess-form:reset": "this.reset()",
         }
         self.helper.layout = Layout(
             FormGroup(
