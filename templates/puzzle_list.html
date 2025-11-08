@@ -39,7 +39,7 @@
      {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}>
   {# djlint:off #}
   <div class="box
-              is-flex is-justify-content-center is-align-items-center is-flex-direction-column
+              is-flex is-justify-content-start is-align-items-center is-flex-direction-column
               {% if puzzle.is_solved or puzzle.is_secret_solved %}solved{% else %}available{% endif %}
               {% if not puzzle.is_feeder %}meta{% endif %}
               ">
@@ -53,19 +53,23 @@
           <p class="puzzle-name block">
             <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
           </p>
-          <p class="puzzle-answer block">
-            {% if puzzle.is_solved %}
-              ✅ <span class="answer">{{ puzzle.answer }}</span>
-            {% else %}
-              <span class="answer">?</span>
-            {% endif %}
-          </p>
-          {% if puzzle.is_secret_solved %}
+          <div class="answers-section block">
             <p class="puzzle-answer block">
-              🔍 <span class="answer">{{ puzzle.secret_answer }}</span>
+              {% if puzzle.is_solved %}
+                ✅ <span class="answer">{{ puzzle.answer }}</span>
+              {% else %}
+                <span class="answer">?</span>
+              {% endif %}
             </p>
+            {% if puzzle.is_secret_solved %}
+              <p class="puzzle-answer block">
+                🔍 <span class="answer">{{ puzzle.secret_answer }}</span>
+              </p>
+            {% endif %}
+          </div>
+          {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+            <div class="meta-icon">{{ puzzle.symbol|safe }}</div>
           {% endif %}
-          {% if puzzle.is_meta %}<div class="meta-icon">{{ puzzle.symbol|safe }}</div>{% endif %}
         </div>
       </div>
     {% endpartialdef calendar_cell_available %}
@@ -91,7 +95,7 @@
       <h1 class="title is-1 has-text-centered block">Puzzles</h1>
       {% if hunt_state >= HuntState.LIVE %}
         <div id="story-section"
-             class="block"
+             class="block mb-6"
              x-data="{ open: $persist(true).as('puzzle_list:story') }">
           <header class="is-clickable block" x-on:click="open = !open">
             <h2 class="title is-4">
@@ -102,7 +106,7 @@
           <div class="content block" x-show="open" x-cloak>{{ story_content.render_live_story | safe }}</div>
         </div>
       {% endif %}
-      <div class="calendar-grid-container columns is-centered is-multiline block">
+      <div class="calendar-grid-container columns is-centered is-multiline block mb-6">
         {# FEEDER GRID #}
         <div id="feeder-grid"
              class="calendar-grid grid is-col-min-8 column is-full">

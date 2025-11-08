@@ -4,7 +4,7 @@
 {% load partials %}
 {# Guess List Table #}
 {% partialdef guess_list %}
-{% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message | safe }}</p>{% endif %}
+{% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message|safe }}</p>{% endif %}
 {% if post_story_content %}
   <div id="evaluation-post-story" class="content block">{{ post_story_content | safe }}</div>
 {% endif %}
@@ -30,6 +30,16 @@
     <a href="{{ secret_meta.get_absolute_url }}">{{ secret_meta.symbol }} {{ secret_meta.title }}</a>!
   </p>
 {% endif %}
+<p id="guesses-available-count" class="block">
+  You have <strong>{{ guesses_available_count }}</strong>
+  guess{{ guesses_available_count|pluralize:"es" }} remaining
+  out of
+  <span data-tts
+        aria-label="Limit applied on a rolling {{ puzzle.guess_limit_hours }}-hour window.">
+    {{ puzzle.guess_limit_count }} allowed in the
+    past {{ puzzle.guess_limit_hours }} hour{{ puzzle.guess_limit_hours|pluralize }}
+  </span>.
+</p>
 <table class="guess-list-table table block">
   <thead>
     <tr>
@@ -270,18 +280,50 @@
           </button>
         </p>
       </div>
-      <div class="has-text-centered block">
-        <object data="{{ puzzle.pdf_url }}"
-                type="application/pdf"
-                class="puzzle-pdf-frame">
-          <p>
-            Something prevented us from displaying the puzzle! Click <a href="{{ puzzle.pdf_url }}">here</a> to download it instead.
-          </p>
-        </object>
-        <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
-              rel="stylesheet" />
+      <div class="has-text-centered block"
+        {# djlint:off #}
+        x-data="{
+          isIOS: (() => {
+            const ua = navigator.userAgent || '';
+            const touch = (navigator.maxTouchPoints || 0) > 1;
+            return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && touch);
+          })()
+        }"
+        {# djlint:on #}
+        >
+        <template x-if="!isIOS">
+          <object data="{{ puzzle.pdf_url }}"
+                  type="application/pdf"
+                  class="puzzle-pdf-frame"
+                  aria-label="Puzzle PDF Viewer">
+            <div class="box mb-6">
+              <p>
+                Uh oh! Something prevented us from displaying the puzzle. Please open the puzzle in a
+                <a href="{{ puzzle.pdf_url }}" target="_blank" rel="noopener">
+                  new tab <i class="bi bi-box-arrow-up-right"></i>
+                </a>, or
+                <a href="{{ puzzle.pdf_url }}" download>download it <i class="bi bi-download"></i></a> instead.
+              </p>
+            </div>
+          </object>
+        </template>
+        <template x-if="isIOS">
+          <div class="box mb-6">
+            <p>
+              Sorry! The puzzle does not render correctly inline on iPhone and iPad. Please open the puzzle in a
+              <a href="{{ puzzle.pdf_url }}" target="_blank" rel="noopener">
+                new tab <i class="bi bi-box-arrow-up-right"></i>
+              </a>, or
+              <a href="{{ puzzle.pdf_url }}" download>download it <i class="bi bi-download"></i></a> instead.
+            </p>
+          </div>
+        </template>
       </div>
+      {# PDF container #}
+      <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
+            rel="stylesheet" />
     </div>
+    {# container #}
   </section>
 {% endblock body %}
 {% block footer %}

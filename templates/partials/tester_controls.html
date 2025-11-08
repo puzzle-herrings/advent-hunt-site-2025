@@ -3,14 +3,14 @@
 {% load custom_tags %}
 <link href="{% static 'css/tester_controls.css' %}" rel="stylesheet" />
 <div id="tester-controls-container"
-     class="tester-controls-container"
+     class="tester-controls-container is-flex is-flex-direction-column"
      x-data="{ ttOpen: false, ansOpen: false, unlockOpen: false }">
   {# --- Popups ---#}
-  <div class="tester-controls-popup-container block">
+  <div class="tester-controls-popup-container is-flex is-justify-items-right is-align-items-end">
     {# Answer Cheatsheet Popup #}
     {% if puzzle and user.is_supertester %}
       <div id="tester-controls-answer-cheatsheet"
-           class="box"
+           class="box mb-0"
            x-show="ansOpen"
            x-transition.duration.200ms
            x-cloak>
@@ -43,7 +43,7 @@
                 </tr>
               </thead>
               <tbody>
-                {% for ia in puzzle.intermediate_answers.all %}
+                {% for ia in puzzle.intermediate_answers.all|dictsort:"answer_normalized" %}
                   <tr>
                     <td>
                       <strong><span class="answer spoiler scheme-background">{{ ia.answer }}</span></strong>
@@ -63,9 +63,75 @@
       </div>
     {% endif %}
     {# End Answer Cheatsheet Popup #}
+    {# Unlock Popup #}
+    {% if user_puzzle_state and user.is_supertester %}
+      <div id="tester-unlock-panel"
+           class="box mb-0"
+           x-show="unlockOpen"
+           x-transition.duration.200ms
+           x-cloak>
+        <form id="tester-unlock-form-supermeta"
+              class="block"
+              hx-post="{% url 'supermeta_toggle_unlock' %}">
+          {% csrf_token %}
+          <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+            Supermeta unlock status:&nbsp;
+            {% if user_puzzle_state.has_supermeta_unlocked %}
+              <strong>✨ UNLOCKED</strong>
+            {% else %}
+              <strong>🔒 LOCKED</strong>
+            {% endif %}
+            <button type="submit" class="button is-primary ml-2">Toggle</button>
+          </div>
+        </form>
+        <form id="tester-unlock-form-discovered-secrets"
+              class="block"
+              hx-post="{% url 'discovered_secrets_toggle_status' %}">
+          {% csrf_token %}
+          <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+            Secrets discovery status:&nbsp;
+            {% if user_puzzle_state.has_discovered_secrets %}
+              <strong>✨ DISCOVERED</strong>
+            {% else %}
+              <strong>🔒 UNDISCOVERED</strong>
+            {% endif %}
+            <button type="submit" class="button is-primary ml-2">Toggle</button>
+          </div>
+        </form>
+        <form id="tester-unlock-form-secret-meta"
+              class="block"
+              hx-post="{% url 'secret_meta_toggle_unlock' %}">
+          {% csrf_token %}
+          <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+            Secret meta unlock status:&nbsp;
+            {% if user_puzzle_state.has_secret_meta_unlocked %}
+              <strong>✨ UNLOCKED</strong>
+            {% else %}
+              <strong>🔒 LOCKED</strong>
+            {% endif %}
+            <button type="submit" class="button is-primary ml-2">Toggle</button>
+          </div>
+        </form>
+        <form id="tester-unlock-form-secret-meta-solve"
+              class="block"
+              hx-post="{% url 'secret_meta_toggle_solved' %}">
+          {% csrf_token %}
+          <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
+            Secret meta solve status:&nbsp;
+            {% if user_puzzle_state.has_secret_meta_solved %}
+              <strong>✨ SOLVED</strong>
+            {% else %}
+              <strong>🔒 UNSOLVED</strong>
+            {% endif %}
+            <button type="submit" class="button is-primary ml-2">Toggle</button>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+    {# End Unlock Popup #}
     {# Time Travel Popup #}
     <div id="tester-time-travel-form"
-         class="box"
+         class="box mb-0"
          x-show="ttOpen"
          x-transition.duration.200ms
          x-cloak>
@@ -80,82 +146,15 @@
       </p>
     </div>
     {# End Time Travel Popup #}
-    {# Unlock Popup #}
-    {% if user_puzzle_state and user.is_supertester %}
-      <div id="tester-unlock-panel"
-           x-show="unlockOpen"
-           x-transition.duration.200ms
-           x-cloak>
-        <div class="box">
-          <form id="tester-unlock-form-supermeta"
-                class="block"
-                hx-post="{% url 'supermeta_toggle_unlock' %}">
-            {% csrf_token %}
-            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              Supermeta unlock status:&nbsp;
-              {% if user_puzzle_state.has_supermeta_unlocked %}
-                <strong>✨ UNLOCKED</strong>
-              {% else %}
-                <strong>🔒 LOCKED</strong>
-              {% endif %}
-              <button type="submit" class="button is-primary ml-2">Toggle</button>
-            </div>
-          </form>
-          <form id="tester-unlock-form-discovered-secrets"
-                class="block"
-                hx-post="{% url 'discovered_secrets_toggle_status' %}">
-            {% csrf_token %}
-            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              Secrets discovery status:&nbsp;
-              {% if user_puzzle_state.has_discovered_secrets %}
-                <strong>✨ DISCOVERED</strong>
-              {% else %}
-                <strong>🔒 UNDISCOVERED</strong>
-              {% endif %}
-              <button type="submit" class="button is-primary ml-2">Toggle</button>
-            </div>
-          </form>
-          <form id="tester-unlock-form-secret-meta"
-                class="block"
-                hx-post="{% url 'secret_meta_toggle_unlock' %}">
-            {% csrf_token %}
-            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              Secret meta unlock status:&nbsp;
-              {% if user_puzzle_state.has_secret_meta_unlocked %}
-                <strong>✨ UNLOCKED</strong>
-              {% else %}
-                <strong>🔒 LOCKED</strong>
-              {% endif %}
-              <button type="submit" class="button is-primary ml-2">Toggle</button>
-            </div>
-          </form>
-          <form id="tester-unlock-form-secret-meta-solve"
-                class="block"
-                hx-post="{% url 'secret_meta_toggle_solved' %}">
-            {% csrf_token %}
-            <div class="field is-flex is-align-items-center is-align-content-center is-justify-content-right">
-              Secret meta solve status:&nbsp;
-              {% if user_puzzle_state.has_secret_meta_solved %}
-                <strong>✨ SOLVED</strong>
-              {% else %}
-                <strong>🔒 UNSOLVED</strong>
-              {% endif %}
-              <button type="submit" class="button is-primary ml-2">Toggle</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    {% endif %}
-    {# End Unlock Popup #}
   </div>
   {# --- End Popups ---#}
   {# --- Toggle Buttons ---#}
-  <div class="tester-controls-buttons-container is-flex is-justify-content-right block">
+  <div class="tester-controls-buttons-container is-flex is-justify-content-right">
     {# Answer Cheatsheet Toggle #}
     {% if puzzle and user.is_supertester %}
       <button type="button"
               id="tester-answer-toggle"
-              class="button is-danger ml-4"
+              class="button is-danger"
               x-on:click="ansOpen = !ansOpen">
         <i id="tester-answer-toggle-icon"
            :class="ansOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
@@ -167,7 +166,7 @@
     {% if user_puzzle_state and user.is_supertester %}
       <button type="button"
               id="tester-unlock-toggle"
-              class="button is-danger ml-4"
+              class="button is-danger"
               x-on:click="unlockOpen = !unlockOpen">
         <i id="tester-unlock-toggle-icon"
            :class="unlockOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
@@ -178,7 +177,7 @@
     {# Time Travel Toggle #}
     <button type="button"
             id="tester-time-travel-toggle"
-            class="button is-danger ml-4"
+            class="button is-danger"
             x-on:click="ttOpen = !ttOpen">
       <i id="tester-time-travel-toggle-icon"
          :class="ttOpen ? 'bi bi-chevron-up' : 'bi bi-dash-lg'"></i>&nbsp;
