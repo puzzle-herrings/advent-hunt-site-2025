@@ -482,9 +482,14 @@ class Guess(models.Model):
         ordering = ("-created_at",)
         indexes = [
             # Index to optimize lookups of recent guesses by puzzle and user
-            models.Index(fields=["puzzle", "user", "-created_at"]),
+            models.Index(
+                fields=["puzzle", "user", "-created_at"], name="puzzle_user_createdat_idx"
+            ),
             # Index to optimize count of incorrect guesses by puzzle and user in a time window
-            models.Index(fields=["puzzle", "user", "evaluation", "created_at"]),
+            models.Index(
+                fields=["puzzle", "user", "evaluation", "created_at"],
+                name="puzzle_user_eval_createdat_idx",
+            ),
         ]
 
     def clean(self):
