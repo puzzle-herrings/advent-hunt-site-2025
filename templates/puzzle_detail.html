@@ -34,13 +34,7 @@
 {% endif %}
 <p id="guesses-available-count" class="block">
   <span data-tts
-    {# djlint:off #}
-        aria-label="
-          Only incorrect guesses count towards the limit.
-          Limit applied on a rolling {{ puzzle.guess_limit_hours }}-hour window.
-        "
-    {# djlint:on #}
-    >
+        aria-label="Only incorrect guesses count towards the limit. Limit applied on a rolling {{ puzzle.guess_limit_hours }}-hour window.">
     You have <strong>{{ guesses_available_count }}</strong>
     guess{{ guesses_available_count|pluralize:"es" }} remaining
     out of {{ puzzle.guess_limit_count }} allowed in the
