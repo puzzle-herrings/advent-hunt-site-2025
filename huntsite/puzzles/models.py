@@ -479,6 +479,13 @@ class Guess(models.Model):
 
     class Meta:
         verbose_name_plural = "Guesses"
+        ordering = ("-created_at",)
+        indexes = [
+            # Index to optimize lookups of recent guesses by puzzle and user
+            models.Index(fields=["puzzle", "user", "-created_at"]),
+            # Index to optimize count of incorrect guesses by puzzle and user in a time window
+            models.Index(fields=["puzzle", "user", "evaluation", "created_at"]),
+        ]
 
     def clean(self):
         self.text = clean_answer(self.text)

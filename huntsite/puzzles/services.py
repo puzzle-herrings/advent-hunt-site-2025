@@ -35,7 +35,7 @@ RATE_LIMIT_EXCEEDED = object()
 
 def guess_list_for_puzzle_and_user(puzzle: Puzzle, user: User) -> Iterable[Guess]:
     """Function to return all guesses for a puzzle by a team."""
-    return Guess.objects.filter(puzzle=puzzle, user=user).order_by("-created_at")
+    return Guess.objects.filter(puzzle=puzzle, user=user)
 
 
 GUESS_RESPONSE_DEFAULT_MESSAGES = {
@@ -79,9 +79,12 @@ SUPERMETA_UNLOCK_META_SOLVE_COUNT = 4
 
 def guess_get_available_count(puzzle: Puzzle, user: User) -> int:
     """Check how many guesses are available for a user on a puzzle against the rate limit."""
+    # Correct, Intermediate, and Secret guesses are not rate-limited
+    # Only Incorrect guesses count against the rate limit
     in_window_guess_count = Guess.objects.filter(
         puzzle=puzzle,
         user=user,
+        evaluation=GuessEvaluation.INCORRECT,
         created_at__gte=timezone.now() - timezone.timedelta(hours=puzzle.guess_limit_hours),
     ).count()
 
