@@ -64,8 +64,9 @@
             {% endif %}
           </td>
           <td class="team-name">
-            {% if is_tester_user_id and entry.team.id == is_tester_user_id %}
-              <span data-tts
+            {% if not entry.team.is_participant %}
+              <span data-is-tester
+                    data-tts
                     aria-label="You are a tester and invisible to everyone else."><i class="bi bi-eye-slash"></i></span>
             {% endif %}
             {% for flair in entry.team.flairs.all %}

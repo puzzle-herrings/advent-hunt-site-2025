@@ -108,7 +108,7 @@ def team_list(request):
         teams_count -= 1  # Exclude self from count if not participant
 
     # Users to include in solve query
-    include_users = ~Q(user__is_tester=True)  # Is not a tester
+    include_users = Q(user__is_participant=True)  # Is not a tester
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
@@ -199,9 +199,6 @@ def team_list(request):
         "supermeta": supermeta,
         "leaderboard_data": leaderboard_data,
     }
-
-    if is_tester(request.user) or was_tester(request.user):
-        context["is_tester_user_id"] = request.user.id
 
     return TemplateResponse(request, "team_list.html", context)
 
