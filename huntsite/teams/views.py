@@ -1,7 +1,7 @@
 from collections import defaultdict
 from enum import StrEnum
 import random
-from typing import NamedTuple, Sequence
+from typing import Callable, NamedTuple, Sequence
 
 from django.db.models import F, Q
 from django.http import Http404
@@ -67,7 +67,7 @@ class LeaderboardEntry(NamedTuple):
     meta_solve_count: int = 0
 
 
-def _calculate_ranks(teams: Sequence[User], key_fn: callable) -> dict[int, int]:
+def _calculate_ranks(teams: Sequence[User], key_fn: Callable) -> dict[int, int]:
     ranks_map = {}
     rank = 0
     step_size = 1
@@ -206,7 +206,7 @@ def secret_content(request):
     if not has_discovered_secrets and not is_organizer(request.user):
         raise Http404
 
-    ## Collect data
+    ## Query data
 
     # Users to include in solve query
     include_users = ~Q(user__is_tester=True)  # Is not a tester
@@ -247,7 +247,7 @@ def secret_content(request):
 
     ## Calculate leaderboard ranking
 
-    # Sort solve data
+    # Collect solve data
     solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
     secret_meta_solves_by_team = defaultdict(bool)
