@@ -101,7 +101,6 @@ def test_team_list_view_correct_teams(client):
     assert "Team 2" in leaderboard.text
     assert "Team 3" in leaderboard.text
     assert "Team Test" not in leaderboard.text
-    assert "Team Test" not in leaderboard.text
     assert "Team Supertester" not in leaderboard.text
     assert "Team Organizer" not in leaderboard.text
     assert "Team Admin" not in leaderboard.text
