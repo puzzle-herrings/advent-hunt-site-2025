@@ -1,11 +1,5 @@
-.calendar-grid-container {
-    margin-bottom: var(--bulma-block-spacing) !important;
-}
-
 .calendar-grid {
     grid-auto-rows: 1fr;
-    margin-bottom: 0 !important;
-    padding-bottom: 0 !important;
 }
 
 .puzzle-calendar-cell>.box {
