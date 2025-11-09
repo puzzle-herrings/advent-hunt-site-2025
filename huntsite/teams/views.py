@@ -68,14 +68,14 @@ class LeaderboardEntry(NamedTuple):
     team: User
     solved_ids: list[int]
     key: Any
-    rank: int
+    rank: int | None
     feeder_solve_count: int = 0
     meta_solve_count: int = 0
 
 
 def _calculate_ranks(
     teams: Sequence[User], key_fn: Callable, exclude_id: int | None = None
-) -> list[RankEntry]:
+) -> dict[int, RankEntry]:
     ranks_map = {}  # dict of key -> rank
     rank = 0
     step_size = 1
