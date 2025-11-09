@@ -378,6 +378,4 @@ def secret_content(request):
         "has_solved_secret_meta": secret_meta_solves_by_team.get(request.user.id, False),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
-    if is_tester(request.user) or was_tester(request.user):
-        context["is_tester_user_id"] = request.user.id
     return TemplateResponse(request, "secret_content.html", context)
