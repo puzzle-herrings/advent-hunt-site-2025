@@ -1,7 +1,7 @@
 from collections import defaultdict
 from enum import StrEnum
 import random
-from typing import Callable, NamedTuple, Sequence
+from typing import Any, Callable, NamedTuple, Sequence
 
 from django.db.models import F, Q
 from django.http import Http404
@@ -12,7 +12,7 @@ from django.views.decorators.http import require_safe
 from huntsite.content.models import StoryContent
 from huntsite.puzzles import models as puzzle_models
 from huntsite.users.models import User
-from huntsite.users.utils import is_organizer, is_tester, was_tester
+from huntsite.users.utils import is_organizer
 
 
 @require_safe
@@ -59,20 +59,30 @@ def team_detail(request, pk: int):
     return TemplateResponse(request, "team_detail.html", context)
 
 
+class RankEntry(NamedTuple):
+    key: tuple
+    rank: int | None
+
+
 class LeaderboardEntry(NamedTuple):
     team: User
     solved_ids: list[int]
-    rank: int
+    key: Any
+    rank: int | None
     feeder_solve_count: int = 0
     meta_solve_count: int = 0
 
 
-def _calculate_ranks(teams: Sequence[User], key_fn: Callable) -> dict[int, int]:
-    ranks_map = {}
+def _calculate_ranks(
+    teams: Sequence[User], key_fn: Callable, exclude_id: int | None = None
+) -> dict[int, RankEntry]:
+    ranks_map = {}  # dict of key -> rank
     rank = 0
     step_size = 1
-    rank_keys_by_team = {team.id: key_fn(team) for team in teams}
-    for key in sorted(rank_keys_by_team.values()):
+    rank_keys_by_team = {team.id: key_fn(team) for team in teams}  # dict of team_id -> key
+    for team_id, key in sorted(rank_keys_by_team.items(), key=lambda item: item[1]):
+        if exclude_id is not None and team_id == exclude_id:
+            continue
         if key in ranks_map:
             # Is tie, increment step size
             step_size += 1
@@ -82,7 +92,9 @@ def _calculate_ranks(teams: Sequence[User], key_fn: Callable) -> dict[int, int]:
             rank += step_size
             # Reset step size
             step_size = 1
-    return {team.id: ranks_map[rank_keys_by_team[team.id]] for team in teams}
+    return {
+        team_id: RankEntry(key, ranks_map.get(key)) for team_id, key in rank_keys_by_team.items()
+    }
 
 
 @require_safe
@@ -91,8 +103,12 @@ def team_list(request):
 
     teams = User.objects.filter_participants_or_user(request.user).with_flairs().all()
 
+    teams_count = teams.count()
+    if request.user.is_authenticated and not request.user.is_participant:
+        teams_count -= 1  # Exclude self from count if not participant
+
     # Users to include in solve query
-    include_users = ~Q(user__is_tester=True)  # Is not a tester
+    include_users = Q(user__is_participant=True)  # Is a participant
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
@@ -148,36 +164,41 @@ def team_list(request):
             -feeder_solve_count_by_team[team.id],
         )
 
-    ranks = _calculate_ranks(teams, _rank_key)
+    ranks_data = _calculate_ranks(
+        teams,
+        _rank_key,
+        exclude_id=request.user.id
+        if (request.user.is_authenticated and not request.user.is_participant)
+        else None,
+    )
 
     leaderboard_data = sorted(
         (
             LeaderboardEntry(
                 team=team,
                 solved_ids=solves_by_team[team.id],
-                rank=ranks[team.id],
+                key=ranks_data[team.id].key,
+                rank=ranks_data[team.id].rank,
                 feeder_solve_count=feeder_solve_count_by_team[team.id],
                 meta_solve_count=meta_solve_count_by_team[team.id],
             )
             for team in teams
         ),
         key=lambda entry: (
-            # First sort by rank
-            entry.rank,
+            # First sort by rank key
+            entry.key,
             # Then sort randomly, but put self at top
             -1 if entry.team == request.user else random.random(),
         ),
     )
 
     context = {
+        "teams_count": teams_count,
         "feeders": feeders,
         "metas": metas,
         "supermeta": supermeta,
         "leaderboard_data": leaderboard_data,
     }
-
-    if is_tester(request.user) or was_tester(request.user):
-        context["is_tester_user_id"] = request.user.id
 
     return TemplateResponse(request, "team_list.html", context)
 
@@ -209,7 +230,7 @@ def secret_content(request):
     ## Query data
 
     # Users to include in solve query
-    include_users = ~Q(user__is_tester=True)  # Is not a tester
+    include_users = Q(user__is_participant=True)  # Is a participant
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
@@ -274,20 +295,27 @@ def secret_content(request):
             -feeder_solve_count_by_team[team.id],
         )
 
-    ranks = _calculate_ranks(teams, _rank_key)
+    ranks_data = _calculate_ranks(
+        teams,
+        _rank_key,
+        exclude_id=request.user.id
+        if (request.user.is_authenticated and not request.user.is_participant)
+        else None,
+    )
 
     leaderboard_data = sorted(
         (
             LeaderboardEntry(
                 team=team,
                 solved_ids=solves_by_team[team.id],
-                rank=ranks[team.id],
+                key=ranks_data[team.id].key,
+                rank=ranks_data[team.id].rank,
             )
             for team in teams
         ),
         key=lambda entry: (
-            # First sort by rank
-            entry.rank,
+            # First sort by key
+            entry.key,
             # Then sort randomly, but put self at top
             -1 if entry.team == request.user else random.random(),
         ),
@@ -350,6 +378,4 @@ def secret_content(request):
         "has_solved_secret_meta": secret_meta_solves_by_team.get(request.user.id, False),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
-    if is_tester(request.user) or was_tester(request.user):
-        context["is_tester_user_id"] = request.user.id
     return TemplateResponse(request, "secret_content.html", context)

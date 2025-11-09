@@ -372,6 +372,101 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[6]["data-col-vis"] == supermeta.natural_key_slug
 
 
+def test_secret_content_view_leaderboard_correct_teams(client):
+    """Privileged users shouldn't show up on leaderboard."""
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+    tester = UserFactory(team_name="Team Test", is_tester=True)
+    supertester = UserFactory(team_name="Team Supertester", is_superuser=True)
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
+    admin = UserFactory(team_name="Team Admin", is_staff=True)
+    deactivated = UserFactory(team_name="Team Deactivated", is_active=False)
+
+    feeders = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(5)
+    ]
+    SecretMetaPuzzleFactory()
+    SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    for user in (team1, team2, team3, tester, supertester, organizer, admin, deactivated):
+        # Teach team solves a feeder secret answer
+        guess_submit(puzzle=feeders[0], user=user, guess_text=feeders[0].secret_answer)
+
+    # Log in as Team 1, verify results are the same
+    client.force_login(team1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    assert "Team 1" in leaderboard.text
+    assert "Team 2" in leaderboard.text
+    assert "Team 3" in leaderboard.text
+    assert "Team Test" not in leaderboard.text
+    assert "Team Supertester" not in leaderboard.text
+    assert "Team Organizer" not in leaderboard.text
+    assert "Team Admin" not in leaderboard.text
+    assert "Team Deactivated" not in leaderboard.text
+
+
+def test_secret_content_view_nonparticipant_sees_themselves(client):
+    """Non-participant users should see themselves on leaderboard."""
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+    tester = UserFactory(team_name="Team Test", is_tester=True)
+    supertester = UserFactory(team_name="Team Supertester", is_superuser=True)
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
+    admin = UserFactory(team_name="Team Admin", is_staff=True)
+
+    feeders = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(5)
+    ]
+    SecretMetaPuzzleFactory()
+    SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    # Team 2 has solved 5 feeders
+    for i in range(5):
+        guess_submit(puzzle=feeders[i], user=team2, guess_text=feeders[i].secret_answer)
+    # Team 3 has solved 4 feeders
+    for i in range(4):
+        guess_submit(puzzle=feeders[i], user=team3, guess_text=feeders[i].secret_answer)
+    # Nonparticipants have solved 3 feeders
+    for i in range(3):
+        for user in (tester, supertester, organizer, admin):
+            guess_submit(puzzle=feeders[i], user=user, guess_text=feeders[i].secret_answer)
+    # Team 1 has solved 2 feeders
+    for i in range(2):
+        guess_submit(puzzle=feeders[i], user=team1, guess_text=feeders[i].secret_answer)
+
+    # Nonparticipant should appear on leaderboard, but not affect rank
+    for user in (tester, supertester, organizer, admin):
+        client.force_login(user)
+        response = client.get(reverse("secret_content"))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        leaderboard = soup.find("table", id="secret-leaderboard")
+        tbody = leaderboard.find("tbody")
+        rows = tbody.find_all("tr")
+        # Team 2 row
+        rank, team_name = rows[0].find_all("td")[:2]
+        assert team_name.text.strip() == "Team 2"
+        assert rank.text.strip() == "1"
+        # Team 3 row
+        rank, team_name = rows[1].find_all("td")[:2]
+        assert team_name.text.strip() == "Team 3"
+        assert rank.text.strip() == "2"
+        # Nonparticipant row
+        rank, team_name = rows[2].find_all("td")[:2]
+        assert user.team_name in team_name.text.strip()
+        assert team_name.find("span", attrs={"data-is-tester": True})  # Shows invisible indicator
+        assert rank.text.strip() == "–"
+        # Team 1 row
+        rank, team_name = rows[3].find_all("td")[:2]
+        assert team_name.text.strip() == "Team 1"
+        assert rank.text.strip() == "3"
+
+
 def team_secret_content_view_leaderboard_highlight_own_team(client):
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
