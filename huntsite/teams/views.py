@@ -108,7 +108,7 @@ def team_list(request):
         teams_count -= 1  # Exclude self from count if not participant
 
     # Users to include in solve query
-    include_users = Q(user__is_participant=True)  # Is not a tester
+    include_users = Q(user__is_participant=True)  # Is a participant
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
@@ -230,7 +230,7 @@ def secret_content(request):
     ## Query data
 
     # Users to include in solve query
-    include_users = ~Q(user__is_tester=True)  # Is not a tester
+    include_users = Q(user__is_participant=True)  # Is a participant
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
