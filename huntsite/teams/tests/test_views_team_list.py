@@ -119,8 +119,8 @@ def test_team_list_view_nonparticipant_sees_themselves(client):
     admin = UserFactory(team_name="Team Admin", is_staff=True)
 
     feeders = [FeederPuzzleFactory() for _ in range(5)]
-    meta = MetaPuzzleFactory()
-    supermeta = SuperMetaPuzzleFactory()
+    MetaPuzzleFactory()
+    SuperMetaPuzzleFactory()
 
     # Team 2 has solved 5 feeders
     for i in range(5):
