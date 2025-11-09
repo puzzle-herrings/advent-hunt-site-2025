@@ -1,6 +1,5 @@
 .calendar-grid {
     grid-auto-rows: 1fr;
-
 }
 
 .puzzle-calendar-cell>.box {
