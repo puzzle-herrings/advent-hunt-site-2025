@@ -5,9 +5,7 @@
 {# Unavailable Cell #}
 {% partialdef calendar_cell_unavailable %}
 <div id="calendar-cell-{{ puzzle.natural_key_slug }}"
-     class="cell puzzle-calendar-cell has-text-centered"
-     {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
-     {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}>
+     class="cell puzzle-calendar-cell">
   <div class="box unavailable is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
     <span class="unavailable-symbol">
       {% if puzzle.is_feeder %}{{ puzzle.calendar_day }}{% endif %}
@@ -21,8 +19,7 @@
 {# Locked Cell #}
 {% partialdef calendar_cell_locked %}
 <div id="calendar-cell-{{ puzzle.natural_key_slug }}"
-     class="cell puzzle-calendar-cell has-text-centered"
-     :class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`">
+     class="cell puzzle-calendar-cell">
   <div class="box locked is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
     <p class="label block">Finale</p>
     <p class="puzzle-name block">🔒</p>
@@ -33,10 +30,7 @@
 {# Available Cell #}
 {% partialdef calendar_cell_available %}
 <div id="calendar-cell-{{ puzzle.natural_key_slug }}"
-     class="cell has-text-centered puzzle-calendar-cell"
-     {% if puzzle.is_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}
-     {% if puzzle.is_supermeta %}:class="`is-col-span-${Math.max(1, Math.ceil(2 * columns / 3))}`"{% endif %}
-     {% if puzzle.is_secret_meta %}:class="`is-col-span-${Math.max(1, Math.ceil(columns / 2))}`"{% endif %}>
+     class="cell puzzle-calendar-cell">
   {# djlint:off #}
   <div class="box
               is-flex is-justify-content-start is-align-items-center is-flex-direction-column
@@ -89,9 +83,9 @@
               integrity="sha512-SeW5ctFnzlXy/1ZB75HEICF1CeO84mZhWlVdn6QHl/LfoZUkViXLETo04/ySjnvfwe2w/17wrKZVc2ijr5aB/A=="
               crossorigin="anonymous"
               referrerpolicy="no-referrer"></script>
+      <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
     {% endblock header_extra %}
     {% block content %}
-      <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
       <h1 class="title is-1 has-text-centered block">Puzzles</h1>
       {% if hunt_state >= HuntState.LIVE %}
         <div id="story-section"
@@ -108,55 +102,61 @@
       {% endif %}
       <div class="calendar-grid-container columns is-centered is-multiline block mb-6">
         {# FEEDER GRID #}
-        <div id="feeder-grid"
-             class="calendar-grid grid is-col-min-8 column is-full">
-          {% for key in feeder_spine %}
-            {% with puzzle=puzzles_map|dictget:key %}
-              {% if puzzle.is_visible %}
-                {% partial calendar_cell_available %}
-              {% else %}
-                {% partial calendar_cell_unavailable %}
-              {% endif %}
-            {% endwith %}
-          {% endfor %}
+        <div class="feeder-grid-container column is-full has-text-centered pb-0">
+          <div id="feeder-grid" class="calendar-grid grid is-col-min-8">
+            {% for key in feeder_spine %}
+              {% with puzzle=puzzles_map|dictget:key %}
+                {% if puzzle.is_visible %}
+                  {% partial calendar_cell_available %}
+                {% else %}
+                  {% partial calendar_cell_unavailable %}
+                {% endif %}
+              {% endwith %}
+            {% endfor %}
+          </div>
         </div>
         {# END FEEDER GRID #}
         {# META GRID #}
-        <div id="meta-grid"
-             class="calendar-grid grid is-col-min-19 column is-full">
-          {% for key in meta_spine %}
-            {% with puzzle=puzzles_map|dictget:key %}
-              {% if puzzle.is_visible %}
-                {% partial calendar_cell_available %}
-              {% else %}
-                {% partial calendar_cell_unavailable %}
-              {% endif %}
-            {% endwith %}
-          {% endfor %}
+        <div class="meta-grid-container column is-full has-text-centered pb-0">
+          <div id="meta-grid" class="calendar-grid grid is-col-min-19">
+            {% for key in meta_spine %}
+              {% with puzzle=puzzles_map|dictget:key %}
+                {% if puzzle.is_visible %}
+                  {% partial calendar_cell_available %}
+                {% else %}
+                  {% partial calendar_cell_unavailable %}
+                {% endif %}
+              {% endwith %}
+            {% endfor %}
+          </div>
         </div>
         {# END META GRID #}
         {# SECRET META GRID #}
-        {% if secret_meta_key in puzzles_map %}
-          {% with key=secret_meta_key puzzle=puzzles_map|dictget:secret_meta_key %}
-            {% if puzzle.is_visible %}
-              <div id="secret-meta-grid"
-                   class="calendar-grid grid is-col-min-19 column is-7">{% partial calendar_cell_available %}</div>
-            {% endif %}
-          {% endwith %}
-        {% endif %}
+        {% with key=secret_meta_key puzzle=puzzles_map|dictget:secret_meta_key %}
+          {% if puzzle.is_visible %}
+            <div class="secret-meta-grid-container column is-full has-text-centered pb-0">
+              <div id="secret-meta-grid" class="columns is-centered">
+                <div class="column is-two-thirds-widescreen">{% partial calendar_cell_available %}</div>
+              </div>
+            </div>
+          {% endif %}
+        {% endwith %}
         {# END SECRET META GRID #}
         {# SUPERMETA GRID #}
-        <div id="supermeta-grid"
-             class="calendar-grid grid is-col-min-19 column is-7">
-          {% with key=supermeta_key puzzle=puzzles_map|dictget:supermeta_key %}
-            {% if puzzle.is_visible %}
-              {% partial calendar_cell_available %}
-            {% elif hunt_state == HuntState.PREHUNT %}
-              {% partial calendar_cell_unavailable %}
-            {% else %}
-              {% partial calendar_cell_locked %}
-            {% endif %}
-          {% endwith %}
+        <div class="supermeta-grid-container column is-full has-text-centered pb-0">
+          <div id="supermeta-grid" class="columns is-centered">
+            {% with key=supermeta_key puzzle=puzzles_map|dictget:supermeta_key %}
+              <div class="column is-two-thirds-widescreen">
+                {% if puzzle.is_visible %}
+                  {% partial calendar_cell_available %}
+                {% elif hunt_state == HuntState.PREHUNT %}
+                  {% partial calendar_cell_unavailable %}
+                {% else %}
+                  {% partial calendar_cell_locked %}
+                {% endif %}
+              </div>
+            {% endwith %}
+          </div>
         </div>
         {# END SUPERMETA GRID #}
       </div>
