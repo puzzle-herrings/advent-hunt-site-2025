@@ -1,7 +1,7 @@
 from collections import defaultdict
 from enum import StrEnum
 import random
-from typing import NamedTuple
+from typing import Callable, NamedTuple, Sequence
 
 from django.db.models import F, Q
 from django.http import Http404
@@ -67,6 +67,24 @@ class LeaderboardEntry(NamedTuple):
     meta_solve_count: int = 0
 
 
+def _calculate_ranks(teams: Sequence[User], key_fn: Callable) -> dict[int, int]:
+    ranks_map = {}
+    rank = 0
+    step_size = 1
+    rank_keys_by_team = {team.id: key_fn(team) for team in teams}
+    for key in sorted(rank_keys_by_team.values()):
+        if key in ranks_map:
+            # Is tie, increment step size
+            step_size += 1
+        else:
+            # Next rank
+            ranks_map[key] = rank + step_size
+            rank += step_size
+            # Reset step size
+            step_size = 1
+    return {team.id: ranks_map[rank_keys_by_team[team.id]] for team in teams}
+
+
 @require_safe
 def team_list(request):
     """View to display a list of all teams."""
@@ -101,7 +119,9 @@ def team_list(request):
         elif puzzle.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
             supermeta = puzzle
 
-    # Calculate leaderboard ranking
+    ## Calculate leaderboard ranking
+
+    # Collect solve data
     solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
     meta_solve_count_by_team = defaultdict(int)
@@ -128,24 +148,7 @@ def team_list(request):
             -feeder_solve_count_by_team[team.id],
         )
 
-    def _rank_data(teams):
-        ranks_map = {}
-        rank = 0
-        step_size = 1
-        rank_keys_by_team = {team.id: _rank_key(team) for team in teams}
-        for key in sorted(rank_keys_by_team.values()):
-            if key in ranks_map:
-                # Is tie, increment step size
-                step_size += 1
-            else:
-                # Next rank
-                ranks_map[key] = rank + step_size
-                rank += step_size
-                # Reset step size
-                step_size = 1
-        return {team.id: ranks_map[rank_keys_by_team[team.id]] for team in teams}
-
-    ranks = _rank_data(teams)
+    ranks = _calculate_ranks(teams, _rank_key)
 
     leaderboard_data = sorted(
         (
@@ -203,6 +206,8 @@ def secret_content(request):
     if not has_discovered_secrets and not is_organizer(request.user):
         raise Http404
 
+    ## Query data
+
     # Users to include in solve query
     include_users = ~Q(user__is_tester=True)  # Is not a tester
     if request.user.is_authenticated:
@@ -218,12 +223,16 @@ def secret_content(request):
         )
         .annotate(puzzle_type=F("puzzle__puzzle_type"))
     )
+
+    # Get teams
     teams = (
         User.objects.filter_participants_or_user(request.user)
         .with_flairs()
         .filter(solves__in=solves)
         .distinct()
     )
+
+    # Get puzzles
     feeder_puzzles = puzzle_models.Puzzle.objects.filter(
         puzzle_type=puzzle_models.PuzzleType.FEEDER,
         secret_answer__gt="",
@@ -236,6 +245,9 @@ def secret_content(request):
     ).first()
     puzzles = list(feeder_puzzles) + [secret_meta_puzzle, supermeta_puzzle]
 
+    ## Calculate leaderboard ranking
+
+    # Collect solve data
     solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
     secret_meta_solves_by_team = defaultdict(bool)
@@ -262,24 +274,7 @@ def secret_content(request):
             -feeder_solve_count_by_team[team.id],
         )
 
-    def _rank_data(teams):
-        ranks_map = {}
-        rank = 0
-        step_size = 1
-        rank_keys_by_team = {team.id: _rank_key(team) for team in teams}
-        for key in sorted(rank_keys_by_team.values()):
-            if key in ranks_map:
-                # Is tie, increment step size
-                step_size += 1
-            else:
-                # Next rank
-                ranks_map[key] = rank + step_size
-                rank += step_size
-                # Reset step size
-                step_size = 1
-        return {team.id: ranks_map[rank_keys_by_team[team.id]] for team in teams}
-
-    ranks = _rank_data(teams)
+    ranks = _calculate_ranks(teams, _rank_key)
 
     leaderboard_data = sorted(
         (
