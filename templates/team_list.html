@@ -27,15 +27,19 @@
       <tr>
         <th align="right">Rank</th>
         <th>Team Name</th>
-        <th data-tts aria-label="Count of daily puzzle solves" align="right">Dailies</th>
+        <th align="right">
+          <span data-tts aria-label="Count of daily puzzle solves">Dailies</span>
+        </th>
         {% if hunt_state <= HuntState.PREHUNT %}
           {% for feeder in feeders %}<th align="center">{{ feeder.symbol_spoilerfree|safe }}</th>{% endfor %}
           {% for meta in metas %}<th align="center">{{ meta.symbol_spoilerfree|safe }}</th>{% endfor %}
           <th align="center">{{ supermeta.symbol_spoilerfree|safe }}</th>
         {% elif hunt_state <= HuntState.LIVE %}
           {% for feeder in feeders %}<th align="center">{{ feeder.symbol|safe }}</th>{% endfor %}
-          <th data-tts aria-label="Count of metapuzzle solves" align="center">
-            <span class="has-text-grey-dark">
+          <th align="center">
+            <span data-tts
+                  aria-label="Count of metapuzzle solves"
+                  class="has-text-grey-dark">
               {# djlint: off #}
               {{ "{" }}{% for meta in metas %}{{ meta.symbol|safe }}{% if not forloop.last %}|{% endif %}{% endfor %}{{ "}" }}
               {# djlint: on #}
