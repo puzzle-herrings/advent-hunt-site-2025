@@ -12,7 +12,7 @@ from django.views.decorators.http import require_safe
 from huntsite.content.models import StoryContent
 from huntsite.puzzles import models as puzzle_models
 from huntsite.users.models import User
-from huntsite.users.utils import is_organizer, is_tester, was_tester
+from huntsite.users.utils import is_organizer
 
 
 @require_safe
