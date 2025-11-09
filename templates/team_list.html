@@ -15,7 +15,7 @@
 {% block content %}
   <h1 class="title is-1 block">Teams</h1>
   <p id="team-count" class="block mb-2">
-    <strong>Total number of teams: {{ leaderboard_data|length }}</strong>
+    <b>Total number of teams: {{ teams_count }}</b>
   </p>
   <p class="block has-text-grey">
     <i class="bi bi-info-circle"></i>
@@ -56,7 +56,13 @@
     <tbody>
       {% for entry in leaderboard_data %}
         <tr data-user-id="{{ entry.team.id }}">
-          <td align="right">{{ entry.rank }}</td>
+          <td align="right">
+            {% if entry.rank %}
+              {{ entry.rank }}
+            {% else %}
+              –
+            {% endif %}
+          </td>
           <td class="team-name">
             {% if is_tester_user_id and entry.team.id == is_tester_user_id %}
               <span data-tts
