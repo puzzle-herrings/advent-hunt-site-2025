@@ -119,6 +119,15 @@
     font-display: swap;
 }
 
+@font-face {
+  font-family: "Twemoji";
+  src:
+    url("../fonts/twemoji/twemoji-subset.woff2") format("woff2"),
+    url("../fonts/twemoji/twemoji-subset.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+2705, U+1F50D, U+1F38F, U+FE0F;
+}
+
 .noscript-notice {
     text-align: center;
 }
@@ -139,7 +148,7 @@
 }
 
 body {
-    font-family: "LM Sans 10", Arial, Helvetica, sans-serif;
+    font-family: "LM Sans 10", Arial, Helvetica, sans-serif, "Twemoji";
 }
 
 code,
