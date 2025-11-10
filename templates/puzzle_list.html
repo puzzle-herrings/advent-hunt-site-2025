@@ -22,7 +22,10 @@
      class="cell puzzle-calendar-cell">
   <div class="box locked is-flex is-justify-content-center is-align-items-center is-flex-direction-column">
     <p class="label block">Finale</p>
-    <p class="puzzle-name block">🔒</p>
+    <p class="puzzle-name block">
+      <span data-tts
+            aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
+    </p>
   </div>
 </div>
 {% endpartialdef calendar_cell_locked %}
@@ -84,6 +87,12 @@
               crossorigin="anonymous"
               referrerpolicy="no-referrer"></script>
       <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-persist/3.15.0/cdn.min.js"
+              integrity="sha512-81gk87R2lgVjgYjgsk7fUOiBc6fnLvul+v9GOYTFjpohCKJG/lK7Nwf6mEXffvikrtdPAZ+C7DbAzezn5HRHog=="
+              crossorigin="anonymous"
+              referrerpolicy="no-referrer"></script>
+      <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
+            rel="stylesheet" />
     {% endblock header_extra %}
     {% block content %}
       <h1 class="title is-1 has-text-centered block">Puzzles</h1>
@@ -171,13 +180,14 @@
                   <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
                   <td class="puzzle-name">
                     {% if puzzle.is_supermeta and not puzzle.is_visible %}
-                      <span class="tag is-primary">Finale</span>
-                      <span class="has-text-grey">🔒</span>
+                      <span class="tag is-primary mr-1"><b>Finale</b></span>
+                      <span data-tts="right"
+                            aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
                     {% else %}
                       <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-                        {% if puzzle.is_meta %}<span class="tag is-success"><strong>Meta</strong></span>{% endif %}
-                          {% if puzzle.is_secret_meta %}<span class="tag is-success"><strong>Secret</strong></span>{% endif %}
-                            {% if puzzle.is_supermeta %}<span class="tag is-success"><strong>Finale</strong></span>{% endif %}
+                        {% if puzzle.is_meta %}<span class="tag is-success mr-1"><b>Meta</b></span>{% endif %}
+                          {% if puzzle.is_secret_meta %}<span class="tag is-success mr-1"><b>Secret</b></span>{% endif %}
+                            {% if puzzle.is_supermeta %}<span class="tag is-success mr-1"><b>Finale</b></span>{% endif %}
                               {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
                                 <strong>{{ puzzle.title }}</strong>
                               {% else %}
