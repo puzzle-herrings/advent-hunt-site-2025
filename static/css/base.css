@@ -148,7 +148,10 @@
 }
 
 body {
-    font-family: "LM Sans 10", Arial, Helvetica, sans-serif, "Twemoji";
+    font-family:
+        "LM Sans 10", Arial, Helvetica, /* Text fonts */
+        "Twemoji",                      /* Emoji font */
+        sans-serif;                     /* Fallback */
 }
 
 code,
