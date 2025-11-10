@@ -120,12 +120,12 @@
 }
 
 @font-face {
-  font-family: "Twemoji";
-  src:
-    url("../fonts/twemoji/twemoji-subset.woff2") format("woff2"),
-    url("../fonts/twemoji/twemoji-subset.woff") format("woff");
-  font-display: swap;
-  unicode-range: U+2705, U+1F50D, U+1F38F, U+FE0F;
+    font-family: "Twemoji";
+    src:
+        url("../fonts/twemoji/twemoji-subset.woff2") format("woff2"),
+        url("../fonts/twemoji/twemoji-subset.woff") format("woff");
+    font-display: swap;
+    unicode-range: U+2705, U+1F50D, U+1F38F, U+FE0F;
 }
 
 .noscript-notice {
