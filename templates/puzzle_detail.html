@@ -71,10 +71,6 @@
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
 {% block header_extra %}
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs-persist/3.15.0/cdn.min.js"
-          integrity="sha512-81gk87R2lgVjgYjgsk7fUOiBc6fnLvul+v9GOYTFjpohCKJG/lK7Nwf6mEXffvikrtdPAZ+C7DbAzezn5HRHog=="
-          crossorigin="anonymous"
-          referrerpolicy="no-referrer"></script>
   <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
         rel="stylesheet" />
 {% endblock header_extra %}
@@ -83,6 +79,7 @@
     <div class="container has-text-centered">
       {% include "partials/announcement_message.html" %}
       {% include "partials/messages.html" %}
+      {% include "partials/puzzle_state_notifications.html" %}
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
       <h1 class="title is-1 block">
         {% if puzzle.is_meta or puzzle.is_supermeta or puzzle.is_secret_meta %}

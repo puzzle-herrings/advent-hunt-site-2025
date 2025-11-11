@@ -57,7 +57,7 @@ def time_travel_set(request):
     if form.is_valid():
         time_travel_to = form.cleaned_data["time_travel_to"]
         sessions.set_time_travel_at(request.session, time_travel_to)
-        messages.success(request, "Time travel successful.")
+        messages.info(request, "Time travel successful.")
         response = HttpResponse("Traveling through time...")
         response["HX-Refresh"] = "true"
         return response
@@ -71,7 +71,7 @@ def time_travel_set(request):
 def time_travel_reset(request):
     """View to allow users to reset their time travel."""
     sessions.set_time_travel_at(request.session, None)
-    messages.success(request, "Returned to the present.")
+    messages.info(request, "Returned to the present.")
     response = HttpResponse("Traveling through time...")
     response["HX-Refresh"] = "true"
     return response

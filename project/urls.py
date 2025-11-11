@@ -3,7 +3,11 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-from huntsite.puzzles.urls import puzzles_urlpatterns, unlock_urlpatterns
+from huntsite.puzzles.urls import (
+    notifications_urlpatterns,
+    puzzles_urlpatterns,
+    unlock_urlpatterns,
+)
 from huntsite.teams.urls import secret_urlpatterns, teams_urlpatterns
 
 urlpatterns = (
@@ -14,6 +18,7 @@ urlpatterns = (
         path("organizers/", include("huntsite.organizers.urls")),
         path("accounts/", include("huntsite.users.urls")),
         path("puzzles/", include(puzzles_urlpatterns)),
+        path("notifications/", include(notifications_urlpatterns)),
         path("testing/", include(unlock_urlpatterns)),
         path("", include("huntsite.core.urls")),
         path("admin/", admin.site.urls),

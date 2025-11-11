@@ -3,7 +3,9 @@
 {% block body %}
   <section class="section">
     <div class="container">
+      {% include "partials/announcement_message.html" %}
       {% include "partials/messages.html" %}
+      {% include "partials/puzzle_state_notifications.html" %}
       <nav class="breadcrumb" aria-label="breadcrumbs">
         <ul>
           {% block breadcrumbs %}

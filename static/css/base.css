@@ -400,5 +400,11 @@ footer.footer {
     outline: 1px solid currentColor;
 }
 
+/* Unlock notification button */
+.button.puzzle-unlock {
+    color: var(--bulma-warning);
+    background-color: var(--midnight-green);
+}
+
 /* Alpine.js x-cloak support */
 [x-cloak] { display: none !important; }

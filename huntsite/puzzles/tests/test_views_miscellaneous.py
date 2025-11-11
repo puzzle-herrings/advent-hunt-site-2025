@@ -5,9 +5,15 @@ import pytest
 
 from huntsite.puzzles.factories import (
     FeederPuzzleFactory,
+    MetaPuzzleFactory,
+    SecretMetaPuzzleFactory,
+    SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import (
     guess_submit,
+    secret_meta_unlock,
+    secrets_mark_discovered,
+    supermeta_unlock,
 )
 from huntsite.users.factories import UserFactory
 
@@ -43,6 +49,118 @@ def test_navbar_secret_content_link(client):
     soup = BeautifulSoup(response.content, "html.parser")
     link = soup.find("a", id="nav-secret-content")
     assert link
+
+
+def test_supermeta_unlocked_notification_view(client):
+    """Test that supermeta unlocked notification view works correctly."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Anonymous user should get 302 to login page
+    response = client.get(reverse("notification_supermeta_unlocked"))
+    assert response.status_code == 302
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Regular user should get 204
+    response = client.get(reverse("notification_supermeta_unlocked"))
+    assert response.status_code == 204
+    assert supermeta.title not in response.content.decode()
+    assert supermeta.get_absolute_url() not in response.content.decode()
+
+    # Now they unlock the supermeta
+    supermeta_unlock(user)
+
+    response = client.get(reverse("notification_supermeta_unlocked"))
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+    assert supermeta.get_absolute_url() in response.content.decode()
+
+
+def test_secret_meta_unlocked_notification_view(client):
+    """Test that secret meta unlocked notification view works correctly."""
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Anonymous user should get 302 to login page
+    response = client.get(reverse("notification_secret_meta_unlocked"))
+    assert response.status_code == 302
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Regular user should get 204
+    response = client.get(reverse("notification_secret_meta_unlocked"))
+    assert response.status_code == 204
+    assert secret_meta.title not in response.content.decode()
+    assert secret_meta.get_absolute_url() not in response.content.decode()
+
+    # Now they unlock the secret meta
+    secret_meta_unlock(user)
+
+    response = client.get(reverse("notification_secret_meta_unlocked"))
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+    assert secret_meta.get_absolute_url() in response.content.decode()
+
+
+def test_puzzle_state_notifications(client):
+    """Puzzle state notifications should not reveal unauthorized info."""
+    FeederPuzzleFactory()
+    MetaPuzzleFactory()
+    SuperMetaPuzzleFactory()
+    SecretMetaPuzzleFactory()
+
+    # Anonymous user
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("div", id="notification-discovered-secrets")
+    assert not soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-unlocked")
+    assert not soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-secret-meta-unlocked")
+
+    # Regular user
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("div", id="notification-discovered-secrets")
+    assert not soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-unlocked")
+    assert not soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-secret-meta-unlocked")
+
+    # Now unlock discovered secrets
+    secrets_mark_discovered(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", id="notification-discovered-secrets")
+    assert not soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-unlocked")
+    assert not soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-secret-meta-unlocked")
+
+    # Now also unlock secret meta
+    secret_meta_unlock(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", id="notification-discovered-secrets")
+    assert not soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-unlocked")
+    assert soup.find("div", id="notification-loading-secret-meta-unlocked")
+
+    # Now unlock supermeta
+    supermeta_unlock(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", id="notification-discovered-secrets")
+    assert soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert soup.find("div", id="notification-loading-secret-meta-unlocked")
 
 
 def test_supermeta_toggle_unlock(client):
