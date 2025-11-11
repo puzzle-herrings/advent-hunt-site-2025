@@ -253,7 +253,7 @@ def notification_supermeta_unlocked(request):
             event="supermeta_info_unauthorized",
             user=request.user,
         )
-        raise HttpResponse(status=204)
+        return HttpResponse(status=204)
     puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SUPERMETA)
     context = {
         "url": puzzle.get_absolute_url(),
@@ -276,7 +276,7 @@ def notification_secret_meta_unlocked(request):
             event="secret_meta_info_unauthorized",
             user=request.user,
         )
-        raise HttpResponse(status=204)
+        return HttpResponse(status=204)
     puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SECRET_META)
     context = {
         "url": puzzle.get_absolute_url(),
