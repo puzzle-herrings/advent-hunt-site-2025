@@ -22,3 +22,16 @@ unlock_urlpatterns = [
         name="secret_meta_toggle_solved",
     ),
 ]
+
+notifications_urlpatterns = [
+    path(
+        "supermeta-unlocked/",
+        views.notification_supermeta_unlocked,
+        name="notification_supermeta_unlocked",
+    ),
+    path(
+        "secret-meta-unlocked/",
+        views.notification_secret_meta_unlocked,
+        name="notification_secret_meta_unlocked",
+    ),
+]

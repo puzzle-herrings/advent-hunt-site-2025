@@ -140,26 +140,24 @@ def puzzle_detail_serverside(request, slug: str):
                 PuzzleType.SUPERMETA,
             ):
                 context["post_story_content"] = puzzle.render_post_story_content()
-            # If discovered secrets for the first time, add a message
-            if guess_result.discovered_secret:
-                messages.success(
-                    request,
-                    'Huh? A secret answer? Keep quiet about it, and see the "🔍 Secret?" page.',
-                )
             # If unlocked supermeta, add a message
             if guess_result.unlocked_supermeta:
-                messages.success(
-                    request,
-                    "You've unlocked the finale puzzle!",
-                )
-                context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
+                try:
+                    context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
+                except Puzzle.DoesNotExist:
+                    logger.error(
+                        "Supermeta puzzle unlock reported, but no supermeta puzzle exists.",
+                        event="supermeta_missing",
+                    )
             # If unlocked secret meta, add a message
             if guess_result.unlocked_secret_meta:
-                messages.success(
-                    request,
-                    "You've unlocked a secret metapuzzle!",
-                )
-                context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
+                try:
+                    context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
+                except Puzzle.DoesNotExist:
+                    logger.error(
+                        "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
+                        event="secret_meta_missing",
+                    )
         else:
             payload = dict(request.POST.copy())
             if "csrfmiddlewaretoken" in payload:
@@ -250,7 +248,7 @@ def puzzle_solution(request, slug: str):
 def supermeta_toggle_unlock(request):
     state = puzzle_services.supermeta_toggle_unlock(request.user)
     msg = f"Supermeta unlock state toggled to {state.has_supermeta_unlocked}."
-    messages.success(request, msg)
+    messages.info(request, msg)
     response = HttpResponse(msg)
     response["HX-Refresh"] = "true"
     return response
@@ -261,7 +259,7 @@ def supermeta_toggle_unlock(request):
 def discovered_secrets_toggle_status(request):
     state = puzzle_services.discovered_secrets_toggle(request.user)
     msg = f"Discovered secrets toggle state toggled to {state.has_discovered_secrets}."
-    messages.success(request, msg)
+    messages.info(request, msg)
     response = HttpResponse(msg)
     response["HX-Refresh"] = "true"
     return response
@@ -272,7 +270,7 @@ def discovered_secrets_toggle_status(request):
 def secret_meta_toggle_unlock(request):
     state = puzzle_services.secret_meta_toggle_unlock(request.user)
     msg = f"Secret meta unlock state toggled to {state.has_secret_meta_unlocked}."
-    messages.success(request, msg)
+    messages.info(request, msg)
     response = HttpResponse(msg)
     response["HX-Refresh"] = "true"
     return response
@@ -283,7 +281,49 @@ def secret_meta_toggle_unlock(request):
 def secret_meta_toggle_solved(request):
     state = puzzle_services.secret_meta_toggle_solved(request.user)
     msg = f"Secret meta solved state toggled to {state.has_secret_meta_solved}."
-    messages.success(request, msg)
+    messages.info(request, msg)
     response = HttpResponse(msg)
     response["HX-Refresh"] = "true"
     return response
+
+
+@login_required
+@require_safe
+def notification_supermeta_unlocked(request):
+    """View to return supermeta unlocked notification partial."""
+    if not request.user.puzzle_state.has_supermeta_unlocked:
+        logger.error(
+            f"User '{request.user.username}' attempted to access supermeta info without unlock.",
+            event="supermeta_info_unauthorized",
+            user=request.user,
+        )
+        raise HttpResponse(status=204)
+    puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SUPERMETA)
+    context = {
+        "url": puzzle.get_absolute_url(),
+        "symbol": puzzle.symbol,
+        "title": puzzle.title,
+    }
+    return render(request, "partials/puzzle_state_notifications.html#supermeta_unlocked", context)
+
+
+@login_required
+@require_safe
+def notification_secret_meta_unlocked(request):
+    """View to return secret meta unlocked notification partial."""
+    if not request.user.puzzle_state.has_secret_meta_unlocked:
+        logger.error(
+            f"User '{request.user.username}' attempted to access secret meta info without unlock.",
+            event="secret_meta_info_unauthorized",
+            user=request.user,
+        )
+        raise HttpResponse(status=204)
+    puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SECRET_META)
+    context = {
+        "url": puzzle.get_absolute_url(),
+        "symbol": puzzle.symbol,
+        "title": puzzle.title,
+    }
+    return render(
+        request, "partials/puzzle_state_notifications.html#secret_meta_unlocked", context
+    )

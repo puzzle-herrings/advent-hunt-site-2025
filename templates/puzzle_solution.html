@@ -12,6 +12,7 @@
     <div class="container has-text-centered">
       {% include "partials/announcement_message.html" %}
       {% include "partials/messages.html" %}
+      {% include "partials/puzzle_state_notifications.html" %}
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
       <h1 class="title is-1 block">Solution: {{ puzzle.title }}</h1>
       <a class="button is-primary block" href={{ puzzle.get_absolute_url }}>Back to puzzle</a>
