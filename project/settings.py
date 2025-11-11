@@ -515,16 +515,23 @@ META_OG_IMAGE_PREHUNT = env("META_OG_IMAGE_PREHUNT", META_OG_IMAGE)
 
 ## Hunt state
 
-HUNT_IS_LIVE_DATETIME = env.datetime("HUNT_IS_LIVE_DATETIME", default=timezone.now())
-if HUNT_IS_LIVE_DATETIME.tzinfo is None:
-    HUNT_IS_LIVE_DATETIME = HUNT_IS_LIVE_DATETIME.replace(tzinfo=datetime.timezone.utc)
+if DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
+    # In test environment, set hunt live and end times to future times
+    now = timezone.now()
+    HUNT_IS_LIVE_DATETIME = now + timezone.timedelta(days=1)
+    HUNT_IS_ENDED_DATETIME = now + timezone.timedelta(days=31)
+else:
+    HUNT_IS_LIVE_DATETIME = env.datetime("HUNT_IS_LIVE_DATETIME", default=timezone.now())
+    if HUNT_IS_LIVE_DATETIME.tzinfo is None:
+        HUNT_IS_LIVE_DATETIME = HUNT_IS_LIVE_DATETIME.replace(tzinfo=datetime.timezone.utc)
 
-HUNT_IS_ENDED_DATETIME = env.datetime(
-    "HUNT_IS_ENDED_DATETIME",
-    default=HUNT_IS_LIVE_DATETIME + timezone.timedelta(days=31),
-)
-if HUNT_IS_ENDED_DATETIME.tzinfo is None:
-    HUNT_IS_ENDED_DATETIME = HUNT_IS_ENDED_DATETIME.replace(tzinfo=datetime.timezone.utc)
+    HUNT_IS_ENDED_DATETIME = env.datetime(
+        "HUNT_IS_ENDED_DATETIME",
+        default=HUNT_IS_LIVE_DATETIME + timezone.timedelta(days=31),
+    )
+    if HUNT_IS_ENDED_DATETIME.tzinfo is None:
+        HUNT_IS_ENDED_DATETIME = HUNT_IS_ENDED_DATETIME.replace(tzinfo=datetime.timezone.utc)
+
 assert HUNT_IS_ENDED_DATETIME >= HUNT_IS_LIVE_DATETIME
 
 logger.info("HUNT_IS_LIVE_DATETIME: {}", HUNT_IS_LIVE_DATETIME)
