@@ -203,7 +203,7 @@
               {% endif %}
               <td>
                 {# djlint:off #}
-                  {% if puzzle.is_secret_solved %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
+                {% if puzzle.is_secret_solved %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
                 {# djlint:on #}
               </td>
             </tr>
