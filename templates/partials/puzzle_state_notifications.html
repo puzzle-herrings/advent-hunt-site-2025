@@ -2,7 +2,7 @@
 {% partialdef supermeta_unlocked %}
 <div id="notification-supermeta-unlocked"
      class="notification is-success"
-     x-data="{ open: $persist(true).as('puzzle_state:supermeta_unlocked:{{ request.user }}') }"
+     x-data="{ open: $persist(true).as('puzzle_state:supermeta_unlocked:{{ request.user.id }}') }"
      x-show="open"
      x-cloak
      x-transition.opacity>
@@ -18,7 +18,7 @@
 {% partialdef secret_meta_unlocked %}
 <div id="notification-secret-meta-unlocked"
      class="notification is-success"
-     x-data="{ open: $persist(true).as('puzzle_state:secret_meta_unlocked:{{ request.user }}') }"
+     x-data="{ open: $persist(true).as('puzzle_state:secret_meta_unlocked:{{ request.user.id }}') }"
      x-show="open"
      x-cloak
      x-transition.opacity>
@@ -38,7 +38,7 @@
 {% if request.user.puzzle_state.has_discovered_secrets %}
   <div id="notification-discovered-secrets"
        class="notification is-success"
-       x-data="{ open: $persist(true).as('puzzle_state:discovered_secrets:{{ request.user }}') }"
+       x-data="{ open: $persist(true).as('puzzle_state:discovered_secrets:{{ request.user.id }}') }"
        x-show="open"
        x-cloak
        x-transition.opacity>
