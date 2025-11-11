@@ -263,9 +263,6 @@ def notification_supermeta_unlocked(request):
     return render(request, "partials/puzzle_state_notifications.html#supermeta_unlocked", context)
 
 
-## TESTSOLVING
-
-
 @login_required
 @require_safe
 def notification_secret_meta_unlocked(request):
@@ -286,6 +283,9 @@ def notification_secret_meta_unlocked(request):
     return render(
         request, "partials/puzzle_state_notifications.html#secret_meta_unlocked", context
     )
+
+
+## TESTSOLVING
 
 
 @supertester_required
