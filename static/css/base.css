@@ -170,6 +170,8 @@ samp {
 .answer {
     font-family: "Red Hat Mono", monospace, monospace;
     font-weight: 600;
+    margin-left: 0.33em;
+    margin-right: 0.33em;
 }
 
 /* Override Bulma colors */

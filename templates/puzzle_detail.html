@@ -123,7 +123,7 @@
       {# BEGIN SECRET META SOLVED FLAVORTEXT #}
       {% if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved %}
         <div id="secret-meta-post-flavortext"
-             class="notification is-success content block">
+             class="notification is-link has-text-left block mb-6">
           {{ secret_meta_puzzle.render_post_story_content | safe }}
         </div>
       {% endif %}
