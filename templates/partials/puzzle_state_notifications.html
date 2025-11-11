@@ -58,7 +58,7 @@
 {% endif %}
 {# secret_meta_unlocked #}
 {% if request.user.puzzle_state.has_secret_meta_unlocked %}
-    <div id="notification-loading-supermeta-unlocked"
+    <div id="notification-loading-secret-meta-unlocked"
          hx-get="{% url 'notification_secret_meta_unlocked' %}"
          hx-trigger="load"
          hx-swap="outerHTML"></div>

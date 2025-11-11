@@ -1,8 +1,8 @@
 from string import ascii_uppercase
 
 from bs4 import BeautifulSoup
-from django.contrib.messages import get_messages
 from django.test import Client
+from django.urls import reverse
 from django.utils import dateformat, timezone
 import pytest
 from pytest_django.asserts import assertRedirects, assertTemplateNotUsed
@@ -769,8 +769,10 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Correct" in eval_message.text
 
 
-def test_puzzle_guess_submit_post_story_content(client):
+def test_puzzle_guess_submit_post_story_content(client, settings):
     """Meta, secret meta, and supermeta puzzles should have post-story content for correct guess"""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
     feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
     meta = MetaPuzzleFactory()
     secret_meta = SecretMetaPuzzleFactory()
@@ -812,6 +814,7 @@ def test_puzzle_guess_submit_discover_secrets(client):
     )
 
     user = UserFactory()
+    puzzle_state = user.puzzle_state
     client.force_login(user)
 
     # Normal answer, no secret discovered message
@@ -819,32 +822,26 @@ def test_puzzle_guess_submit_discover_secrets(client):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find(id="secret-discovered-message")
-    messages = list(get_messages(response.wsgi_request))
-    assert len(messages) == 0
+    puzzle_state.refresh_from_db()
+    assert not puzzle_state.has_discovered_secrets
+    # Make a request to see if notification shows up
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="notification-discovered-secrets")
 
     # Secret answer, should have secret discovered message
     response = client.post(puzzle.get_absolute_url(), data={"guess": "TOP SECRET"})
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find(id="secret-discovered-message")
-    messages = list(get_messages(response.wsgi_request))
-    assert len(messages) == 1
-    assert "Huh?" in str(messages[0])
-
-    # Make a request to consume messages
-    response = client.get(puzzle.get_absolute_url())
-
-    # Second puzzle, should not have secret discovered message again
-    puzzle2 = FeederPuzzleFactory(
-        available_at=timezone.now() - timezone.timedelta(days=1),
-        secret_answer="ANOTHER SECRET",
-    )
-    response = client.post(puzzle2.get_absolute_url(), data={"guess": "ANOTHER SECRET"})
+    puzzle_state.refresh_from_db()
+    assert puzzle_state.has_discovered_secrets
+    # Make a request to see if notification shows up
+    response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find(id="secret-discovered-message")
-    messages = list(get_messages(response.wsgi_request))
-    assert len(messages) == 0
+    assert soup.find(id="notification-discovered-secrets")
 
 
 def test_puzzle_guess_submit_unlock_secret_meta(client):
@@ -866,33 +863,36 @@ def test_puzzle_guess_submit_unlock_secret_meta(client):
         if i == 0:
             # First secret puzzle solved, discover secret message only
             assert not soup.find(id="secret-meta-unlocked-message")
-            messages = list(get_messages(response.wsgi_request))
-            assert len(messages) == 1
-            assert "You've unlocked a secret meta puzzle!" not in str(messages[0])
-            # Make a request to consume messages
-            response = client.get(puzzle.get_absolute_url())
+            # Load a page to check for notification
+            response = client.get(reverse("puzzle_list"))
+            assert response.status_code == 200
+            soup = BeautifulSoup(response.content, "html.parser")
+            assert not soup.find(id="notification-loading-secret-meta-unlocked")
         elif i < SECRET_META_UNLOCK_SOLVE_COUNT - 1:
             # Not enough puzzles solved yet, no secret meta unlocked message
             assert not soup.find(id="secret-meta-unlocked-message")
-            messages = list(get_messages(response.wsgi_request))
-            assert len(messages) == 0
+            # Load a page to check for notification
+            response = client.get(reverse("puzzle_list"))
+            assert response.status_code == 200
+            soup = BeautifulSoup(response.content, "html.parser")
+            assert not soup.find(id="notification-loading-secret-meta-unlocked")
         elif i == SECRET_META_UNLOCK_SOLVE_COUNT - 1:
             # Enough puzzles solved, should have secret meta unlocked message
             assert soup.find(id="secret-meta-unlocked-message")
-            messages = list(get_messages(response.wsgi_request))
-            assert len(messages) == 1
-            assert "You've unlocked a secret metapuzzle!" in str(messages[0])
-            # Make a request to consume messages
-            response = client.get(puzzle.get_absolute_url())
+            # Load a page to check for notification
+            response = client.get(reverse("puzzle_list"))
+            assert response.status_code == 200
+            soup = BeautifulSoup(response.content, "html.parser")
+            assert soup.find(id="notification-loading-secret-meta-unlocked")
         else:
             # Further puzzles solved, no additional secret meta unlocked message
             assert not soup.find(id="secret-meta-unlocked-message")
-            messages = list(get_messages(response.wsgi_request))
-            assert len(messages) == 0
 
 
-def test_puzzle_guess_submit_unlock_supermeta(client):
+def test_puzzle_guess_submit_unlock_supermeta(client, settings):
     """Solving all meta puzzles should give appropriate supermeta unlocked message."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
     metas = [MetaPuzzleFactory() for _ in range(SUPERMETA_UNLOCK_META_SOLVE_COUNT)]
     SuperMetaPuzzleFactory()
 
@@ -906,14 +906,19 @@ def test_puzzle_guess_submit_unlock_supermeta(client):
         if i < 3:
             # Not all metas solved yet, no supermeta unlocked message
             assert not soup.find(id="supermeta-unlocked-message")
-            messages = list(get_messages(response.wsgi_request))
-            assert len(messages) == 0
+            # Load a page to check for notification
+            response = client.get(reverse("puzzle_list"))
+            assert response.status_code == 200
+            soup = BeautifulSoup(response.content, "html.parser")
+            assert not soup.find(id="notification-loading-supermeta-unlocked")
         else:
             # All metas solved, should have supermeta unlocked message
             assert soup.find(id="supermeta-unlocked-message")
-            messages = list(get_messages(response.wsgi_request))
-            assert len(messages) == 1
-            assert "You've unlocked the finale puzzle!" in str(messages[0])
+            # Load a page to check for notification
+            response = client.get(reverse("puzzle_list"))
+            assert response.status_code == 200
+            soup = BeautifulSoup(response.content, "html.parser")
+            assert soup.find(id="notification-loading-supermeta-unlocked")
 
 
 def test_puzzle_answer_checker_hunt_state(settings):

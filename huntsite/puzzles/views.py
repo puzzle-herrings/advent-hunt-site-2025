@@ -243,6 +243,51 @@ def puzzle_solution(request, slug: str):
     return TemplateResponse(request, "puzzle_solution.html", context)
 
 
+@login_required
+@require_safe
+def notification_supermeta_unlocked(request):
+    """View to return supermeta unlocked notification partial."""
+    if not request.user.puzzle_state.has_supermeta_unlocked:
+        logger.error(
+            f"User '{request.user.username}' attempted to access supermeta info without unlock.",
+            event="supermeta_info_unauthorized",
+            user=request.user,
+        )
+        raise HttpResponse(status=204)
+    puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SUPERMETA)
+    context = {
+        "url": puzzle.get_absolute_url(),
+        "symbol": puzzle.symbol,
+        "title": puzzle.title,
+    }
+    return render(request, "partials/puzzle_state_notifications.html#supermeta_unlocked", context)
+
+
+## TESTSOLVING
+
+
+@login_required
+@require_safe
+def notification_secret_meta_unlocked(request):
+    """View to return secret meta unlocked notification partial."""
+    if not request.user.puzzle_state.has_secret_meta_unlocked:
+        logger.error(
+            f"User '{request.user.username}' attempted to access secret meta info without unlock.",
+            event="secret_meta_info_unauthorized",
+            user=request.user,
+        )
+        raise HttpResponse(status=204)
+    puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SECRET_META)
+    context = {
+        "url": puzzle.get_absolute_url(),
+        "symbol": puzzle.symbol,
+        "title": puzzle.title,
+    }
+    return render(
+        request, "partials/puzzle_state_notifications.html#secret_meta_unlocked", context
+    )
+
+
 @supertester_required
 @require_POST
 def supermeta_toggle_unlock(request):
@@ -285,45 +330,3 @@ def secret_meta_toggle_solved(request):
     response = HttpResponse(msg)
     response["HX-Refresh"] = "true"
     return response
-
-
-@login_required
-@require_safe
-def notification_supermeta_unlocked(request):
-    """View to return supermeta unlocked notification partial."""
-    if not request.user.puzzle_state.has_supermeta_unlocked:
-        logger.error(
-            f"User '{request.user.username}' attempted to access supermeta info without unlock.",
-            event="supermeta_info_unauthorized",
-            user=request.user,
-        )
-        raise HttpResponse(status=204)
-    puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SUPERMETA)
-    context = {
-        "url": puzzle.get_absolute_url(),
-        "symbol": puzzle.symbol,
-        "title": puzzle.title,
-    }
-    return render(request, "partials/puzzle_state_notifications.html#supermeta_unlocked", context)
-
-
-@login_required
-@require_safe
-def notification_secret_meta_unlocked(request):
-    """View to return secret meta unlocked notification partial."""
-    if not request.user.puzzle_state.has_secret_meta_unlocked:
-        logger.error(
-            f"User '{request.user.username}' attempted to access secret meta info without unlock.",
-            event="secret_meta_info_unauthorized",
-            user=request.user,
-        )
-        raise HttpResponse(status=204)
-    puzzle = get_object_or_404(Puzzle, puzzle_type=PuzzleType.SECRET_META)
-    context = {
-        "url": puzzle.get_absolute_url(),
-        "symbol": puzzle.symbol,
-        "title": puzzle.title,
-    }
-    return render(
-        request, "partials/puzzle_state_notifications.html#secret_meta_unlocked", context
-    )
