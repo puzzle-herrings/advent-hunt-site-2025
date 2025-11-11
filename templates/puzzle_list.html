@@ -100,7 +100,63 @@
           <i class="bi bi-journal-bookmark-fill mr-2"></i>Story
         </h2>
       </header>
-      <div class="content block" x-show="open" x-cloak>{{ story_content.render_live_story | safe }}</div>
+      <div x-show="open" x-cloak>
+        <div class="content block">{{ story_content.render_live_story | safe }}</div>
+        <div class="dossiers block"
+             x-data="{ items: ['the-card-shark', 'the-dancer', 'the-fortune-teller', 'the-tycoon'], activeTab: null }"
+             x-init="activeTab = items[Math.floor(Math.random() * items.length)]">
+          <div class="tabs is-boxed dossiers-header">
+            <ul>
+              <li>
+                <a @click="activeTab='the-card-shark'"
+                   :class="{'is-active': activeTab === 'the-card-shark'}">The Card Shark</a>
+              </li>
+              <li>
+                <a @click="activeTab='the-dancer'"
+                   :class="{'is-active': activeTab === 'the-dancer'}">The Dancer</a>
+              </li>
+              <li>
+                <a @click="activeTab='the-fortune-teller'"
+                   :class="{'is-active': activeTab === 'the-fortune-teller'}">The Fortune Teller</a>
+              </li>
+              <li>
+                <a @click="activeTab='the-tycoon'"
+                   :class="{'is-active': activeTab === 'the-tycoon'}">The Tycoon</a>
+              </li>
+            </ul>
+          </div>
+          <div class="dossiers-body">
+            <template x-if="activeTab === 'the-card-shark'">
+              <div>
+                <img src="{% static 'images/placeholder-tall-198x320.png' %}"
+                     alt="dossier" />
+                The Card Shark
+              </div>
+            </template>
+            <template x-if="activeTab === 'the-dancer'">
+              <div>
+                <img src="{% static 'images/placeholder-tall-198x320.png' %}"
+                     alt="dossier" />
+                The Dancer
+              </div>
+            </template>
+            <template x-if="activeTab === 'the-fortune-teller'">
+              <div>
+                <img src="{% static 'images/placeholder-tall-198x320.png' %}"
+                     alt="dossier" />
+                The Fortune Teller
+              </div>
+            </template>
+            <template x-if="activeTab === 'the-tycoon'">
+              <div>
+                <img src="{% static 'images/placeholder-tall-198x320.png' %}"
+                     alt="dossier" />
+                The Tycoon
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
     </div>
   {% endif %}
   <div class="calendar-grid-container columns is-centered is-multiline block mb-6">
