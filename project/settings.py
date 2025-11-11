@@ -517,8 +517,9 @@ META_OG_IMAGE_PREHUNT = env("META_OG_IMAGE_PREHUNT", META_OG_IMAGE)
 
 if DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
     # In test environment, set hunt live and end times to future times
-    HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
-    HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=31)
+    now = timezone.now()
+    HUNT_IS_LIVE_DATETIME = now + timezone.timedelta(days=1)
+    HUNT_IS_ENDED_DATETIME = now + timezone.timedelta(days=31)
 else:
     HUNT_IS_LIVE_DATETIME = env.datetime("HUNT_IS_LIVE_DATETIME", default=timezone.now())
     if HUNT_IS_LIVE_DATETIME.tzinfo is None:
