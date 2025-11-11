@@ -769,8 +769,10 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Correct" in eval_message.text
 
 
-def test_puzzle_guess_submit_post_story_content(client):
+def test_puzzle_guess_submit_post_story_content(client, settings):
     """Meta, secret meta, and supermeta puzzles should have post-story content for correct guess"""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
     feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
     meta = MetaPuzzleFactory()
     secret_meta = SecretMetaPuzzleFactory()
@@ -891,8 +893,10 @@ def test_puzzle_guess_submit_unlock_secret_meta(client):
             assert len(messages) == 0
 
 
-def test_puzzle_guess_submit_unlock_supermeta(client):
+def test_puzzle_guess_submit_unlock_supermeta(client, settings):
     """Solving all meta puzzles should give appropriate supermeta unlocked message."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
     metas = [MetaPuzzleFactory() for _ in range(SUPERMETA_UNLOCK_META_SOLVE_COUNT)]
     SuperMetaPuzzleFactory()
 
