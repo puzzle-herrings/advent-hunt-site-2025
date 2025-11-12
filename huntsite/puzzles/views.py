@@ -41,16 +41,9 @@ def puzzle_list(request):
 
     # story content
     story_content = StoryContent.get_solo()
-    story_dossiers = {
-        "the-card-shark": story_content.render_card_shark_dossier,
-        "the-dancer": story_content.render_dancer_dossier,
-        "the-fortune-teller": story_content.render_fortune_teller_dossier,
-        "the-tycoon": story_content.render_tycoon_dossier,
-    }
 
     context = {
         "story_content": story_content,
-        "story_dossiers": story_dossiers,
         "feeder_spine": tuple((PuzzleType.FEEDER.value, day) for day in range(1, 25)),
         "meta_spine": tuple((PuzzleType.META.value, meta_index) for meta_index in range(1, 5)),
         "supermeta_key": (PuzzleType.SUPERMETA.value,),
