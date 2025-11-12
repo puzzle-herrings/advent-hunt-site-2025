@@ -104,11 +104,14 @@
     right: .25em;
 }
 
+.dossiers {
+    font-family: 'LM Roman 10', serif;
+}
+
 .tabs.is-boxed.dossiers-header {
     position: relative;
     margin-bottom: -2px;
     border-bottom: 0px;
-    font-family: 'LM Roman 10', serif;
 }
 
 .tabs.is-boxed.dossiers-header ul {
@@ -158,5 +161,10 @@
     border-left: 2px solid #999;
     border-right: 2px solid #999;
     border-bottom: 2px solid #999;
+    border-radius: 0px var(--bulma-radius) var(--bulma-radius) var(--bulma-radius);
     z-index: 0;
+}
+
+.dossiers-body .box {
+    border-radius: 0%;
 }

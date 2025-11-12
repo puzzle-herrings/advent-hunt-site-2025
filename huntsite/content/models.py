@@ -70,6 +70,12 @@ class StoryContent(SingletonModel):
     live_story = models.TextField(blank=True, default="")
     secret_story = models.TextField(blank=True, default="")
 
+    # dossiers
+    card_shark_dossier = models.TextField(blank=True, default="")
+    dancer_dossier = models.TextField(blank=True, default="")
+    fortune_teller_dossier = models.TextField(blank=True, default="")
+    tycoon_dossier = models.TextField(blank=True, default="")
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -84,6 +90,18 @@ class StoryContent(SingletonModel):
 
     def render_secret_story(self):
         return markdown.markdown(self.secret_story)
+
+    def render_card_shark_dossier(self):
+        return markdown.markdown(self.card_shark_dossier)
+
+    def render_dancer_dossier(self):
+        return markdown.markdown(self.dancer_dossier)
+
+    def render_fortune_teller_dossier(self):
+        return markdown.markdown(self.fortune_teller_dossier)
+
+    def render_tycoon_dossier(self):
+        return markdown.markdown(self.tycoon_dossier)
 
 
 class WrapupEntry(SingletonModel):
