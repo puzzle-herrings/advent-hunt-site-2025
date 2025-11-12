@@ -9,7 +9,7 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.services import guess_submit
+from huntsite.puzzles.services import guess_submit, supermeta_unlock
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -293,9 +293,9 @@ def test_team_list_view_tiebreak(client):
 
 def test_team_list_view_spoilerfree(client, settings):
     """Meta and supermeta icons should not be displayed if in Prehunt state."""
-    UserFactory(team_name="Team 1")
-    MetaPuzzleFactory(icon="🦉")
-    SuperMetaPuzzleFactory(icon="🦅")
+    team = UserFactory(team_name="Team 1")
+    meta = MetaPuzzleFactory(icon="🦉")
+    supermeta = SuperMetaPuzzleFactory(icon="🦅")
 
     # Prehunt state
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
@@ -304,7 +304,9 @@ def test_team_list_view_spoilerfree(client, settings):
     soup = BeautifulSoup(response.content, "html.parser")
     header = soup.find("table", id="leaderboard").find("thead").find("tr")
     assert "🦉" not in header.text
+    assert meta.symbol_spoilerfree in header.text
     assert "🦅" not in header.text
+    assert supermeta.symbol_spoilerfree in header.text
 
     # Hunt live
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
@@ -313,7 +315,34 @@ def test_team_list_view_spoilerfree(client, settings):
     soup = BeautifulSoup(response.content, "html.parser")
     header = soup.find("table", id="leaderboard").find("thead").find("tr")
     assert "🦉" in header.text
+    assert meta.symbol_spoilerfree not in header.text
+    # Supermeta icon should still be hidden
+    assert "🦅" not in header.text
+    assert supermeta.symbol_spoilerfree in header.text
+
+    # Log in as a user
+    client.force_login(team)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead").find("tr")
+    assert "🦉" in header.text
+    assert meta.symbol_spoilerfree not in header.text
+    # Still should not show supermeta icon
+    assert "🦅" not in header.text
+    assert supermeta.symbol_spoilerfree in header.text
+
+    # Now user unlocks supermeta
+    supermeta_unlock(team)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    header = soup.find("table", id="leaderboard").find("thead").find("tr")
+    assert "🦉" in header.text
+    assert meta.symbol_spoilerfree not in header.text
+    # Now user sees supermeta icon
     assert "🦅" in header.text
+    assert supermeta.symbol_spoilerfree not in header.text
 
 
 def team_list_view_leaderboard_highlight_own_team(client):

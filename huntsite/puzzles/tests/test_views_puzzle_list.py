@@ -264,6 +264,42 @@ def test_puzzle_list_view_story(client, settings):
     assert soup.find("div", {"id": "story-section"})
 
 
+def test_puzzle_list_supermeta_symbol_spoilerfree(client, settings):
+    """Test that supermeta symbol is spoiler-free in puzzle list view."""
+    supermeta = SuperMetaPuzzleFactory(icon="🐧")
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    list_row = soup.find(id="list-row-supermeta")
+    # Symbol should not be present
+    assert supermeta.symbol not in list_row.text
+    assert supermeta.symbol_spoilerfree in list_row.text
+
+    team = UserFactory()
+    client.force_login(team)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    list_row = soup.find(id="list-row-supermeta")
+    # Symbol should not be present
+    assert supermeta.symbol not in list_row.text
+    assert supermeta.symbol_spoilerfree in list_row.text
+
+    # Now team unlocks supermeta
+    supermeta_unlock(team)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    list_row = soup.find(id="list-row-supermeta")
+    # Symbol should be present
+    assert supermeta.symbol in list_row.text
+    assert supermeta.symbol_spoilerfree not in list_row.text
+
+
 def test_puzzle_list_tester_controls(client):
     """Test that tester controls appear in puzzle list view for testers and supertesters."""
     # Anonymous user should not see tester controls
