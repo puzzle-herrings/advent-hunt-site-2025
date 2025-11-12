@@ -241,7 +241,13 @@
         {% for puzzle in puzzles_map.values %}
           {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
             <tr id="list-row-{{ puzzle.natural_key_slug }}">
-              <td scope="row" class="has-text-right">{{ puzzle.symbol | safe }}</td>
+              <td scope="row" class="has-text-right">
+                {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
+                  <div class="has-text-centered">{{ puzzle.symbol_spoilerfree | safe }}</div>
+                {% else %}
+                  {{ puzzle.symbol | safe }}
+                {% endif %}
+              </td>
               <td class="puzzle-name">
                 {% if puzzle.is_supermeta and not puzzle.is_visible %}
                   <span class="tag is-primary mr-1"><b>Finale</b></span>
