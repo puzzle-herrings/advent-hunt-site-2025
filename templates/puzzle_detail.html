@@ -147,17 +147,25 @@
         {# END SECRET META SOLVED FLAVORTEXT #}
         {# BEGIN VICTORY MESSAGES #}
         {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_solved %}
-          <div id="secret-victory-message"
-               class="notification is-link has-text-centered block">
-            ⭐ Congratulations on finding the secret answer! View the
-            <a href="{% url 'secret_victory' %}">secret ending</a>.
+          {# Hide if associated puzzle state notification is visible. #}
+          <div id="victory-message"
+               class="notification is-link has-text-centered block"
+               x-data="{ notificationOpen: $persist(true).as('puzzle_state:supermeta_solved:{{ request.user.id }}') }"
+               x-show="!notificationOpen"
+               x-cloak>
+            🎊 Congratulations on solving the finale puzzle! View the
+            <a href="{% url 'victory' %}">ending</a>.
           </div>
         {% endif %}
         {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_secret_solved %}
-          <div id="victory-message"
-               class="notification is-link has-text-centered block">
-            🎊 Congratulations on solving the finale puzzle! View the
-            <a href="{% url 'victory' %}">ending</a>.
+          {# Hide if associated puzzle state notification is visible. #}
+          <div id="secret-victory-message"
+               class="notification is-link has-text-centered block"
+               x-data="{ notificationOpen: $persist(true).as('puzzle_state:supermeta_secret_solved:{{ request.user.id }}') }"
+               x-show="!notificationOpen"
+               x-cloak>
+            ⭐ Congratulations on finding the secret answer! View the
+            <a href="{% url 'secret_victory' %}">secret ending</a>.
           </div>
         {% endif %}
         {# END VICTORY MESSAGES #}

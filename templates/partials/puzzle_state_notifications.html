@@ -63,3 +63,37 @@
        hx-trigger="load"
        hx-swap="outerHTML"></div>
 {% endif %}
+{# supermeta_solved #}
+{% if request.user.puzzle_state.has_supermeta_solved %}
+  <div id="notification-supermeta-solved"
+       class="notification is-success"
+       x-data="{ open: $persist(true).as('puzzle_state:supermeta_solved:{{ request.user.id }}') }"
+       x-show="open"
+       x-cloak
+       x-transition.opacity>
+    <button class="delete" x-on:click="open = false"></button>
+    <div class="is-flex is-justify-content-center is-align-items-center">
+      <p>
+        🎊 Congratulations on solving the finale puzzle!
+        View the <a href="{% url 'victory' %}">ending</a>.
+      </p>
+    </div>
+  </div>
+{% endif %}
+{# supermeta_secret_solved #}
+{% if request.user.puzzle_state.has_supermeta_secret_solved %}
+  <div id="notification-supermeta-secret-solved"
+       class="notification is-success"
+       x-data="{ open: $persist(true).as('puzzle_state:supermeta_secret_solved:{{ request.user.id }}') }"
+       x-show="open"
+       x-cloak
+       x-transition.opacity>
+    <button class="delete" x-on:click="open = false"></button>
+    <div class="is-flex is-justify-content-center is-align-items-center">
+      <p>
+        ⭐ Congratulations on finding the secret answer to the finale puzzle!
+        View the <a href="{% url 'secret_victory' %}">secret ending</a>.
+      </p>
+    </div>
+  </div>
+{% endif %}
