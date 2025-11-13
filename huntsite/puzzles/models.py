@@ -572,13 +572,13 @@ class UserPuzzleState(models.Model):
 
     meta_solve_count = models.PositiveIntegerField(default=0, editable=False)
     has_supermeta_unlocked = models.BooleanField(default=False)
+    has_supermeta_solved = models.BooleanField(default=False, editable=False)
+    has_supermeta_secret_solved = models.BooleanField(default=False, editable=False)
 
     has_discovered_secrets = models.BooleanField(default=False)
     secret_solve_count = models.PositiveIntegerField(default=0, editable=False)
     has_secret_meta_unlocked = models.BooleanField(default=False)
     has_secret_meta_solved = models.BooleanField(default=False)
-
-    is_finished = models.BooleanField(default=False, editable=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
