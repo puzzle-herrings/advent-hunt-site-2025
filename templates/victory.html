@@ -14,12 +14,14 @@
     <h1 class="title is-2 has-text-centered block">{{ header }}</h1>
     <div class="has-text-centered block ">
       {% if not is_secret %}
-        <img src="{% static "images/placeholder-wide-960x593.png" %}"
+        <img id="victory-art"
+             src="{% static "images/placeholder-wide-960x593.png" %}"
              width="480"
              height="297"
              alt="Victory image placeholder" />
       {% else %}
-        <img src="{% static "images/placeholder-wide-960x593.png" %}"
+        <img id="secret-victory-art"
+             src="{% static "images/placeholder-wide-960x593.png" %}"
              width="480"
              height="297"
              alt="Secret victory image placeholder" />

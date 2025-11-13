@@ -59,6 +59,7 @@ def victory_page(request):
         raise Http404
     story_content = models.StoryContent.get_solo()
     context = {
+        "is_secret": False,
         "title": "Victory",
         "header": "You figured out what the penguins want!",
         "render_fn": story_content.render_victory_story,
@@ -75,6 +76,7 @@ def secret_victory_page(request):
         raise Http404
     story_content = models.StoryContent.get_solo()
     context = {
+        "is_secret": True,
         "title": "Secret Ending",
         "header": "You've uncovered the secret plot!",
         "render_fn": story_content.render_secret_victory_story,

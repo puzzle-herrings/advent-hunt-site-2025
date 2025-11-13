@@ -12,7 +12,12 @@ from huntsite.content.factories import (
     UpdateEntryFactory,
 )
 from huntsite.content.models import WrapupEntry
-from huntsite.puzzles.factories import FeederPuzzleFactory, PuzzleAttributionsEntryFactory
+from huntsite.puzzles.factories import (
+    FeederPuzzleFactory,
+    PuzzleAttributionsEntryFactory,
+    SuperMetaPuzzleFactory,
+)
+from huntsite.puzzles.services import guess_submit, secret_meta_mark_solved
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -141,6 +146,102 @@ def test_updates_navbar(client):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find(id="navbar-updates")
+
+
+def test_victory_page(client):
+    # Redirects to login for anonymous users
+    response = client.get(reverse("victory"))
+    assert response.status_code == 302
+
+    # 404 until supermeta is solved
+    team = UserFactory()
+    client.force_login(team)
+    response = client.get(reverse("victory"))
+    assert response.status_code == 404
+
+    # Solve supermeta
+    supermeta = SuperMetaPuzzleFactory()
+    guess_submit(supermeta, team, supermeta.answer)
+
+    response = client.get(reverse("victory"))
+    assert response.status_code == 200
+    assert "Congratulations" in response.content.decode()
+
+    # Organizer can see automatically
+    organizer = UserFactory(is_organizer=True)
+    client.force_login(organizer)
+    response = client.get(reverse("victory"))
+    assert response.status_code == 200
+    assert "Congratulations" in response.content.decode()
+
+
+def test_secret_victory_page(client):
+    # Redirects to login for anonymous users
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 302
+
+    # 404 until supermeta secret is solved
+    team = UserFactory()
+    client.force_login(team)
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 404
+
+    # Solve supermeta secret
+    supermeta = SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+    secret_meta_mark_solved(team)
+    guess_submit(supermeta, team, supermeta.secret_answer)
+
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 200
+    assert "Secret Ending" in response.content.decode()
+
+    # Organizer can see automatically
+    organizer = UserFactory(is_organizer=True)
+    client.force_login(organizer)
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 200
+    assert "Secret Ending" in response.content.decode()
+
+
+def test_secret_template_rendering(client):
+    """Victory template should render correct victory content."""
+    organizer = UserFactory(is_organizer=True)
+    client.force_login(organizer)
+
+    story_content = StoryContentFactory(
+        victory_story="This is the victory content.",
+        secret_victory_story="This is the secret victory content.",
+    )
+
+    # Check victory page
+    response = client.get(reverse("victory"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Victory content present
+    assert "Victory" in soup.find("title").text
+    assert "This is the victory content." in response.content.decode()
+    assert soup.find(id="victory-art") is not None
+    assert "completed the Advent Puzzle Hunt 2025" in response.content.decode()
+    # Secret victory content absent
+    assert "Secret Ending" not in soup.find("title").text
+    assert "This is the secret victory content." not in response.content.decode()
+    assert soup.find(id="secret-victory-art") is None
+    assert "found the secret ending" not in response.content.decode()
+
+    # Check secret victory page
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Victory content absent
+    assert "Victory" not in soup.find("title").text
+    assert "This is the victory content." not in response.content.decode()
+    assert soup.find(id="victory-art") is None
+    assert "completed the Advent Puzzle Hunt 2025" not in response.content.decode()
+    # Secret victory content present
+    assert "Secret Ending" in soup.find("title").text
+    assert "This is the secret victory content." in response.content.decode()
+    assert soup.find(id="secret-victory-art") is not None
+    assert "found the secret ending" in response.content.decode()
 
 
 def test_wrapup_navbar(client, settings):
