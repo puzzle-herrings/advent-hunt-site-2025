@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}
+  {{ title }} | {{ META_TITLE }}
+{% endblock title %}
+{# djlint:off #}
+  {% block og_title %}{{ title }} | {{ META_TITLE }}{% endblock og_title %}
+{# djlint:on #}
+{% block header_extra %}
+  <meta name="robots" content="noindex">
+{% endblock header_extra %}
+{% block content %}
+  <div class="container is-max-desktop">
+    <h1 class="title is-2 has-text-centered block">{{ header }}</h1>
+    <div class="has-text-centered block">
+      {% if not is_secret %}
+        <img id="victory-art"
+             src="{% static "images/placeholder-wide-960x593.png" %}"
+             width="480"
+             height="297"
+             alt="Victory image placeholder" />
+      {% else %}
+        <img id="secret-victory-art"
+             src="{% static "images/placeholder-wide-960x593.png" %}"
+             width="480"
+             height="297"
+             alt="Secret victory image placeholder" />
+      {% endif %}
+    </div>
+    <div class="content block">{{ render_fn|safe }}</div>
+    <div class="columns is-centered">
+      <div class="column is-two-thirds">
+        <hr>
+      </div>
+    </div>
+    <div class="has-text-centered is-size-5 has-text-weight-bold block">
+      {% if not is_secret %}
+        Congratulations! 🎊 You've completed the Advent Puzzle Hunt 2025! Thanks for playing!
+      {% else %}
+        Amazing! ⭐ You've found the secret ending to the Advent Puzzle Hunt 2025! Thanks for playing!
+      {% endif %}
+    </div>
+  </div>
+{% endblock content %}

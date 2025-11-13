@@ -71,6 +71,8 @@ class GuessResult:
     discovered_secret: bool = False
     unlocked_secret_meta: bool = False
     unlocked_supermeta: bool = False
+    solved_supermeta: bool = False
+    solved_supermeta_secret: bool = False
 
 
 SECRET_META_UNLOCK_SOLVE_COUNT = 3
@@ -246,6 +248,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                         "was already marked solved.",
                         event="secret_meta_solve_already_solved",
                     )
+            elif puzzle.is_supermeta:
+                _, guess_result.solved_supermeta = supermeta_mark_solved(user)
 
         elif evaluation == GuessEvaluation.SECRET:
             solve = Solve(user=user, puzzle=puzzle, is_secret=True)
@@ -266,11 +270,14 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
 
             _, guess_result.discovered_secret = secrets_mark_discovered(user)
 
-            # Increment secret solve count for feeders
             state = user.puzzle_state
+            # Increment secret solve count for feeders
             if puzzle.is_feeder:
                 state.secret_solve_count += 1
                 state.save(update_fields=["secret_solve_count"])
+            # If supermeta, mark supermeta secret as solved
+            elif puzzle.is_supermeta:
+                _, guess_result.solved_supermeta_secret = supermeta_secret_mark_solved(user)
 
             # Check for secret meta unlock
             if state.secret_solve_count >= SECRET_META_UNLOCK_SOLVE_COUNT:
@@ -352,6 +359,39 @@ def supermeta_unlock(user: User) -> tuple[UserPuzzleState, bool]:
         if should_notify_unlocks():
             discord_message = f"🔓 Team **{user.team_name}** has unlocked the supermeta!"
             post_message_to_discord_on_commit(discord_message)
+        return state, True
+    return state, False
+
+
+@transaction.atomic
+def supermeta_mark_solved(user: User) -> tuple[UserPuzzleState, bool]:
+    """Mark the supermeta as solved for a user. Returns a tuple of (PuzzleState, bool) where the
+    bool indicates whether this is the first time they have solved the supermeta."""
+    state = user.puzzle_state
+    if not state.has_supermeta_solved:
+        state.has_supermeta_solved = True
+        state.save(update_fields=["has_supermeta_solved"])
+        logger.info(
+            f"Team '{user.team_name}' ({user.username}) has solved the supermeta.",
+            event="supermeta_solved",
+        )
+        return state, True
+    return state, False
+
+
+@transaction.atomic
+def supermeta_secret_mark_solved(user: User) -> tuple[UserPuzzleState, bool]:
+    """Mark the supermeta secret as solved for a user. Returns a tuple of (PuzzleState, bool)
+    where the bool indicates whether this is the first time they have solved the supermeta
+    secret."""
+    state = user.puzzle_state
+    if not state.has_supermeta_secret_solved:
+        state.has_supermeta_secret_solved = True
+        state.save(update_fields=["has_supermeta_secret_solved"])
+        logger.info(
+            f"Team '{user.team_name}' ({user.username}) has solved the supermeta secret.",
+            event="supermeta_secret_solved",
+        )
         return state, True
     return state, False
 
