@@ -147,10 +147,17 @@
                        height="320" />
                 </template>
                 <template x-if="activeTab === 'the-tycoon'">
-                  <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-                       alt="Candid photograph of the Tycoon"
-                       width="198"
-                       height="320" />
+                  <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'images/tycoon_dossier-300w.avif' %} 300w,
+                                    {% static 'images/tycoon_dossier-600w.avif' %} 600w,
+                                    {% static 'images/tycoon_dossier-900w.avif' %} 900w"
+                            sizes="300px" />
+                    <img src="{% static 'images/tycoon_dossier-300w.png' %}"
+                         width="300"
+                         height="350"
+                         alt="Drawing of a photograph of a juvenile penguin with a top hat and cane, labeled as 'The Tycoon'." />
+                  </picture>
                 </template>
               </div>
               <div class="column is-full-mobile is-narrow-desktop">
