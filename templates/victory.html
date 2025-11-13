@@ -26,12 +26,12 @@
       {% endif %}
     </div>
     <div class="content block">{{ render_fn|safe }}</div>
-    <div class="columns is-centered block">
+    <div class="columns is-centered">
       <div class="column is-two-thirds">
         <hr>
       </div>
     </div>
-    <div class="notification is-link has-text-centered is-size-5 block">
+    <div class="has-text-centered is-size-5 block">
       {% if not is_secret %}
         Congratulations! 🎊 You've completed the Advent Puzzle Hunt 2025! Thanks for playing!
       {% else %}

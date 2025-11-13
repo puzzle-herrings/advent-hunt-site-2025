@@ -32,6 +32,22 @@
     </strong>
   </p>
 {% endif %}
+{% if guess_result.solved_supermeta %}
+  <p id="supermeta-solved-message" class="block mb-6">
+    <strong>
+      🎊 Congratulations on solving the finale puzzle! View the
+      <a href="{% url 'victory' %}">ending</a>.
+    </strong>
+  </p>
+{% endif %}
+{% if guess_result.solved_supermeta_secret %}
+  <p id="supermeta-solved-message" class="block mb-6">
+    <strong>
+      ⭐ Congratulations on finding the secret answer! View the
+      <a href="{% url 'secret_victory' %}">secret ending</a>.
+    </strong>
+  </p>
+{% endif %}
 <p id="guesses-available-count" class="block">
   <span data-tts
         aria-label="Only incorrect guesses count towards the limit. Limit applied on a rolling {{ puzzle.guess_limit_hours }}-hour window.">
