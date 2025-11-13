@@ -281,6 +281,7 @@ def test_guess_submit_supermeta_secret_answer():
     assert user.puzzle_state.has_secret_meta_solved is False
     result = guess_submit(supermeta, user, "SUPER SECRET META ANSWER")
     assert result.evaluation is NOT_READY
+    assert not result.solved_supermeta_secret
     assert not Guess.objects.filter(puzzle=supermeta, user=user).exists()
     assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=False).exists()
     assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=True).exists()
@@ -291,6 +292,7 @@ def test_guess_submit_supermeta_secret_answer():
     assert user.puzzle_state.has_secret_meta_solved is True
     result = guess_submit(supermeta, user, "SUPER SECRET META ANSWER")
     assert result.evaluation == GuessEvaluation.SECRET
+    assert result.solved_supermeta_secret
     assert Guess.objects.filter(puzzle=supermeta, user=user).count() == 1
     assert not Solve.objects.filter(puzzle=supermeta, user=user, is_secret=False).exists()
     assert Solve.objects.filter(puzzle=supermeta, user=user, is_secret=True).exists()

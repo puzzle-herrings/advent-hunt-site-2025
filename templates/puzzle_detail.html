@@ -41,7 +41,7 @@
   </p>
 {% endif %}
 {% if guess_result.solved_supermeta_secret %}
-  <p id="supermeta-solved-message" class="block mb-6">
+  <p id="supermeta-secret-solved-message" class="block mb-6">
     <strong>
       ⭐ Congratulations on finding the secret answer! View the
       <a href="{% url 'secret_victory' %}">secret ending</a>.
@@ -148,7 +148,7 @@
         {# BEGIN VICTORY MESSAGES #}
         {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_solved %}
           {# Hide if associated puzzle state notification is visible. #}
-          <div id="victory-message"
+          <div id="victory-banner"
                class="notification is-link has-text-centered block"
                x-data="{ notificationOpen: $persist(true).as('puzzle_state:supermeta_solved:{{ request.user.id }}') }"
                x-show="!notificationOpen"
@@ -159,7 +159,7 @@
         {% endif %}
         {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_secret_solved %}
           {# Hide if associated puzzle state notification is visible. #}
-          <div id="secret-victory-message"
+          <div id="secret-victory-banner"
                class="notification is-link has-text-centered block"
                x-data="{ notificationOpen: $persist(true).as('puzzle_state:supermeta_secret_solved:{{ request.user.id }}') }"
                x-show="!notificationOpen"

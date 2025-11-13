@@ -21,6 +21,7 @@ from huntsite.puzzles.services import (
     SUPERMETA_UNLOCK_META_SOLVE_COUNT,
     guess_list_for_puzzle_and_user,
     guess_submit,
+    secret_meta_mark_solved,
     secret_meta_unlock,
     supermeta_unlock,
 )
@@ -372,6 +373,63 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     soup = BeautifulSoup(response.content, "html.parser")
     post_story_div = soup.find(id="secret-meta-post-flavortext")
     assert post_story_div
+
+    # Solving supermeta should not remove it
+    guess_submit(puzzle=supermeta, user=user, guess_text=supermeta.answer)
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
+    assert post_story_div
+
+    # Solving supermeta secret should remove it
+    guess_submit(puzzle=supermeta, user=user, guess_text=supermeta.secret_answer)
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
+    assert not post_story_div
+
+
+def test_puzzle_detail_supermeta_victory_banners(client):
+    """Supermeta victory banners display correctly based on solve state."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    user = UserFactory()
+    client.force_login(user)
+    supermeta_unlock(user)
+
+    # Before solving supermeta
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="victory-banner")
+    assert not soup.find(id="secret-victory-banner")
+
+    # After solving supermeta
+    guess_submit(puzzle=supermeta, user=user, guess_text=supermeta.answer)
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="victory-banner")
+    assert not soup.find(id="secret-victory-banner")
+
+    # After solving supermeta secret
+    secret_meta_mark_solved(user)
+    guess_submit(puzzle=supermeta, user=user, guess_text=supermeta.secret_answer)
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="victory-banner")
+    assert soup.find(id="secret-victory-banner")
+
+    # Some other puzzle should not have either
+    feeder = FeederPuzzleFactory()
+    response = client.get(feeder.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="victory-banner")
+    assert not soup.find(id="secret-victory-banner")
 
 
 def test_puzzle_detail_meta_story_content(client, settings):
@@ -918,6 +976,48 @@ def test_puzzle_guess_submit_unlock_supermeta(client, settings):
             assert response.status_code == 200
             soup = BeautifulSoup(response.content, "html.parser")
             assert soup.find(id="notification-loading-supermeta-unlocked")
+
+
+def test_puzzle_guess_submit_solved_supermeta(client, settings):
+    """Submitting correct guess on already solved supermeta should not show post-story content again."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    supermeta = SuperMetaPuzzleFactory()
+
+    user = UserFactory()
+    supermeta_unlock(user)
+    client.force_login(user)
+
+    # Correct guess should show victory message
+    response = client.post(supermeta.get_absolute_url(), data={"guess": supermeta.answer})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="supermeta-solved-message")
+    assert not soup.find(id="supermeta-secret-solved-message")
+
+    # Secret answer guess should show secret victory message
+    secret_meta_mark_solved(user)
+    response = client.post(supermeta.get_absolute_url(), data={"guess": supermeta.secret_answer})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="supermeta-secret-solved-message")
+    assert not soup.find(id="supermeta-solved-message")
+
+    # Some other puzzle should not show either
+    feeder = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        secret_answer="TOP SECRET FEEDER ANSWER",
+    )
+    response = client.post(feeder.get_absolute_url(), data={"guess": feeder.answer})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="supermeta-secret-solved-message")
+    assert not soup.find(id="supermeta-solved-message")
+    response = client.post(feeder.get_absolute_url(), data={"guess": feeder.secret_answer})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="supermeta-secret-solved-message")
+    assert not soup.find(id="supermeta-solved-message")
 
 
 def test_puzzle_answer_checker_hunt_state(settings):

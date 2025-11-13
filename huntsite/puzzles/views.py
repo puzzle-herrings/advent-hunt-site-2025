@@ -109,7 +109,11 @@ def puzzle_detail_serverside(request, slug: str):
             "form": GuessForm(slug=slug),
         }
 
-        if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved:
+        if (
+            puzzle.is_supermeta
+            and request.user.puzzle_state.has_secret_meta_solved
+            and not request.user.puzzle_state.has_supermeta_secret_solved
+        ):
             context["secret_meta_puzzle"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
 
         return TemplateResponse(request, "puzzle_detail.html", context)
