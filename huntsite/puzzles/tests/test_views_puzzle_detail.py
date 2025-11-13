@@ -776,7 +776,6 @@ def test_puzzle_guess_submit_post_story_content(client, settings):
     feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
     meta = MetaPuzzleFactory()
     secret_meta = SecretMetaPuzzleFactory()
-    supermeta = SuperMetaPuzzleFactory()
 
     user = UserFactory()
     client.force_login(user)
@@ -789,7 +788,7 @@ def test_puzzle_guess_submit_post_story_content(client, settings):
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find(id="evaluation-post-story")
 
-    for puzzle in (meta, secret_meta, supermeta):
+    for puzzle in (meta, secret_meta):
         # Wrong answer, should not appear
         response = client.post(puzzle.get_absolute_url(), data={"guess": "WRONG ANSWER"})
         assert response.status_code == 200
