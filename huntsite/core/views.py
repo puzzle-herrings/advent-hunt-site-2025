@@ -49,6 +49,7 @@ def trigger_server_error(request):
     raise RuntimeError(f"Intentional server error by {request.user.username}")
 
 
+@staff_member_required
 def trigger_logger_error(request):
     """Log an error for testing purposes."""
     try:
