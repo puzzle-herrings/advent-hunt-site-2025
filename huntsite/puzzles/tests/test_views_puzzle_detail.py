@@ -979,7 +979,8 @@ def test_puzzle_guess_submit_unlock_supermeta(client, settings):
 
 
 def test_puzzle_guess_submit_solved_supermeta(client, settings):
-    """Submitting correct guess on already solved supermeta should not show post-story content again."""
+    """Submitting correct guess on already solved supermeta should not show post-story content
+    again."""
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
 
     supermeta = SuperMetaPuzzleFactory()

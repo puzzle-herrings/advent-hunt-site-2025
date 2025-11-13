@@ -208,7 +208,7 @@ def test_secret_template_rendering(client):
     organizer = UserFactory(is_organizer=True)
     client.force_login(organizer)
 
-    story_content = StoryContentFactory(
+    StoryContentFactory(
         victory_story="This is the victory content.",
         secret_victory_story="This is the secret victory content.",
     )

@@ -381,8 +381,9 @@ def supermeta_mark_solved(user: User) -> tuple[UserPuzzleState, bool]:
 
 @transaction.atomic
 def supermeta_secret_mark_solved(user: User) -> tuple[UserPuzzleState, bool]:
-    """Mark the supermeta secret as solved for a user. Returns a tuple of (PuzzleState, bool) where the
-    bool indicates whether this is the first time they have solved the supermeta secret."""
+    """Mark the supermeta secret as solved for a user. Returns a tuple of (PuzzleState, bool)
+    where the bool indicates whether this is the first time they have solved the supermeta
+    secret."""
     state = user.puzzle_state
     if not state.has_supermeta_secret_solved:
         state.has_supermeta_secret_solved = True
