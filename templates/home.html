@@ -53,9 +53,12 @@
         <div class="splash-mask">
           <picture class="splash-image">
             <source type="image/avif"
-                    srcset="{% static 'images/airplane-1x.avif' %} 1x,
-                            {% static 'images/airplane-2x.avif' %} 2x">
-            <img src="{% static 'images/airplane-1x.jpg' %}"
+                    srcset="{% static 'images/airplane-960w.avif' %} 960w,
+                            {% static 'images/airplane-1920w.avif' %} 1920w,
+                            {% static 'images/airplane-2880w.avif' %} 2880w"
+                    sizes="(max-width: 960px) 100vw,
+                           960px" />
+            <img src="{% static 'images/airplane-960w.jpg' %}"
                  width="960"
                  height="593"
                  alt="Pen-and-ink drawing of an airplane.">
