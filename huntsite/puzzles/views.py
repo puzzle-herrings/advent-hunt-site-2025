@@ -109,7 +109,11 @@ def puzzle_detail_serverside(request, slug: str):
             "form": GuessForm(slug=slug),
         }
 
-        if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved:
+        if (
+            puzzle.is_supermeta
+            and request.user.puzzle_state.has_secret_meta_solved
+            and not request.user.puzzle_state.has_supermeta_secret_solved
+        ):
             context["secret_meta_puzzle"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
 
         return TemplateResponse(request, "puzzle_detail.html", context)
@@ -133,14 +137,13 @@ def puzzle_detail_serverside(request, slug: str):
                 puzzle_services.NOT_READY,
             }
 
-            # If puzzle is a meta, secret meta, or supermeta, show post_story_content on solve
+            # If puzzle is a meta or secret meta, show post_story_content on solve
             if guess_result.evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
                 PuzzleType.META,
                 PuzzleType.SECRET_META,
-                PuzzleType.SUPERMETA,
             ):
                 context["post_story_content"] = puzzle.render_post_story_content()
-            # If unlocked supermeta, add a message
+            # If unlocked supermeta, add a message with link to supermeta
             if guess_result.unlocked_supermeta:
                 try:
                     context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
@@ -149,7 +152,7 @@ def puzzle_detail_serverside(request, slug: str):
                         "Supermeta puzzle unlock reported, but no supermeta puzzle exists.",
                         event="supermeta_missing",
                     )
-            # If unlocked secret meta, add a message
+            # If unlocked secret meta, add a message with link to secret meta
             if guess_result.unlocked_secret_meta:
                 try:
                     context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)

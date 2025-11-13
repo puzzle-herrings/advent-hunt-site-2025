@@ -76,6 +76,10 @@ class StoryContent(SingletonModel):
     fortune_teller_dossier = models.TextField(blank=True, default="")
     tycoon_dossier = models.TextField(blank=True, default="")
 
+    # victory
+    victory_story = models.TextField(blank=True, default="")
+    secret_victory_story = models.TextField(blank=True, default="")
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -102,6 +106,12 @@ class StoryContent(SingletonModel):
 
     def render_tycoon_dossier(self):
         return markdown.markdown(self.tycoon_dossier)
+
+    def render_victory_story(self):
+        return markdown.markdown(self.victory_story)
+
+    def render_secret_victory_story(self):
+        return markdown.markdown(self.secret_victory_story)
 
 
 class WrapupEntry(SingletonModel):

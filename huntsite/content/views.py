@@ -1,10 +1,12 @@
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
 
 from huntsite.content import models
 from huntsite.puzzles import models as puzzle_models
+from huntsite.users.utils import is_organizer
 
 
 @require_safe
@@ -48,6 +50,38 @@ def updates_page(request):
         "entries": entries,
     }
     return TemplateResponse(request, "updates.html", context)
+
+
+@login_required
+def victory_page(request):
+    """View to display the victory page."""
+    if not request.user.puzzle_state.has_supermeta_solved and not is_organizer(request.user):
+        raise Http404
+    story_content = models.StoryContent.get_solo()
+    context = {
+        "is_secret": False,
+        "title": "Victory",
+        "header": "You figured out what the penguins want!",
+        "render_fn": story_content.render_victory_story,
+    }
+    return TemplateResponse(request, "victory.html", context)
+
+
+@login_required
+def secret_victory_page(request):
+    """View to display the secret victory page."""
+    if not request.user.puzzle_state.has_supermeta_secret_solved and not is_organizer(
+        request.user
+    ):
+        raise Http404
+    story_content = models.StoryContent.get_solo()
+    context = {
+        "is_secret": True,
+        "title": "Secret Ending",
+        "header": "You've uncovered the secret plot!",
+        "render_fn": story_content.render_secret_victory_story,
+    }
+    return TemplateResponse(request, "victory.html", context)
 
 
 @require_safe

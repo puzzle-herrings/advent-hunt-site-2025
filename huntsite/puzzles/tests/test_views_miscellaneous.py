@@ -13,6 +13,8 @@ from huntsite.puzzles.services import (
     guess_submit,
     secret_meta_unlock,
     secrets_mark_discovered,
+    supermeta_mark_solved,
+    supermeta_secret_mark_solved,
     supermeta_unlock,
 )
 from huntsite.users.factories import UserFactory
@@ -119,6 +121,8 @@ def test_puzzle_state_notifications(client):
     assert not soup.find("div", id="notification-supermeta-unlocked")
     assert not soup.find("div", id="notification-loading-secret-meta-unlocked")
     assert not soup.find("div", id="notification-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-solved")
+    assert not soup.find("div", id="notification-supermeta-secret-solved")
 
     # Regular user
     user = UserFactory()
@@ -131,6 +135,8 @@ def test_puzzle_state_notifications(client):
     assert not soup.find("div", id="notification-supermeta-unlocked")
     assert not soup.find("div", id="notification-loading-secret-meta-unlocked")
     assert not soup.find("div", id="notification-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-solved")
+    assert not soup.find("div", id="notification-supermeta-secret-solved")
 
     # Now unlock discovered secrets
     secrets_mark_discovered(user)
@@ -142,6 +148,8 @@ def test_puzzle_state_notifications(client):
     assert not soup.find("div", id="notification-supermeta-unlocked")
     assert not soup.find("div", id="notification-loading-secret-meta-unlocked")
     assert not soup.find("div", id="notification-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-solved")
+    assert not soup.find("div", id="notification-supermeta-secret-solved")
 
     # Now also unlock secret meta
     secret_meta_unlock(user)
@@ -152,6 +160,8 @@ def test_puzzle_state_notifications(client):
     assert not soup.find("div", id="notification-loading-supermeta-unlocked")
     assert not soup.find("div", id="notification-supermeta-unlocked")
     assert soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-solved")
+    assert not soup.find("div", id="notification-supermeta-secret-solved")
 
     # Now unlock supermeta
     supermeta_unlock(user)
@@ -161,6 +171,30 @@ def test_puzzle_state_notifications(client):
     assert soup.find("div", id="notification-discovered-secrets")
     assert soup.find("div", id="notification-loading-supermeta-unlocked")
     assert soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert not soup.find("div", id="notification-supermeta-solved")
+    assert not soup.find("div", id="notification-supermeta-secret-solved")
+
+    # Now solve supermeta
+    supermeta_mark_solved(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", id="notification-discovered-secrets")
+    assert soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert soup.find("div", id="notification-supermeta-solved")
+    assert not soup.find("div", id="notification-supermeta-secret-solved")
+
+    # Now solve supermeta secret answer
+    supermeta_secret_mark_solved(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", id="notification-discovered-secrets")
+    assert soup.find("div", id="notification-loading-supermeta-unlocked")
+    assert soup.find("div", id="notification-loading-secret-meta-unlocked")
+    assert soup.find("div", id="notification-supermeta-solved")
+    assert soup.find("div", id="notification-supermeta-secret-solved")
 
 
 def test_supermeta_toggle_unlock(client):
