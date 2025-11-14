@@ -156,9 +156,8 @@ def _send_email_worker(
             except anymail.exceptions.AnymailAPIError as e:
                 if e.status_code == 429:
                     # 429 Too Many Requests - rate limit exceeded
-                    logger.warning(
+                    logger.opt(exception=e).warning(
                         f"Email provider service rate limit exceeded: {e}",
-                        exception=e,
                         event="email_send_rate_limited",
                     )
                     # Wait and retry once if we have a Retry-After header
@@ -173,43 +172,38 @@ def _send_email_worker(
                                 email_record.save(update_fields=("succeeded",))
                         except ValueError as e:
                             if "could not convert string to float" in str(e):
-                                logger.error(
+                                logger.exception(
                                     f"Retry-After header value was not a number: '{retry_after}'. "
                                     "Did not try again.",
                                     event="email_send_error",
                                 )
                             else:
-                                logger.error(
+                                logger.exception(
                                     f"Error sending email batch again after rate limit wait: {e}",
-                                    exception=e,
                                     event="email_send_error",
                                 )
                         except Exception as e:
-                            logger.error(
+                            logger.exception(
                                 f"Error sending email batch again after rate limit wait: {e}",
-                                exception=e,
                                 event="email_send_error",
                             )
                             break
                 else:
-                    logger.error(
+                    logger.exception(
                         f"Anymail API error: {e}",
                         status_code=e.status_code,
-                        exception=e,
                         event="email_send_error",
                     )
                     break
             except anymail.exceptions.AnymailError as e:
-                logger.error(
+                logger.exception(
                     f"Error sending email batch: {e}",
-                    exception=e,
                     event="email_send_error",
                 )
                 break
             except Exception as e:
-                logger.error(
+                logger.exception(
                     f"Unexpected error sending email batch: {e}",
-                    exception=e,
                     event="email_send_error",
                 )
                 break

@@ -22,6 +22,7 @@ urlpatterns = [
     path("health/", views.health, name="health"),
     path("500/", views.server_error, name="server_error"),
     path("500/trigger/", views.trigger_server_error, name="server_error_trigger"),
+    path("500/log/", views.trigger_logger_error, name="logger_error_trigger"),
     path(
         "sitemap.xml",
         sitemap,

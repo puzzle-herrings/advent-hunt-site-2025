@@ -148,7 +148,7 @@ def puzzle_detail_serverside(request, slug: str):
                 try:
                     context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
                 except Puzzle.DoesNotExist:
-                    logger.error(
+                    logger.exception(
                         "Supermeta puzzle unlock reported, but no supermeta puzzle exists.",
                         event="supermeta_missing",
                     )
@@ -157,7 +157,7 @@ def puzzle_detail_serverside(request, slug: str):
                 try:
                     context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
                 except Puzzle.DoesNotExist:
-                    logger.error(
+                    logger.exception(
                         "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
                         event="secret_meta_missing",
                     )

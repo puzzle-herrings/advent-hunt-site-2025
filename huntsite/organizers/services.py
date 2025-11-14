@@ -31,7 +31,9 @@ def _post_message_worker(message: str):
         )
         return webhook.execute()
     except Exception as e:
-        logger.error(f"Failed to post message to Discord webhook: {e}", exception=e)
+        logger.exception(
+            f"Failed to post message to Discord webhook: {e}", event="discord_webhook_error"
+        )
 
 
 @atexit.register

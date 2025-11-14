@@ -49,6 +49,19 @@ def trigger_server_error(request):
     raise RuntimeError(f"Intentional server error by {request.user.username}")
 
 
+@staff_member_required
+def trigger_logger_error(request):
+    """Log an error for testing purposes."""
+    try:
+        raise RuntimeError("Intentional logged error")
+    except RuntimeError:
+        logger.exception(
+            f"Intentional logged error by {request.user.username}",
+            event="intentional_error_logged",
+        )
+    return HttpResponse("Logged an error.")
+
+
 @tester_required
 @require_POST
 def time_travel_set(request):
