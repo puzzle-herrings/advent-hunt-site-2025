@@ -37,6 +37,18 @@
   </div>
 </div>
 {% endpartialdef live_content %}
+{% block header_extra %}
+  {# djlint: off #}
+  <link rel="preload"
+    fetchpriority="high"
+    as="image"
+    type="image/avif"
+    imagesrcset="{% static 'images/airplane-960w.avif' %} 960w,
+                 {% static 'images/airplane-1920w.avif' %} 1920w,
+                 {% static 'images/airplane-2880w.avif' %} 2880w"
+    imagesizes="(max-width: 960px) 100vw, 960px" />
+  {# djlint: on #}
+{% endblock header_extra %}
 {% block body %}
   <link href="{% static 'css/home.css' %}" rel="stylesheet" />
   <section class="hero is-primary">
