@@ -74,14 +74,11 @@
     <tbody>
       {% for puzzle in puzzles %}
         <tr>
-          <td scope="row" class="has-text-right">
-            {% if puzzle.meta_info %}{{ puzzle.meta_info.icon|safe }}{% endif %}
-            {{ puzzle.calendar_entry.day }}
-          </td>
+          <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
           <td>
-            {% if puzzle.meta_info %}<strong>{% endif %}
+            {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}<strong>{% endif %}
               {{ puzzle.title }}
-              {% if puzzle.meta_info %}</strong>{% endif %}
+              {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}</strong>{% endif %}
           </td>
           <td>{{ puzzle.num_solves }}</td>
           <td>{{ puzzle.num_guesses }}</td>

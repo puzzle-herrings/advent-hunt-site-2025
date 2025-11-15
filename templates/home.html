@@ -15,7 +15,7 @@
     </picture>
   </div>
   <div class="column is-half-tablet is-two-fifths-desktop is-one-third-widescreen is-one-quarter-fullhd">
-    <div class="box content prehunt-story">{{ content.render_prehunt_story | safe }}</div>
+    <div class="box content prehunt-story">{{ content.render_prehunt_story }}</div>
   </div>
 </div>
 {% endpartialdef prehunt_content %}
@@ -33,7 +33,7 @@
     </picture>
   </div>
   <div class="column is-two-fifths">
-    <div class="box content">{{ content.render_live_story_preview | safe }}</div>
+    <div class="box content">{{ content.render_live_story_preview }}</div>
   </div>
 </div>
 {% endpartialdef live_content %}

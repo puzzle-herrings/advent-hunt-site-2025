@@ -31,9 +31,9 @@
           <span data-tts aria-label="Count of daily puzzle solves">Dailies</span>
         </th>
         {% if hunt_state <= HuntState.PREHUNT %}
-          {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol_spoilerfree|safe }}</th>{% endfor %}
-          {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol_spoilerfree|safe }}</th>{% endfor %}
-          <th class="has-text-centered">{{ supermeta.symbol_spoilerfree|safe }}</th>
+          {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol_spoilerfree }}</th>{% endfor %}
+          {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol_spoilerfree }}</th>{% endfor %}
+          <th class="has-text-centered">{{ supermeta.symbol_spoilerfree }}</th>
         {% elif hunt_state <= HuntState.LIVE %}
           {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
           <th class="has-text-centered">
@@ -49,7 +49,7 @@
             {% if request.user.puzzle_state.has_supermeta_unlocked %}
               {{ supermeta.symbol }}
             {% else %}
-              {{ supermeta.symbol_spoilerfree|safe }}
+              {{ supermeta.symbol_spoilerfree }}
             {% endif %}
           </th>
         {% else %}

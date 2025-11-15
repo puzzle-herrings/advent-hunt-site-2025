@@ -10,14 +10,14 @@
   {% for entry in entries %}
     <div class="content block">
       <h2 class="title is-3 block">{{ entry.title }}</h2>
-      {{ entry.render_content | safe }}
+      {{ entry.render_content }}
     </div>
   {% endfor %}
   {% if puzzles %}
     <h2 class="title is-3 block">Puzzles</h2>
     {% for puzzle in puzzles %}
       <h3 class="title is-5 block">{{ puzzle.title }}</h3>
-      <div class="content block">{{ puzzle.attributions_entry.render | safe }}</div>
+      <div class="content block">{{ puzzle.attributions_entry.render }}</div>
     {% endfor %}
   {% endif %}
 {% endblock content %}

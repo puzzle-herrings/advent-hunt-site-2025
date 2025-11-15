@@ -267,6 +267,7 @@ class Puzzle(models.Model):
             return self.icon
 
     @property
+    @mark_safe
     def symbol_spoilerfree(self):
         if self.puzzle_type == PuzzleType.FEEDER:
             return str(self.calendar_day)
@@ -326,9 +327,11 @@ class Puzzle(models.Model):
             self.secret_answer_normalized = normalize_answer(self.secret_answer)
         super().save(*args, **kwargs)
 
+    @mark_safe
     def render_pre_story_content(self):
         return markdown.markdown(self.pre_story_content)
 
+    @mark_safe
     def render_post_story_content(self):
         return markdown.markdown(self.post_story_content)
 
@@ -380,9 +383,11 @@ class CannedHint(models.Model):
     class Meta:
         ordering = ("order_by",)
 
+    @mark_safe
     def render_keywords(self):
         return markdown.markdown(self.keywords).removeprefix("<p>").removesuffix("</p>")
 
+    @mark_safe
     def render_text(self):
         return markdown.markdown(self.text).removeprefix("<p>").removesuffix("</p>")
 
@@ -436,6 +441,10 @@ class Erratum(models.Model):
     def __str__(self):
         return f"{self.puzzle.title} - {self.created_at}"
 
+    @mark_safe
+    def render_text(self):
+        return markdown.markdown(self.text).removeprefix("<p>").removesuffix("</p>")
+
 
 class PuzzleAttributionsEntry(models.Model):
     puzzle = models.OneToOneField(
@@ -446,6 +455,7 @@ class PuzzleAttributionsEntry(models.Model):
     class Meta:
         verbose_name_plural = "Puzzle Attributions"
 
+    @mark_safe
     def render(self):
         return markdown.markdown(self.content)
 

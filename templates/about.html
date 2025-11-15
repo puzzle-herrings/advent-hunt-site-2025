@@ -10,7 +10,7 @@
   {% for entry in entries %}
     <div class="content block">
       <h2>{{ entry.title }}</h2>
-      {{ entry.render_content | safe }}
+      {{ entry.render_content }}
     </div>
   {% endfor %}
 {% endblock content %}
