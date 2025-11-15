@@ -69,7 +69,7 @@
       {% endif %}
     </div>
     {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
-      <div class="meta-icon">{{ puzzle.symbol|safe }}</div>
+      <div class="meta-icon">{{ puzzle.symbol }}</div>
     {% endif %}
   </div>
 </div>
@@ -259,7 +259,7 @@
                 {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
                   <div class="has-text-centered">{{ puzzle.symbol_spoilerfree | safe }}</div>
                 {% else %}
-                  {{ puzzle.symbol | safe }}
+                  {{ puzzle.symbol }}
                 {% endif %}
               </td>
               <td class="puzzle-name">
