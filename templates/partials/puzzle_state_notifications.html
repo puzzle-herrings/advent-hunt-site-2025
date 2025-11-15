@@ -6,10 +6,12 @@
      x-show="open"
      x-cloak
      x-transition.opacity>
-  <button class="delete" x-on:click="open = false"></button>
+  <button class="delete" @click="open = false"></button>
   <div class="is-flex is-justify-content-center is-align-items-center">
     <div class="mr-3">You've unlocked the finale puzzle!</div>
-    <a class="button is-link puzzle-unlock is-block" href="{{ url }}">
+    <a class="button is-link puzzle-unlock is-block"
+       @click="open = false"
+       href="{{ url }}">
       <span class="mr-1">{{ symbol|safe }}</span> <strong>{{ title }}</strong>
     </a>
   </div>
@@ -22,10 +24,12 @@
      x-show="open"
      x-cloak
      x-transition.opacity>
-  <button class="delete" x-on:click="open = false"></button>
+  <button class="delete" @click="open = false"></button>
   <div class="is-flex is-justify-content-center is-align-items-center">
     <div class="mr-3">You've unlocked a secret metapuzzle!</div>
-    <a class="button is-link puzzle-unlock is-block" href="{{ url }}">
+    <a class="button is-link puzzle-unlock is-block"
+       @click="open = false"
+       href="{{ url }}">
       <span class="mr-1">{{ symbol|safe }}</span> <strong>{{ title }}</strong>
     </a>
   </div>
@@ -42,10 +46,12 @@
        x-show="open"
        x-cloak
        x-transition.opacity>
-    <button class="delete" x-on:click="open = false"></button>
+    <button class="delete" @click="open = false"></button>
     <div class="is-flex is-justify-content-center is-align-items-center">
       <div class="mr-3">Huh? A secret answer? Keep quiet about it, and see:</div>
-      <a class="button is-primary is-block" href="{% url 'secret_content' %}">🔍 Secret?</a>
+      <a class="button is-primary is-block"
+         @click="open = false"
+         href="{% url 'secret_content' %}">🔍 Secret?</a>
     </div>
   </div>
 {% endif %}
@@ -71,11 +77,11 @@
        x-show="open"
        x-cloak
        x-transition.opacity>
-    <button class="delete" x-on:click="open = false"></button>
+    <button class="delete" @click="open = false"></button>
     <div class="is-flex is-justify-content-center is-align-items-center">
       <p>
         🎊 Congratulations on solving the finale puzzle!
-        View the <a href="{% url 'victory' %}">ending</a>.
+        View the <a @click="open = false" href="{% url 'victory' %}">ending</a>.
       </p>
     </div>
   </div>
@@ -88,11 +94,11 @@
        x-show="open"
        x-cloak
        x-transition.opacity>
-    <button class="delete" x-on:click="open = false"></button>
+    <button class="delete" @click="open = false"></button>
     <div class="is-flex is-justify-content-center is-align-items-center">
       <p>
         ⭐ Congratulations on finding the secret answer to the finale puzzle!
-        View the <a href="{% url 'secret_victory' %}">secret ending</a>.
+        View the <a @click="open = false" href="{% url 'secret_victory' %}">secret ending</a>.
       </p>
     </div>
   </div>
