@@ -61,7 +61,7 @@ def victory_page(request):
     context = {
         "is_secret": False,
         "title": "Victory",
-        "header": "You figured out what the penguins want!",
+        "header": "You've figured out what the penguins want!",
         "render_fn": story_content.render_victory_story,
     }
     return TemplateResponse(request, "victory.html", context)
