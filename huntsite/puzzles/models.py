@@ -10,6 +10,7 @@ from django.db.models import BooleanField, Case, Count, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 import markdown
 
 from huntsite.core.enums import HuntState
@@ -258,7 +259,8 @@ class Puzzle(models.Model):
         return "-".join(str(part) for part in self.natural_key).replace("_", "-")
 
     @property
-    def symbol(self):
+    @mark_safe
+    def symbol(self) -> str:
         if self.puzzle_type == PuzzleType.FEEDER:
             return str(self.calendar_day)
         else:
