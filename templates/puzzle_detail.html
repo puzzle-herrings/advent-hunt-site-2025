@@ -6,7 +6,7 @@
 {% partialdef guess_list %}
 {% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message|safe }}</p>{% endif %}
 {% if post_story_content %}
-  <div id="evaluation-post-story" class="content block">{{ post_story_content | safe }}</div>
+  <div id="evaluation-post-story" class="content block">{{ post_story_content }}</div>
 {% endif %}
 {% if guess_result.discovered_secret %}
   <p id="secret-discovered-message" class="block mb-6">
@@ -141,7 +141,7 @@
         {% if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved and not request.user.puzzle_state.has_supermeta_secret_solved %}
           <div id="secret-meta-post-flavortext"
                class="notification is-link has-text-left block">
-            {{ secret_meta_puzzle.render_post_story_content | safe }}
+            {{ secret_meta_puzzle.render_post_story_content }}
           </div>
         {% endif %}
         {# END SECRET META SOLVED FLAVORTEXT #}
@@ -182,10 +182,10 @@
             </h2>
           </header>
           <div class="content has-text-left block" x-show="open" x-cloak>
-            {{ puzzle.render_pre_story_content|safe }}
+            {{ puzzle.render_pre_story_content }}
             {% if is_solved %}
               <hr />
-              {{ puzzle.render_post_story_content|safe }}
+              {{ puzzle.render_post_story_content }}
             {% endif %}
           </div>
         </div>
@@ -211,7 +211,7 @@
             {% for erratum in puzzle.errata.all %}
               <p class="block">
                 <strong>{% include "partials/timestamp.html" with value=erratum.published_at cls="errata-timestamp" %}</strong>
-                — {{ erratum.text }}
+                — {{ erratum.render_text }}
               </p>
             {% endfor %}
           </div>
@@ -239,10 +239,10 @@
                 {% for canned_hint in puzzle.canned_hints.all %}
                   <tr>
                     <td align="left">
-                      <span class="spoiler scheme-background">{{ canned_hint.render_keywords | safe }}</span>
+                      <span class="spoiler scheme-background">{{ canned_hint.render_keywords }}</span>
                     </td>
                     <td align="left">
-                      <span class="spoiler scheme-background">{{ canned_hint.render_text | safe }}</span>
+                      <span class="spoiler scheme-background">{{ canned_hint.render_text }}</span>
                     </td>
                   </tr>
                 {% endfor %}

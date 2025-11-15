@@ -12,7 +12,7 @@
   {% for entry in entries %}
     <div class="block update-entry">
       <h2 class="title is-5">{% include "partials/timestamp.html" with value=entry.published_at %}</h2>
-      <div class="content">{{ entry.render_content | safe }}</div>
+      <div class="content">{{ entry.render_content }}</div>
     </div>
   {% endfor %}
 {% endblock content %}

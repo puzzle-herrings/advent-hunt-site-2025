@@ -101,7 +101,7 @@
         </h2>
       </header>
       <div x-show="open" x-cloak>
-        <div class="content block">{{ story_content.render_live_story | safe }}</div>
+        <div class="content block">{{ story_content.render_live_story }}</div>
         <div class="dossiers block"
              x-data="{ items: ['the-card-shark', 'the-dancer', 'the-fortune-teller', 'the-tycoon'], activeTab: null }"
              x-init="activeTab = items[Math.floor(Math.random() * items.length)]">
@@ -169,16 +169,16 @@
               </div>
               <div class="column is-full-mobile is-narrow-desktop">
                 <template x-if="activeTab === 'the-card-shark'">
-                  <div class="box content">{{ story_content.render_card_shark_dossier|safe }}</div>
+                  <div class="box content">{{ story_content.render_card_shark_dossier }}</div>
                 </template>
                 <template x-if="activeTab === 'the-dancer'">
-                  <div class="box content">{{ story_content.render_dancer_dossier|safe }}</div>
+                  <div class="box content">{{ story_content.render_dancer_dossier }}</div>
                 </template>
                 <template x-if="activeTab === 'the-fortune-teller'">
-                  <div class="box content">{{ story_content.render_fortune_teller_dossier|safe }}</div>
+                  <div class="box content">{{ story_content.render_fortune_teller_dossier }}</div>
                 </template>
                 <template x-if="activeTab === 'the-tycoon'">
-                  <div class="box content">{{ story_content.render_tycoon_dossier|safe }}</div>
+                  <div class="box content">{{ story_content.render_tycoon_dossier }}</div>
                 </template>
               </div>
             </div>
@@ -257,7 +257,7 @@
             <tr id="list-row-{{ puzzle.natural_key_slug }}">
               <td scope="row" class="has-text-right">
                 {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
-                  <div class="has-text-centered">{{ puzzle.symbol_spoilerfree | safe }}</div>
+                  <div class="has-text-centered">{{ puzzle.symbol_spoilerfree }}</div>
                 {% else %}
                   {{ puzzle.symbol }}
                 {% endif %}

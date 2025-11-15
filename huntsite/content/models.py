@@ -2,6 +2,7 @@ import datetime
 
 from django.db import models
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 import markdown
 from solo.models import SingletonModel
 
@@ -20,6 +21,7 @@ class AboutEntry(models.Model):
     def __str__(self):
         return self.title
 
+    @mark_safe
     def render_content(self):
         return markdown.markdown(self.content)
 
@@ -39,6 +41,7 @@ class AttributionsEntry(models.Model):
     def __str__(self):
         return self.title
 
+    @mark_safe
     def render_content(self):
         return markdown.markdown(self.content)
 
@@ -56,6 +59,7 @@ class UpdateEntry(models.Model):
     def __str__(self):
         return self.content[:64] + "..."
 
+    @mark_safe
     def render_content(self):
         return markdown.markdown(self.content)
 
@@ -83,33 +87,43 @@ class StoryContent(SingletonModel):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @mark_safe
     def render_prehunt_story(self):
         return markdown.markdown(self.prehunt_story)
 
+    @mark_safe
     def render_live_story_preview(self):
         return markdown.markdown(self.live_story_preview)
 
+    @mark_safe
     def render_live_story(self):
         return markdown.markdown(self.live_story)
 
+    @mark_safe
     def render_secret_story(self):
         return markdown.markdown(self.secret_story)
 
+    @mark_safe
     def render_card_shark_dossier(self):
         return markdown.markdown(self.card_shark_dossier)
 
+    @mark_safe
     def render_dancer_dossier(self):
         return markdown.markdown(self.dancer_dossier)
 
+    @mark_safe
     def render_fortune_teller_dossier(self):
         return markdown.markdown(self.fortune_teller_dossier)
 
+    @mark_safe
     def render_tycoon_dossier(self):
         return markdown.markdown(self.tycoon_dossier)
 
+    @mark_safe
     def render_victory_story(self):
         return markdown.markdown(self.victory_story)
 
+    @mark_safe
     def render_secret_victory_story(self):
         return markdown.markdown(self.secret_victory_story)
 
@@ -127,5 +141,6 @@ class WrapupEntry(SingletonModel):
     def is_available_at(self, dt: datetime.datetime):
         return self.available_at <= dt
 
+    @mark_safe
     def render_content(self):
         return markdown.markdown(self.content)
