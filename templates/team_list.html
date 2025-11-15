@@ -35,27 +35,27 @@
           {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol_spoilerfree|safe }}</th>{% endfor %}
           <th class="has-text-centered">{{ supermeta.symbol_spoilerfree|safe }}</th>
         {% elif hunt_state <= HuntState.LIVE %}
-          {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol|safe }}</th>{% endfor %}
+          {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
           <th class="has-text-centered">
             <span data-tts
                   aria-label="Count of metapuzzle solves"
                   class="has-text-grey-dark">
               {# djlint: off #}
-              {{ "{" }}{% for meta in metas %}{{ meta.symbol|safe }}{% if not forloop.last %}|{% endif %}{% endfor %}{{ "}" }}
+              {{ "{" }}{% for meta in metas %}{{ meta.symbol }}{% if not forloop.last %}|{% endif %}{% endfor %}{{ "}" }}
               {# djlint: on #}
             </span>
           </th>
           <th class="has-text-centered">
             {% if request.user.puzzle_state.has_supermeta_unlocked %}
-              {{ supermeta.symbol|safe }}
+              {{ supermeta.symbol }}
             {% else %}
               {{ supermeta.symbol_spoilerfree|safe }}
             {% endif %}
           </th>
         {% else %}
-          {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol|safe }}</th>{% endfor %}
-          {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol|safe }}</th>{% endfor %}
-          <th class="has-text-centered">{{ supermeta.symbol|safe }}</th>
+          {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
+          {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol }}</th>{% endfor %}
+          <th class="has-text-centered">{{ supermeta.symbol }}</th>
         {% endif %}
       </tr>
     </thead>

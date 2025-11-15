@@ -99,7 +99,7 @@
       <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
       <h1 class="title is-1 block">
         {% if puzzle.is_meta or puzzle.is_supermeta or puzzle.is_secret_meta %}
-          <span class="title-icon mr-2" aria-hidden="true">{{ puzzle.symbol|safe }}</span>
+          <span class="title-icon mr-2" aria-hidden="true">{{ puzzle.symbol }}</span>
         {% endif %}
         <span>{{ puzzle.title }}</span>
       </h1>
