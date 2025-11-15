@@ -2,7 +2,6 @@
 {% partialdef supermeta_unlocked %}
 <div id="notification-supermeta-unlocked"
      class="notification is-success"
-     x-data="{ open: $persist(true).as('puzzle_state:supermeta_unlocked:{{ request.user.id }}') }"
      x-show="open"
      x-cloak
      x-transition.opacity>
@@ -20,7 +19,6 @@
 {% partialdef secret_meta_unlocked %}
 <div id="notification-secret-meta-unlocked"
      class="notification is-success"
-     x-data="{ open: $persist(true).as('puzzle_state:secret_meta_unlocked:{{ request.user.id }}') }"
      x-show="open"
      x-cloak
      x-transition.opacity>
@@ -41,7 +39,7 @@
 {# discovered_secrets #}
 {% if request.user.puzzle_state.has_discovered_secrets %}
   <div id="notification-discovered-secrets"
-       class="notification is-success"
+       class="notification is-success mb-2"
        x-data="{ open: $persist(true).as('puzzle_state:discovered_secrets:{{ request.user.id }}') }"
        x-show="open"
        x-cloak
@@ -57,22 +55,32 @@
 {% endif %}
 {# supermeta_unlocked #}
 {% if request.user.puzzle_state.has_supermeta_unlocked %}
-  <div id="notification-loading-supermeta-unlocked"
-       hx-get="{% url 'notification_supermeta_unlocked' %}"
-       hx-trigger="load"
-       hx-swap="outerHTML"></div>
+  <div class="mb-2"
+       x-data="{ open: $persist(true).as('puzzle_state:supermeta_unlocked:{{ request.user.id }}') }">
+    <template x-if="open">
+      <div id="notification-loading-supermeta-unlocked"
+           hx-get="{% url 'notification_supermeta_unlocked' %}"
+           hx-trigger="load"
+           hx-swap="outerHTML"></div>
+    </template>
+  </div>
 {% endif %}
 {# secret_meta_unlocked #}
 {% if request.user.puzzle_state.has_secret_meta_unlocked %}
-  <div id="notification-loading-secret-meta-unlocked"
-       hx-get="{% url 'notification_secret_meta_unlocked' %}"
-       hx-trigger="load"
-       hx-swap="outerHTML"></div>
+  <div class="mb-2"
+       x-data="{ open: $persist(true).as('puzzle_state:secret_meta_unlocked:{{ request.user.id }}') }">
+    <template x-if="open">
+      <div id="notification-loading-secret-meta-unlocked"
+           hx-get="{% url 'notification_secret_meta_unlocked' %}"
+           hx-trigger="load"
+           hx-swap="outerHTML"></div>
+    </template>
+  </div>
 {% endif %}
 {# supermeta_solved #}
 {% if request.user.puzzle_state.has_supermeta_solved %}
   <div id="notification-supermeta-solved"
-       class="notification is-success"
+       class="notification is-success mb-2"
        x-data="{ open: $persist(true).as('puzzle_state:supermeta_solved:{{ request.user.id }}') }"
        x-show="open"
        x-cloak
@@ -89,7 +97,7 @@
 {# supermeta_secret_solved #}
 {% if request.user.puzzle_state.has_supermeta_secret_solved %}
   <div id="notification-supermeta-secret-solved"
-       class="notification is-success"
+       class="notification is-success mb-2"
        x-data="{ open: $persist(true).as('puzzle_state:supermeta_secret_solved:{{ request.user.id }}') }"
        x-show="open"
        x-cloak
