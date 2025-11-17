@@ -11,6 +11,7 @@ dependencies = [
   "django-admin-action-forms",
   "django-allauth",
   "django-anymail[mailgun]",
+  "django-cf-turnstile",
   "django-crispy-forms",
   "django-no-queryset-admin-actions",
   "django-robots>=4.0.0",
