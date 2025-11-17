@@ -98,7 +98,7 @@
         <h2 class="title is-4">
           <span class="icon mr-2"><i :class="open ? 'bi bi-caret-down-fill' : 'bi bi-caret-right-fill'"></i></span>
           <i class="bi bi-journal-bookmark-fill mr-2"></i>Story
-          <span class="has-text-grey has-text-weight-normal is-size-7">(not a puzzle)</span>
+          <span class="has-text-grey has-text-weight-normal is-size-7">(Does not contain puzzle content)</span>
         </h2>
       </header>
       <div x-show="open" x-cloak>
@@ -182,7 +182,9 @@
                   <template x-if="activeTab === 'the-tycoon'">
                     <div class="content mb-3">{{ story_content.render_tycoon_dossier }}</div>
                   </template>
-                  <div class="dossier-not-a-puzzle has-text-grey has-text-weight-normal is-size-7">(not a puzzle)</div>
+                  <div class="dossier-not-a-puzzle has-text-grey has-text-weight-normal is-size-7">
+                    (Does not contain puzzle content)
+                  </div>
                 </div>
               </div>
             </div>
