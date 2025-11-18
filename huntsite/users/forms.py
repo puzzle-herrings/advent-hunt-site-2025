@@ -31,7 +31,6 @@ class SignupForm(AllAuthSignupForm):
         field_order.insert(field_order.index("username") + 1, "team_name")
 
         # Add Cloudflare Turnstile if enabled
-        # Conditionally add Turnstile
         if settings.CF_TURNSTILE_ENABLE:
             from django_cf_turnstile.fields import TurnstileCaptchaField
 

@@ -19,7 +19,7 @@ def test_signup_form_has_turnstile_field_when_enabled(settings):
     assert "cf_turnstile" in form.fields
     field = form.fields["cf_turnstile"]
     assert isinstance(field, TurnstileCaptchaField)
-    isinstance(field.widget, TurnstileImplicitWidget)
+    assert isinstance(field.widget, TurnstileImplicitWidget)
 
 
 def test_team_profile_update_form_team_name_validation():
