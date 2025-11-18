@@ -157,6 +157,12 @@ class Command(BaseCommand):
                     )
                 )
 
+            # Inactive users
+            for i in trange(3):
+                team_factories.UserFactory(
+                    username=f"inactive{i}", password=PASSWORD, is_active=False
+                )
+
             # Create a flair
             logger.info("Creating flairs...")
             team_factories.FlairFactory(
