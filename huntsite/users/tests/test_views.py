@@ -187,7 +187,7 @@ def test_signup_turnstile_failure(client, settings, monkeypatch):
             "team_name": "Team Foo",
             "password1": "foobadoo123!",
             "password2": "foobadoo123!",
-            "cf_turnstile": "fail",  # Simulate passing the captcha
+            "cf_turnstile": "fail",  # Simulate failing the captcha
         },
     )
     assert response.status_code == 200
