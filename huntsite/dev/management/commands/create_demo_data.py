@@ -158,6 +158,7 @@ class Command(BaseCommand):
                 )
 
             # Inactive users
+            logger.info("Creating inactive users...")
             for i in trange(3):
                 team_factories.UserFactory(
                     username=f"inactive{i}", password=PASSWORD, is_active=False
