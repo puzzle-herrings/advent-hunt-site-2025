@@ -1,8 +1,25 @@
+from django_cf_turnstile.fields import TurnstileCaptchaField
+from django_cf_turnstile.widgets import TurnstileImplicitWidget
 import pytest
 
-from huntsite.users.forms import TeamProfileUpdateForm
+from huntsite.users.forms import SignupForm, TeamProfileUpdateForm
 
 pytestmark = pytest.mark.django_db
+
+
+def test_signup_form_has_turnstile_field_when_enabled(settings):
+    settings.CF_TURNSTILE_ENABLE = False
+
+    form = SignupForm()
+    assert "cf_turnstile" not in form.fields
+
+    settings.CF_TURNSTILE_ENABLE = True
+
+    form = SignupForm()
+    assert "cf_turnstile" in form.fields
+    field = form.fields["cf_turnstile"]
+    assert isinstance(field, TurnstileCaptchaField)
+    assert isinstance(field.widget, TurnstileImplicitWidget)
 
 
 def test_team_profile_update_form_team_name_validation():

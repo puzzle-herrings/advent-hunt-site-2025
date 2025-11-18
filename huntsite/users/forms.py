@@ -4,6 +4,7 @@ from crispy_bulma.layout import FormGroup, Submit
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import HTML, Field, Layout
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django_admin_action_forms import AdminActionForm
@@ -24,9 +25,18 @@ class SignupForm(AllAuthSignupForm):
         )
         self.fields["team_name"].label = "Team Name"
         self.fields["team_name"].help_text = "(Public) How your team will be displayed."
+
         # Add team_name after username
         field_order = list(self.fields.keys())
         field_order.insert(field_order.index("username") + 1, "team_name")
+
+        # Add Cloudflare Turnstile if enabled
+        if settings.CF_TURNSTILE_ENABLE:
+            from django_cf_turnstile.fields import TurnstileCaptchaField
+
+            self.fields["cf_turnstile"] = TurnstileCaptchaField(label="Turnstile")
+            field_order.append("cf_turnstile")
+
         set_form_field_order(self, field_order)
 
     def clean_team_name(self):

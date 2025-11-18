@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     "crispy_forms",
     "crispy_bulma",
     "django_admin_action_forms",
+    "django_cf_turnstile",
     "django_no_queryset_admin_actions",
     "robots",
     "solo",
@@ -157,6 +158,7 @@ TEMPLATES = [
                 "huntsite.core.context_processors.discord_server_link",
                 "huntsite.puzzles.context_processors.user_puzzle_state",
                 "huntsite.content.context_processors.navigation_flags",
+                "huntsite.users.context_processors.cf_turnstile_settings",
             ],
         },
     },
@@ -387,6 +389,14 @@ ACCOUNT_FORMS = {"signup": "huntsite.users.forms.SignupForm"}
 
 # Custom
 ACCOUNT_DISABLE_REGISTRATION = env.bool("ACCOUNT_DISABLE_REGISTRATION", default=False)
+
+# Cloudflare Turnstile
+CF_TURNSTILE_ENABLE = env.bool("CF_TURNSTILE_ENABLE", default=False)
+if CF_TURNSTILE_ENABLE:
+    CF_TURNSTILE_SITE_KEY = env("CF_TURNSTILE_SITE_KEY")
+    CF_TURNSTILE_SECRET_KEY = env("CF_TURNSTILE_SECRET_KEY")
+    logger.info("Cloudflare Turnstile is ENABLED for user registration.")
+
 
 ## Internationalization
 # https://docs.djangoproject.com/en/5.0/topics/i18n/
