@@ -166,9 +166,16 @@
 }
 
 .dossiers-body .box {
+    position: relative;
     border-radius: 0;
 }
 
 .dossier-image {
     margin-top: -7px;
+}
+
+.dossier-not-a-puzzle {
+    position: absolute;
+    bottom: 0.625rem;
+    right: 0.625rem;
 }
