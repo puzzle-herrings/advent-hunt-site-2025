@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     "crispy_forms",
     "crispy_bulma",
     "django_admin_action_forms",
+    "django_cf_turnstile",
     "django_no_queryset_admin_actions",
     "robots",
     "solo",
@@ -392,7 +393,6 @@ ACCOUNT_DISABLE_REGISTRATION = env.bool("ACCOUNT_DISABLE_REGISTRATION", default=
 # Cloudflare Turnstile
 CF_TURNSTILE_ENABLE = env.bool("CF_TURNSTILE_ENABLE", default=False)
 if CF_TURNSTILE_ENABLE:
-    INSTALLED_APPS.append("django_cf_turnstile")
     CF_TURNSTILE_SITE_KEY = env("CF_TURNSTILE_SITE_KEY")
     CF_TURNSTILE_SECRET_KEY = env("CF_TURNSTILE_SECRET_KEY")
     logger.info("Cloudflare Turnstile is ENABLED for user registration.")
