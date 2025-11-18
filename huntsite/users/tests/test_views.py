@@ -1,3 +1,6 @@
+from unittest.mock import Mock
+
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 import pytest
 
@@ -7,8 +10,29 @@ from huntsite.users.models import TEAM_NAME_MAX_LENGTH, User
 pytestmark = pytest.mark.django_db
 
 
-def test_signup(client):
-    """Normal signup under normal conditions."""
+def test_signup_turnstile_rendering(client, settings):
+    """Test that the signup form includes the Turnstile field when enabled."""
+    # Disable Turnstile
+    settings.CF_TURNSTILE_ENABLE = False
+    response = client.get(reverse("account_signup"))
+    assert response.status_code == 200
+    assert "cf_turnstile" not in response.content.decode()
+    assert "https://challenges.cloudflare.com" not in response.content.decode()
+
+    # Enable Turnstile
+    settings.CF_TURNSTILE_ENABLE = True
+
+    response = client.get(reverse("account_signup"))
+    assert response.status_code == 200
+    assert "cf_turnstile" in response.content.decode()
+    assert "https://challenges.cloudflare.com" in response.content.decode()
+
+
+def test_signup(client, settings):
+    """Normal signup under normal conditions (no Turnstile)."""
+
+    # No Turnstile
+    settings.CF_TURNSTILE_ENABLE = False
 
     response = client.post(
         reverse("account_signup"),
@@ -21,6 +45,38 @@ def test_signup(client):
         },
     )
     assert response.status_code == 302
+
+    assert User.objects.count() == 1
+    user = User.objects.first()
+    assert user.email == "foo@example.com"
+    assert user.username == "foo"
+    assert user.team_name == "Team Foo"
+
+
+def test_signup_turnstile_success(client, settings, monkeypatch):
+    """Test that signup works with Turnstile enabled."""
+    settings.CF_TURNSTILE_ENABLE = True
+
+    mock_cf_turnstile_validate = Mock()
+    monkeypatch.setattr(
+        "django_cf_turnstile.fields.TurnstileCaptchaField.validate",
+        mock_cf_turnstile_validate,
+    )
+
+    response = client.post(
+        reverse("account_signup"),
+        data={
+            "email": "foo@example.com",
+            "username": "foo",
+            "team_name": "Team Foo",
+            "password1": "foobadoo123!",
+            "password2": "foobadoo123!",
+            "cf_turnstile": "pass",  # Simulate passing the captcha
+        },
+    )
+    assert response.status_code == 302
+
+    assert mock_cf_turnstile_validate.called
 
     assert User.objects.count() == 1
     user = User.objects.first()
@@ -110,6 +166,34 @@ def test_signup_team_name_errors(client):
         "A team with that name already exists."
     ]
     assert User.objects.count() == 1
+
+
+def test_signup_turnstile_failure(client, settings, monkeypatch):
+    """Test that signup fails when Turnstile validation fails."""
+    settings.CF_TURNSTILE_ENABLE = True
+
+    mock_cf_turnstile_validate = Mock()
+    mock_cf_turnstile_validate.side_effect = ValidationError("Turnstile validation failed")
+    monkeypatch.setattr(
+        "django_cf_turnstile.fields.TurnstileCaptchaField.validate",
+        mock_cf_turnstile_validate,
+    )
+
+    response = client.post(
+        reverse("account_signup"),
+        data={
+            "email": "foo@example.com",
+            "username": "foo",
+            "team_name": "Team Foo",
+            "password1": "foobadoo123!",
+            "password2": "foobadoo123!",
+            "cf_turnstile": "fail",  # Simulate passing the captcha
+        },
+    )
+    assert response.status_code == 200
+    assert response.context["form"].errors["cf_turnstile"] == ["Turnstile validation failed"]
+
+    assert User.objects.count() == 0
 
 
 def test_signup_team_name_duplicate(client):

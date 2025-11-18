@@ -13,11 +13,6 @@ from huntsite.users import models
 
 
 class SignupForm(AllAuthSignupForm):
-    if settings.CF_TURNSTILE_ENABLE:
-        from django_cf_turnstile.fields import TurnstileCaptchaField
-
-        cf_turnstile = TurnstileCaptchaField(label="Turnstile")
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["email"].help_text = (
@@ -38,8 +33,9 @@ class SignupForm(AllAuthSignupForm):
         # Add Cloudflare Turnstile if enabled
         # Conditionally add Turnstile
         if settings.CF_TURNSTILE_ENABLE:
-            # Move captcha to the end
-            field_order.remove("cf_turnstile")
+            from django_cf_turnstile.fields import TurnstileCaptchaField
+
+            self.fields["cf_turnstile"] = TurnstileCaptchaField(label="Turnstile")
             field_order.append("cf_turnstile")
 
         set_form_field_order(self, field_order)
