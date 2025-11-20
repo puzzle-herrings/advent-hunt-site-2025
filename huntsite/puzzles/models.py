@@ -601,6 +601,14 @@ class UserPuzzleState(models.Model):
     def __str__(self):
         return f"{self.user.team_name}"
 
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields", None)
+        if update_fields is not None:
+            update_fields = set(update_fields)
+            update_fields.add("updated_at")
+            kwargs["update_fields"] = update_fields
+        super().save(*args, **kwargs)
+
 
 class Testsolve(models.Model):
     """Model to track testsolves made by past testers."""
