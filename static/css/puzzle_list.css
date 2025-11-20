@@ -140,29 +140,29 @@
 }
 
 @media (max-width: 50rem) {
-  .tabs.is-boxed.dossiers-header a {
-    margin-right: -3rem;
-  }
+    .tabs.is-boxed.dossiers-header a {
+        margin-right: -3rem;
+    }
 }
 
 @media (max-width: 42rem) {
-  .tabs.is-boxed.dossiers-header a {
-    margin-right: -5rem;
-  }
+    .tabs.is-boxed.dossiers-header a {
+        margin-right: -5rem;
+    }
 }
 
 @media (max-width: 36rem) {
-  .tabs.is-boxed.dossiers-header a {
-    width: 8rem;
-    margin-right: -3rem;
-  }
+    .tabs.is-boxed.dossiers-header a {
+        width: 8rem;
+        margin-right: -3rem;
+    }
 }
 
 @media (max-width: 28rem) {
-  .tabs.is-boxed.dossiers-header a {
-    width: 6rem;
-    margin-right: -2rem;
-  }
+    .tabs.is-boxed.dossiers-header a {
+        width: 6rem;
+        margin-right: -2rem;
+    }
 }
 
 .tabs.is-boxed.dossiers-header li:first-of-type a {
@@ -194,14 +194,14 @@
 
 /* Covers seam with dossier folder body */
 .tabs.is-boxed.dossiers-header a.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0; right: 0;
-  bottom: -3px;
-  height: 6px;
-  background-color: var(--manila);
-  z-index: 40;
-  pointer-events: none;
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    bottom: -3px;
+    height: 6px;
+    background-color: var(--manila);
+    z-index: 40;
+    pointer-events: none;
 }
 
 .dossiers-body {
