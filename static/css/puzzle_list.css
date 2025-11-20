@@ -106,8 +106,8 @@
 
 .dossiers {
     font-family: 'LM Roman 10', serif;
-    --manilla: #fcf1e3;
-    --manilla-darker: #f0e5d8;
+    --manila: #fcf1e3;
+    --manila-darker: #f0e5d8;
 }
 
 .tabs.is-boxed.dossiers-header {
@@ -132,7 +132,7 @@
 .tabs.is-boxed.dossiers-header a {
     height: 100%;
     margin-right: -4px;
-    background-color: var(--manilla-darker);
+    background-color: var(--manila-darker);
     z-index: 10;
     width: 12rem;
     transition-property: none;
@@ -172,7 +172,7 @@
 .tabs.is-boxed.dossiers-header a.is-active {
     position: relative;
     z-index: 50;
-    background-color: var(--manilla);
+    background-color: var(--manila);
     box-shadow: none;
 }
 
@@ -199,14 +199,14 @@
   left: 0; right: 0;
   bottom: -3px;
   height: 6px;
-  background-color: var(--manilla);
+  background-color: var(--manila);
   z-index: 40;
   pointer-events: none;
 }
 
 .dossiers-body {
     position: relative;
-    background-color: var(--manilla);
+    background-color: var(--manila);
     padding: 1rem;
     border: 0;
     border-radius: 0px var(--bulma-radius) var(--bulma-radius) var(--bulma-radius);
