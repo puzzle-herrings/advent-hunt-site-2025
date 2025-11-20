@@ -212,6 +212,7 @@ class EmailRecord(models.Model):
             if "succeeded" in update_fields:
                 self.succeeded_count = len(self.succeeded)
                 update_fields.add("succeeded_count")
+            update_fields.add("updated_at")
             kwargs["update_fields"] = update_fields
         else:
             self.recipients_count = len(self.recipients)
