@@ -1,0 +1,43 @@
+.sidebar-wrapper {
+    position: sticky;
+    top: 1rem;
+    display: flex;
+    justify-content: center;
+}
+
+picture.sidebar-image {
+    width: auto;
+    max-width: 420px;
+}
+
+picture.sidebar-image img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;                          /* natural height */
+    max-height: calc(100vh - 5rem);        /* shrink if viewport is short */
+    object-fit: contain;                   /* no cropping */
+}
+
+/* Desktop */
+@media (min-width: 1024px) and (max-width: 1215px) {
+    picture.sidebar-image img {
+        max-width: 378px;
+    }
+}
+
+
+/* Tablet */
+@media (min-width: 769px) and (max-width: 1023px) {
+    picture.sidebar-image img {
+        max-width: 315px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    picture.sidebar-image img {
+        height: auto;
+        max-width: 100%;
+    }
+}
