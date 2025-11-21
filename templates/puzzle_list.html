@@ -130,10 +130,17 @@
             <div class="columns is-multiline">
               <div class="column is-narrow is-flex is-justify-content-center is-align-items-start">
                 <template x-if="activeTab === 'the-card-shark'">
-                  <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-                       alt="Candid photograph of the Card Shark"
-                       width="198"
-                       height="320" />
+                  <picture class="dossier-image">
+                    <source type="image/avif"
+                            srcset="{% static 'images/card_shark_dossier-300w.avif' %} 300w,
+                                    {% static 'images/card_shark_dossier-600w.avif' %} 600w,
+                                    {% static 'images/card_shark_dossier-900w.avif' %} 900w"
+                            sizes="300px" />
+                    <img src="{% static 'images/card_shark_dossier-300w.png' %}"
+                         width="300"
+                         height="350"
+                         alt="Drawing of a photograph of a penguin with a bow tie beating other penguins at poker, labeled as 'The Card Shark'." />
+                  </picture>
                 </template>
                 <template x-if="activeTab === 'the-dancer'">
                   <picture class="dossier-image">
@@ -149,10 +156,17 @@
                   </picture>
                 </template>
                 <template x-if="activeTab === 'the-fortune-teller'">
-                  <img src="{% static 'images/placeholder-tall-198x320.png' %}"
-                       alt="Candid photograph of the Fortune Teller"
-                       width="198"
-                       height="320" />
+                  <picture class="dossier-image">
+                    <source type="image/avif"
+                            srcset="{% static 'images/fortune_teller_dossier-300w.avif' %} 300w,
+                                    {% static 'images/fortune_teller_dossier-600w.avif' %} 600w,
+                                    {% static 'images/fortune_teller_dossier-900w.avif' %} 900w"
+                            sizes="300px" />
+                    <img src="{% static 'images/fortune_teller_dossier-300w.png' %}"
+                         width="300"
+                         height="350"
+                         alt="Drawing of a photograph of a penguin meditating in a circle of candles and other curios, labeled as 'The Fortune Teller'." />
+                  </picture>
                 </template>
                 <template x-if="activeTab === 'the-tycoon'">
                   <picture class="dossier-image">
@@ -169,22 +183,22 @@
                 </template>
               </div>
               <div class="column is-full-mobile is-narrow-desktop">
-                <div class="box">
+                <div class="box mt-5">
                   <template x-if="activeTab === 'the-card-shark'">
-                    <div class="content mb-3">{{ story_content.render_card_shark_dossier }}</div>
+                    <div class="content mb-2">{{ story_content.render_card_shark_dossier }}</div>
                   </template>
                   <template x-if="activeTab === 'the-dancer'">
-                    <div class="content mb-3">{{ story_content.render_dancer_dossier }}</div>
+                    <div class="content mb-2">{{ story_content.render_dancer_dossier }}</div>
                   </template>
                   <template x-if="activeTab === 'the-fortune-teller'">
-                    <div class="content mb-3">{{ story_content.render_fortune_teller_dossier }}</div>
+                    <div class="content mb-2">{{ story_content.render_fortune_teller_dossier }}</div>
                   </template>
                   <template x-if="activeTab === 'the-tycoon'">
-                    <div class="content mb-3">{{ story_content.render_tycoon_dossier }}</div>
+                    <div class="content mb-2">{{ story_content.render_tycoon_dossier }}</div>
                   </template>
-                  <div class="dossier-not-a-puzzle has-text-grey has-text-weight-normal is-size-7">
-                    (Does not contain puzzle content)
-                  </div>
+                </div>
+                <div class="dossier-not-a-puzzle has-text-grey has-text-weight-normal is-size-7">
+                  (Does not contain puzzle content)
                 </div>
               </div>
             </div>
