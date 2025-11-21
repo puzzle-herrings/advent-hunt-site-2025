@@ -73,8 +73,8 @@ def test_about_page(client):
 
 
 def test_about_page_sidebar_image(client, settings):
-    """Sidebar image should only appear on about page when hunt state is live."""
-    # Prehunt
+    """Sidebar image should only appear on about page after hunt state is live."""
+    # Prehunt, no sidebar image
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
     response = client.get(reverse("about"))
@@ -82,9 +82,17 @@ def test_about_page_sidebar_image(client, settings):
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find("picture", class_="sidebar-image") is None
 
-    # Hunt live
+    # Hunt live, sidebar image appears
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("about"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("picture", class_="sidebar-image") is not None
+
+    # Hunt ended, sidebar image still there
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
     response = client.get(reverse("about"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
