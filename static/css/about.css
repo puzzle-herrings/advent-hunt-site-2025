@@ -1,11 +1,12 @@
 .sidebar-wrapper {
     position: sticky;
-    top: 1rem;
+    top: max(0px, calc((80vh - 733px) / 2));
     display: flex;
     justify-content: center;
 }
 
 picture.sidebar-image {
+    margin-top: 3rem;
     width: auto;
     max-width: 420px;
 }
@@ -15,7 +16,7 @@ picture.sidebar-image img {
     width: auto;
     max-width: 100%;
     height: auto;                          /* natural height */
-    max-height: calc(100vh - 5rem);        /* shrink if viewport is short */
+    max-height: calc(100vh - 3rem);        /* shrink if viewport is short */
     object-fit: contain;                   /* no cropping */
 }
 
