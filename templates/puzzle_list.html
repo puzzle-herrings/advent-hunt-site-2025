@@ -107,7 +107,7 @@
              x-data="{ items: ['the-card-shark', 'the-dancer', 'the-fortune-teller', 'the-tycoon'], activeTab: null }"
              x-init="activeTab = items[Math.floor(Math.random() * items.length)]">
           <div class="tabs is-boxed dossiers-header">
-            <ul class="is-flex is-flex-wrap-wrap">
+            <ul class="is-flex">
               <li>
                 <a @click="activeTab='the-card-shark'"
                    :class="{'is-active': activeTab === 'the-card-shark'}">The Card Shark</a>

@@ -106,68 +106,118 @@
 
 .dossiers {
     font-family: 'LM Roman 10', serif;
+    --manila: #fcf1e3;
+    --manila-darker: #f0e5d8;
 }
 
 .tabs.is-boxed.dossiers-header {
     position: relative;
-    margin-bottom: -2px;
+    margin-bottom: 0px;
     border-bottom: 0px;
+    padding-inline: 12px;      /* gutter where shadows can live */
+    margin-inline: -12px;      /* visually align first tab with folder edge */
 }
 
 .tabs.is-boxed.dossiers-header ul {
     border-bottom: 0px;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.tabs.is-boxed.dossiers-header li {
+    height: 100%;
 }
 
 .tabs.is-boxed.dossiers-header a {
+    height: 100%;
     margin-right: -4px;
-    background-color: #fcf1e3;
-    border-top: 2px solid #ccc;
-    border-left: 2px solid #ccc;
-    border-right: 2px solid #ccc;
-    border-bottom: 3px solid #999;
-    box-sizing: border-box;
-    z-index: -10;
+    background-color: var(--manila-darker);
+    z-index: 10;
     width: 12rem;
     transition-property: none;
+    box-shadow: 0 6px 12px rgba(0,0,0,.25);
+}
+
+@media (max-width: 50rem) {
+    .tabs.is-boxed.dossiers-header a {
+        margin-right: -3rem;
+    }
+}
+
+@media (max-width: 42rem) {
+    .tabs.is-boxed.dossiers-header a {
+        margin-right: -5rem;
+    }
+}
+
+@media (max-width: 36rem) {
+    .tabs.is-boxed.dossiers-header a {
+        width: 8rem;
+        margin-right: -3rem;
+    }
+}
+
+@media (max-width: 28rem) {
+    .tabs.is-boxed.dossiers-header a {
+        width: 6rem;
+        margin-right: -2rem;
+    }
+}
+
+.tabs.is-boxed.dossiers-header li:first-of-type a {
+    box-shadow: 4px 4px 8px rgba(0,0,0,.12);
 }
 
 .tabs.is-boxed.dossiers-header a.is-active {
     position: relative;
-    font-weight: 700;
-    border-top: 2px solid #999;
-    border-left: 2px solid #999;
-    border-right: 2px solid #999;
-    border-bottom: 3px solid #fcf1e3;
+    z-index: 50;
+    background-color: var(--manila);
+    box-shadow: none;
+}
+
+/* Box shadow above non-active tabs */
+.tabs.is-boxed.dossiers-header a.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    top: 0; bottom: 0;
+    border-radius: inherit;
     z-index: 20;
+    box-shadow: 0 6px 12px rgba(0,0,0,.25);
+    pointer-events: none;
 }
 
 .tabs.is-boxed.dossiers-header li:first-of-type a.is-active::before {
+    box-shadow: 4px 4px 8px rgba(0,0,0,.12);
+}
+
+/* Covers seam with dossier folder body */
+.tabs.is-boxed.dossiers-header a.is-active::after {
     content: "";
     position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 0.5em;
-    left: -2px;
-    border-left: 2px solid #999;
-    box-sizing: border-box;
-    z-index: 30;
+    left: 0; right: 0;
+    bottom: -3px;
+    height: 6px;
+    background-color: var(--manila);
+    z-index: 40;
+    pointer-events: none;
 }
 
 .dossiers-body {
     position: relative;
-    background-color: #fcf1e3;
+    background-color: var(--manila);
     padding: 1rem;
-    border-top: 2px solid #999;
-    border-left: 2px solid #999;
-    border-right: 2px solid #999;
-    border-bottom: 2px solid #999;
+    border: 0;
     border-radius: 0px var(--bulma-radius) var(--bulma-radius) var(--bulma-radius);
-    z-index: 0;
+    z-index: 30;
+    box-shadow: 0 8px 16px rgba(0,0,0,.25);
 }
 
 .dossiers-body .box {
     position: relative;
     border-radius: 0;
+    max-width: 600px;
 }
 
 .dossier-image {
