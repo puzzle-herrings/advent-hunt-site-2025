@@ -458,8 +458,11 @@ def test_puzzle_detail_meta_story_content(client, settings):
         soup = BeautifulSoup(response.content, "html.parser")
         story_card = soup.find(id="story")
         assert story_card
+        assert "<!--STORY SECTION: PRE STORY CONTENT-->" in story_card.decode_contents()
         assert puzzle.render_pre_story_content() in story_card.decode_contents()
-        assert puzzle.render_post_story_content() not in story_card.decode_contents()
+        assert "<!--STORY SECTION: POST STORY CONTENT-->" not in story_card.decode_contents()
+        if not puzzle.is_supermeta:
+            assert puzzle.render_post_story_content() not in story_card.decode_contents()
 
         # Now solve puzzle
         guess_submit(puzzle, user, puzzle.answer)
@@ -468,8 +471,13 @@ def test_puzzle_detail_meta_story_content(client, settings):
         soup = BeautifulSoup(response.content, "html.parser")
         story_card = soup.find(id="story")
         assert story_card
+        assert "<!--STORY SECTION: PRE STORY CONTENT-->" in story_card.decode_contents()
         assert puzzle.render_pre_story_content() in story_card.decode_contents()
-        assert puzzle.render_post_story_content() in story_card.decode_contents()
+        if not puzzle.is_supermeta:
+            assert "<!--STORY SECTION: POST STORY CONTENT-->" in story_card.decode_contents()
+            assert puzzle.render_post_story_content() in story_card.decode_contents()
+        else:
+            assert "<!--STORY SECTION: POST STORY CONTENT-->" not in story_card.decode_contents()
 
 
 def test_puzzle_detail_errata(client):

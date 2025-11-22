@@ -183,9 +183,11 @@
             </h2>
           </header>
           <div class="content has-text-left block" x-show="open" x-cloak>
+            <!--STORY SECTION: PRE STORY CONTENT-->
             {{ puzzle.render_pre_story_content }}
-            {% if is_solved %}
+            {% if is_solved and not puzzle.is_supermeta %}
               <hr />
+              <!--STORY SECTION: POST STORY CONTENT-->
               {{ puzzle.render_post_story_content }}
             {% endif %}
           </div>

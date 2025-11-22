@@ -329,10 +329,16 @@ class Puzzle(models.Model):
 
     @mark_safe
     def render_pre_story_content(self):
+        if self.is_feeder:
+            raise TypeError("Feeder puzzles do not have story content.")
         return markdown.markdown(self.pre_story_content)
 
     @mark_safe
     def render_post_story_content(self):
+        if self.is_feeder:
+            raise TypeError("Feeder puzzles do not have story content.")
+        if self.is_supermeta:
+            raise TypeError("Supermeta puzzles do not have post story content.")
         return markdown.markdown(self.post_story_content)
 
 
