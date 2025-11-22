@@ -60,6 +60,10 @@ picture.splash-image {
     font-family: 'LM Roman 10', 'Times New Roman', 'Times', serif;
 }
 
+.live-story-preview {
+    font-family: 'LM Roman 10', 'Times New Roman', 'Times', serif;
+}
+
 /* Blocks snowflakes */
 section.in-front {
     position: relative;
