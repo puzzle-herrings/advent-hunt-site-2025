@@ -114,19 +114,6 @@ class SuperMetaPuzzleFactory(PuzzleFactory):
     icon = factory.Faker("emoji")
     secret_answer = factory.LazyFunction(answer_text_factory)
     pre_story_content = factory.Faker("paragraph", nb_sentences=4)
-    post_story_content = factory.Faker("paragraph", nb_sentences=3)
-
-    @factory.post_generation
-    def _post_story_content_intro(self, create, extracted, **kwargs):
-        if not create:
-            return
-        self.post_story_content = " ".join(
-            (
-                f"It turns out you just need some **{self.answer}** to solve the puzzle!".strip(),
-                self.post_story_content,
-            )
-        )
-        self.save()
 
 
 class CannedHintFactory(factory.django.DjangoModelFactory):

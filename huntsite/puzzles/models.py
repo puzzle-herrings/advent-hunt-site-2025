@@ -206,7 +206,7 @@ class Puzzle(models.Model):
     # Meta, Secret Meta, Supermeta fields
     _META_REQUIRED_FIELDS = ("meta_index", "icon", "pre_story_content", "post_story_content")
     _SECRET_META_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
-    _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
+    _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content")
     meta_index = models.PositiveSmallIntegerField(
         blank=True,
         null=True,
