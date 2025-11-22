@@ -2,6 +2,12 @@
     grid-auto-rows: 1fr;
 }
 
+@media (max-width: calc(28.5rem + 3.0rem)) {
+  .calendar-grid.grid.is-col-min-19 {
+    --bulma-grid-column-min: 100%;
+  }
+}
+
 .puzzle-calendar-cell>.box {
     height: 100%;
     width: 100%;
