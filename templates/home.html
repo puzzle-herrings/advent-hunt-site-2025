@@ -2,38 +2,48 @@
 {% load static %}
 {% load partials %}
 {% partialdef prehunt_content %}
-<div class="columns is-centered">
-  <div class="column is-one-fifth has-text-centered">
+<div class="columns is-mobile is-multiline is-centered">
+  <div class="column is-narrow has-text-centered">
     <picture class="story-art">
       <source type="image/avif"
-              srcset="{% static 'images/hunt-folder-1x.avif' %} 1x,
-                      {% static 'images/hunt-folder-2x.avif' %} 2x">
-      <img src="{% static 'images/hunt-folder-1x.png' %}"
+              srcset="{% static 'images/hunt-folder-261w.avif' %} 261w,
+                      {% static 'images/hunt-folder-522w.avif' %} 522w,
+                      {% static 'images/hunt-folder-783w.avif' %} 783w"
+              sizes="(max-width: 261px) 100vw,
+                     261px" />
+      <img src="{% static 'images/hunt-folder-261w.png' %}"
            width="261"
            height="320"
            alt="A manila folder with a logo for the High Urgency Negotiations Taskforce.">
     </picture>
   </div>
-  <div class="column is-half-tablet is-two-fifths-desktop is-one-third-widescreen is-one-quarter-fullhd">
-    <div class="box content prehunt-story">{{ content.render_prehunt_story }}</div>
+  <div class="column is-narrow">
+    <div class="box">
+      <div class="content prehunt-story">{{ content.render_prehunt_story }}</div>
+    </div>
   </div>
 </div>
 {% endpartialdef prehunt_content %}
 {% partialdef live_content %}
-<div class="columns is-centered">
-  <div class="column is-one-fifth has-text-centered">
+<div class="columns is-mobile is-multiline is-centered">
+  <div class="column is-narrow has-text-centered">
     <picture class="story-art">
       <source type="image/avif"
-              srcset="{% static 'images/hunt-folder-1x.avif' %} 1x,
-                      {% static 'images/hunt-folder-2x.avif' %} 2x">
-      <img src="{% static 'images/hunt-folder-1x.png' %}"
+              srcset="{% static 'images/hunt-folder-live-261w.avif' %} 261w,
+                      {% static 'images/hunt-folder-live-522w.avif' %} 522w,
+                      {% static 'images/hunt-folder-live-783w.avif' %} 783w"
+              sizes="(max-width: 261px) 100vw,
+                     261px" />
+      <img src="{% static 'images/hunt-folder-live-261w.png' %}"
            width="261"
            height="320"
            alt="A manila folder with a logo for the High Urgency Negotiations Taskforce.">
     </picture>
   </div>
-  <div class="column is-two-fifths">
-    <div class="box content">{{ content.render_live_story_preview }}</div>
+  <div class="column is-narrow">
+    <div class="box">
+      <div class="content live-story-preview">{{ content.render_live_story_preview }}</div>
+    </div>
   </div>
 </div>
 {% endpartialdef live_content %}
@@ -88,7 +98,7 @@
       {% endif %}
     </div>
   </section>
-  <section class="in-front">
+  <section class="section in-front pt-0 pb-0">
     <div class="container">
       <div class="columns is-centered">
         <div class="column is-one-third">
