@@ -97,6 +97,8 @@
     const guessSpan = document.createElement("span");
     guessSpan.textContent = cleanAnswer(guess_text);
     guessSpan.classList.add("answer");
+    guessSpan.classList.add("ml-0");
+    guessSpan.classList.add("mr-0");
     guessCell.appendChild(guessSpan);
     guessCell.setAttribute("scope", "col");
     guessCell.setAttribute("align", "left");
