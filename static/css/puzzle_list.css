@@ -2,6 +2,7 @@
     grid-auto-rows: 1fr;
 }
 
+/* Bulma: (is-col-min-19 = 28.5rem) + (2 x 1.5rem for section margins) */
 @media (max-width: calc(28.5rem + 3.0rem)) {
   .calendar-grid.grid.is-col-min-19 {
     --bulma-grid-column-min: 100%;
