@@ -72,6 +72,33 @@ def test_about_page(client):
     assert b"go down in history" in response.content
 
 
+def test_about_page_sidebar_image(client, settings):
+    """Sidebar image should only appear on about page after hunt state is live."""
+    # Prehunt, no sidebar image
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("about"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("picture", class_="sidebar-image") is None
+
+    # Hunt live, sidebar image appears
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("about"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("picture", class_="sidebar-image") is not None
+
+    # Hunt ended, sidebar image still there
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("about"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("picture", class_="sidebar-image") is not None
+
+
 def test_attributions_page(client, settings):
     # By default, attributions page is disabled
     response = client.get(reverse("attributions"))

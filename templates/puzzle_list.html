@@ -85,6 +85,9 @@
 {# djlint:on #}
 {% block header_extra %}
   <link href="{% static 'css/puzzle_list.css' %}" rel="stylesheet" />
+  {% if hunt_state >= HuntState.LIVE %}
+    <link href="{% static 'css/puzzle_list-live.css' %}" rel="stylesheet" />
+  {% endif %}
   <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
         rel="stylesheet" />
 {% endblock header_extra %}
@@ -269,27 +272,29 @@
   </div>
   {# BEGIN PUZZLE LIST #}
   {% if hunt_state >= HuntState.LIVE %}
-    <h2 class="title is-2 block">List of Puzzles</h2>
-    <table id="puzzle-list" class="table block">
-      <tbody>
-        {% for puzzle in puzzles_map.values %}
-          {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
-            <tr id="list-row-{{ puzzle.natural_key_slug }}">
-              <td scope="row" class="has-text-right">
-                {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
-                  <div class="has-text-centered">{{ puzzle.symbol_spoilerfree }}</div>
-                {% else %}
-                  {{ puzzle.symbol }}
-                {% endif %}
-              </td>
-              <td class="puzzle-name">
-                {% if puzzle.is_supermeta and not puzzle.is_visible %}
-                  <span class="tag is-primary mr-1"><b>Finale</b></span>
-                  <span data-tts="right"
-                        aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
-                {% else %}
-                  <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-                    {# djlint:off #}
+    <div class="columns">
+      <div class="column">
+        <h2 class="title is-2 block">List of Puzzles</h2>
+        <table id="puzzle-list" class="table block">
+          <tbody>
+            {% for puzzle in puzzles_map.values %}
+              {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
+                <tr id="list-row-{{ puzzle.natural_key_slug }}">
+                  <td scope="row" class="has-text-right">
+                    {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
+                      <div class="has-text-centered">{{ puzzle.symbol_spoilerfree }}</div>
+                    {% else %}
+                      {{ puzzle.symbol }}
+                    {% endif %}
+                  </td>
+                  <td class="puzzle-name">
+                    {% if puzzle.is_supermeta and not puzzle.is_visible %}
+                      <span class="tag is-primary mr-1"><b>Finale</b></span>
+                      <span data-tts="right"
+                            aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
+                    {% else %}
+                      <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                        {# djlint:off #}
                     {% if puzzle.is_meta %}<span class="tag is-success mr-1"><b>Meta</b></span>{% endif %}
                     {% if puzzle.is_secret_meta %}<span class="tag is-success mr-1"><b>Secret</b></span>{% endif %}
                     {% if puzzle.is_supermeta %}<span class="tag is-success mr-1"><b>Finale</b></span>{% endif %}
@@ -298,29 +303,52 @@
                     {% else %}
                       {{ puzzle.title }}
                     {% endif %}
+                        {# djlint:on #}
+                      </a>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {# djlint:off #}
+                {% if puzzle.is_solved %}<div class="is-flex"><span class="mr-2">✅</span> <p><span class="answer ml-0 mr-0">{{ puzzle.answer }}</span></p></div>{% endif %}
                     {# djlint:on #}
-                  </a>
-                {% endif %}
-              </td>
-              <td>
-                {# djlint:off #}
-                {% if puzzle.is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
-                {# djlint:on #}
-              </td>
-              {% if hunt_state >= HuntState.ENDED %}
-                <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
-                <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
+                  </td>
+                  {% if hunt_state >= HuntState.ENDED %}
+                    <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
+                    <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
+                  {% endif %}
+                  <td>
+                    {% if puzzle.is_secret_solved %}
+                      <div class="is-flex">
+                        <span class="mr-2">🔍</span>
+                        <p>
+                          <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
+                        </p>
+                      </div>
+                    {% endif %}
+                  </td>
+                </tr>
               {% endif %}
-              <td>
-                {# djlint:off #}
-                {% if puzzle.is_secret_solved %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
-                {# djlint:on #}
-              </td>
-            </tr>
-          {% endif %}
-        {% endfor %}
-      </tbody>
-    </table>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="column is-narrow-tablet is-full-mobile">
+        <div class="sidebar-wrapper">
+          <picture class="sidebar-image">
+            <source type="image/avif"
+                    srcset="{% static 'images/penguins_microscope-480w.avif' %} 480w,
+                            {% static 'images/penguins_microscope-960w.avif' %} 960w,
+                            {% static 'images/penguins_microscope-1440w.avif' %} 1440w"
+                    sizes="(min-width: 480px) 480px,
+                           100vw">
+            <img src="{% static 'images/penguins_microscope-480w.png' %}"
+                 width="480"
+                 height="530"
+                 alt="Two penguins looking at a microscope." />
+          </picture>
+        </div>
+      </div>
+    </div>
   {% endif %}
   {# END PUZZLE LIST #}
 {% endblock content %}

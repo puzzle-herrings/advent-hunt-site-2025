@@ -1,16 +1,50 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}
   About | {{ META_TITLE }}
 {% endblock title %}
 {# djlint:off #}
   {% block og_title %}About | {{ META_TITLE }}{% endblock og_title %}
 {# djlint:on #}
+{% block header_extra %}
+  <link rel="stylesheet" href="{% static 'css/about.css' %}">
+{% endblock header_extra %}
 {% block content %}
-  <h1 class="title is-1 block">About</h1>
-  {% for entry in entries %}
-    <div class="content block">
-      <h2>{{ entry.title }}</h2>
-      {{ entry.render_content }}
+  {% if hunt_state <= HuntState.PREHUNT %}
+    <h1 class="title is-1 block">About</h1>
+    {% for entry in entries %}
+      <div class="content block">
+        <h2>{{ entry.title }}</h2>
+        {{ entry.render_content }}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="columns">
+      <div class="column">
+        <h1 class="title is-1 block">About</h1>
+        {% for entry in entries %}
+          <div class="content block">
+            <h2>{{ entry.title }}</h2>
+            {{ entry.render_content }}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="column is-narrow-tablet is-full-mobile">
+        <div class="sidebar-wrapper">
+          <picture class="sidebar-image">
+            <source type="image/avif"
+                    srcset="{% static 'images/three_penguins-420w.avif' %} 420w,
+                            {% static 'images/three_penguins-840w.avif' %} 840w,
+                            {% static 'images/three_penguins-1260w.avif' %} 1260w"
+                    sizes="(min-width: 420px) 420px,
+                           100vw">
+            <img src="{% static 'images/three_penguins-420w.png' %}"
+                 width="420"
+                 height="733"
+                 alt="Three penguins in a lab coat." />
+          </picture>
+        </div>
+      </div>
     </div>
-  {% endfor %}
+  {% endif %}
 {% endblock content %}
