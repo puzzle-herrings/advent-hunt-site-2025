@@ -14,7 +14,7 @@ def robots_urlpattern():
     if settings.ROBOTS_DISALLOW_ALL:
         return path("robots.txt", views.robots_disallow_all, name="robots_disallow_all")
     else:
-        return re_path(r"^robots\.txt$", include("robots.urls"))
+        return re_path(r"^robots\.txt", include("robots.urls"))
 
 
 urlpatterns = [
