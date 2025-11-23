@@ -61,34 +61,70 @@
 {% endblock header_extra %}
 {% block body %}
   <link href="{% static 'css/home.css' %}" rel="stylesheet" />
-  <section class="hero is-primary">
-    <div class="hero-body container">
-      {% include "partials/announcement_message.html" %}
-      {% include "partials/messages.html" %}
-      <p class="has-text-centered block">
-        <span class="is-size-5">Peppermint Herrings 🎏 present...</span>
-      </p>
-      <h1 class="title home-title has-text-centered block">
-        <span><span class="home-title-small">the</span> Advent Puzzle Hunt 2025</span>
-      </h1>
-      <div class="is-flex is-justify-content-center is-align-items-center block">
-        <div class="splash-mask">
-          <picture class="splash-image">
-            <source type="image/avif"
-                    srcset="{% static 'images/airplane-960w.avif' %} 960w,
-                            {% static 'images/airplane-1920w.avif' %} 1920w,
-                            {% static 'images/airplane-2880w.avif' %} 2880w"
-                    sizes="(max-width: 960px) 100vw,
-                           960px" />
-            <img src="{% static 'images/airplane-960w.jpg' %}"
-                 width="960"
-                 height="593"
-                 alt="Pen-and-ink drawing of an airplane.">
-          </picture>
+  {% if hunt_state <= HuntState.PREHUNT %}
+    <section class="hero is-primary">
+      <div class="hero-body container">
+        {% include "partials/announcement_message.html" %}
+        {% include "partials/messages.html" %}
+        <p class="has-text-centered block">
+          <span class="is-size-5">Peppermint Herrings 🎏 present...</span>
+        </p>
+        <h1 class="title home-title has-text-centered block">
+          <span><span class="small">the</span> Advent Puzzle Hunt 2025</span>
+        </h1>
+        <div class="is-flex is-justify-content-center is-align-items-center block">
+          <div class="splash-mask">
+            <picture class="splash-image">
+              <source type="image/avif"
+                      srcset="{% static 'images/airplane-960w.avif' %} 960w,
+                              {% static 'images/airplane-1920w.avif' %} 1920w,
+                              {% static 'images/airplane-2880w.avif' %} 2880w"
+                      sizes="(max-width: 960px) 100vw,
+                             960px" />
+              <img src="{% static 'images/airplane-960w.jpg' %}"
+                   width="960"
+                   height="593"
+                   alt="Pen-and-ink drawing of an airplane.">
+            </picture>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  {% else %}
+    <section class="hero is-primary">
+      <div class="hero-body container">
+        {% include "partials/announcement_message.html" %}
+        {% include "partials/messages.html" %}
+        <p class="has-text-centered block mb-6">
+          <span class="is-size-5">Peppermint Herrings 🎏 present...</span>
+        </p>
+        <div class="has-text-centered block">
+          <h1 class="title home-title is-size-2 mb-1">
+            <span><span class="small">the</span> Advent Puzzle Hunt 2025</span>
+          </h1>
+          <h1 class="title home-title">
+            <span>Penguin Pandemonium!</span>
+          </h1>
+        </div>
+        <div class="is-flex is-justify-content-center is-align-items-center block">
+          <div class="splash-mask">
+            <picture class="splash-image">
+              <source type="image/avif"
+                      srcset="{% static 'images/airplane-960w.avif' %} 960w,
+                              {% static 'images/airplane-1920w.avif' %} 1920w,
+                              {% static 'images/airplane-2880w.avif' %} 2880w"
+                      sizes="(max-width: 960px) 100vw,
+                             960px" />
+              <img src="{% static 'images/airplane-960w.jpg' %}"
+                   width="960"
+                   height="593"
+                   alt="Pen-and-ink drawing of an airplane.">
+            </picture>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
   <section class="section in-front">
     <div class="container">
       {% if hunt_state == HuntState.PREHUNT %}
@@ -122,7 +158,10 @@
       </div>
     </div>
   </section>
-  <div class="snowflakes" aria-hidden="true">
+  <div class="snowflakes"
+       aria-hidden="true"
+       x-data
+       :class="{% if hunt_state <= HuntState.PREHUNT %}'drifting'{% else %}'falling'{% endif %}">
     <div class="snowflake">
       <div class="inner">❅</div>
     </div>
