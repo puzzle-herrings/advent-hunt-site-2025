@@ -298,13 +298,13 @@
                         {% if puzzle.is_meta %}<span class="tag meta-tag is-success mr-2"><b>Meta</b></span>{% endif %}
                         {% if puzzle.is_secret_meta %}<span class="tag meta-tag is-success mr-2"><b>Secret</b></span>{% endif %}
                         {% if puzzle.is_supermeta %}<span class="tag meta-tag is-success mr-2"><b>Finale</b></span>{% endif %}
-                        <p>
+                        <span>
                           {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
                             <strong>{{ puzzle.title }}</strong>
                           {% else %}
                             {{ puzzle.title }}
                           {% endif %}
-                          </p>
+                        </span>
                         {# djlint:on #}
                       </a>
                     {% endif %}
