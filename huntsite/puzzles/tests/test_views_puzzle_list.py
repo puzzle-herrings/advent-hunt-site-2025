@@ -1,4 +1,5 @@
 import re
+from string import ascii_uppercase
 
 from bs4 import BeautifulSoup
 from django.urls import reverse
@@ -12,6 +13,7 @@ from huntsite.puzzles.factories import (
     SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import (
+    guess_submit,
     secret_meta_unlock,
     supermeta_unlock,
 )
@@ -347,3 +349,115 @@ def test_puzzle_list_tester_controls(client):
     # Superuser should not see answer cheatsheet in list view
     assert not soup.find(id="tester-answer-toggle")
     assert not soup.find(id="tester-controls-answer-cheatsheet")
+
+
+def test_puzzle_list_answers_not_present(client, settings):
+    """Test that answers are not present in puzzle list view."""
+    feeders = [
+        FeederPuzzleFactory(
+            title=f"Feeder Puzzle {i + 1}",
+            calendar_day=i + 1,
+            available_at=timezone.now() - timezone.timedelta(days=10),
+            answer=f"ANSWER{ascii_uppercase[i]}",
+        )
+        for i in range(4)
+    ]
+    feeders[0].secret_answer = "SECRETANSWERA"
+    feeders[0].save()
+    feeders[2].secret_answer = "SECRETANSWERC"
+    feeders[2].save()
+    meta = MetaPuzzleFactory(meta_index=1, answer="METAANSWER")
+    supermeta = SuperMetaPuzzleFactory(answer="SUPERMETAANSWER")
+    SecretMetaPuzzleFactory(answer="SECRETMETAANSWER")
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=10)
+
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert "ANSWERA" not in response.content.decode()
+    assert "answera" not in response.content.decode()
+    assert "SECRETANSWERA" not in response.content.decode()
+    assert "secretanswera" not in response.content.decode()
+    assert "ANSWERB" not in response.content.decode()
+    assert "answerb" not in response.content.decode()
+    assert "ANSWERC" not in response.content.decode()
+    assert "answerc" not in response.content.decode()
+    assert "ANSWERD" not in response.content.decode()
+    assert "answerd" not in response.content.decode()
+    assert "METAANSWER" not in response.content.decode()
+    assert "metaanswer" not in response.content.decode()
+    assert "SUPERMETAANSWER" not in response.content.decode()
+    assert "supermetaanswer" not in response.content.decode()
+    assert "SECRETMETAANSWER" not in response.content.decode()
+    assert "secretmetaanswer" not in response.content.decode()
+
+    # Another user should not affect this user seeing answers
+    other_user = UserFactory()
+    guess_submit(feeders[0], other_user, "ANSWERA")
+    guess_submit(meta, other_user, "METAANSWER")
+    guess_submit(supermeta, other_user, "SUPERMETAANSWER")
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert "ANSWERA" not in response.content.decode()
+    assert "answera" not in response.content.decode()
+    assert "SECRETANSWERA" not in response.content.decode()
+    assert "secretanswera" not in response.content.decode()
+    assert "ANSWERB" not in response.content.decode()
+    assert "answerb" not in response.content.decode()
+    assert "ANSWERC" not in response.content.decode()
+    assert "answerc" not in response.content.decode()
+    assert "SECRETANSWERC" not in response.content.decode()
+    assert "secretanswerc" not in response.content.decode()
+    assert "ANSWERD" not in response.content.decode()
+    assert "answerd" not in response.content.decode()
+    assert "METAANSWER" not in response.content.decode()
+    assert "metaanswer" not in response.content.decode()
+    assert "SUPERMETAANSWER" not in response.content.decode()
+    assert "supermetaanswer" not in response.content.decode()
+    assert "SECRETMETAANSWER" not in response.content.decode()
+    assert "secretmetaanswer" not in response.content.decode()
+
+    # User solves first puzzle but should not see others
+    guess_submit(feeders[0], user, "ANSWERA")
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert "ANSWERA" in response.content.decode()
+    assert "SECRETANSWERA" not in response.content.decode()
+    assert "secretanswera" not in response.content.decode()
+    assert "ANSWERB" not in response.content.decode()
+    assert "answerb" not in response.content.decode()
+    assert "ANSWERC" not in response.content.decode()
+    assert "answerc" not in response.content.decode()
+    assert "ANSWERD" not in response.content.decode()
+    assert "answerd" not in response.content.decode()
+    assert "METAANSWER" not in response.content.decode()
+    assert "metaanswer" not in response.content.decode()
+    assert "SUPERMETAANSWER" not in response.content.decode()
+    assert "supermetaanswer" not in response.content.decode()
+    assert "SECRETMETAANSWER" not in response.content.decode()
+    assert "secretmetaanswer" not in response.content.decode()
+
+    # User solves secret answer but should not see others
+    guess_submit(feeders[0], user, "SECRETANSWERA")
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert "ANSWERA" in response.content.decode()
+    assert "SECRETANSWERA" in response.content.decode()
+    assert "ANSWERB" not in response.content.decode()
+    assert "answerb" not in response.content.decode()
+    assert "ANSWERC" not in response.content.decode()
+    assert "answerc" not in response.content.decode()
+    assert "SECRETANSWERC" not in response.content.decode()
+    assert "secretanswerc" not in response.content.decode()
+    assert "ANSWERD" not in response.content.decode()
+    assert "answerd" not in response.content.decode()
+    assert "METAANSWER" not in response.content.decode()
+    assert "metaanswer" not in response.content.decode()
+    assert "SUPERMETAANSWER" not in response.content.decode()
+    assert "supermetaanswer" not in response.content.decode()
+    assert "SECRETMETAANSWER" not in response.content.decode()
+    assert "secretmetaanswer" not in response.content.decode()
