@@ -289,20 +289,22 @@
                   </td>
                   <td class="puzzle-name">
                     {% if puzzle.is_supermeta and not puzzle.is_visible %}
-                      <span class="tag is-primary mr-1"><b>Finale</b></span>
+                      <span class="tag meta-tag is-primary mr-2"><b>Finale</b></span>
                       <span data-tts="right"
                             aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
                     {% else %}
-                      <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                      <a class="is-flex" href="{{ puzzle.get_absolute_url }}" rel="nofollow">
                         {# djlint:off #}
-                    {% if puzzle.is_meta %}<span class="tag is-success mr-1"><b>Meta</b></span>{% endif %}
-                    {% if puzzle.is_secret_meta %}<span class="tag is-success mr-1"><b>Secret</b></span>{% endif %}
-                    {% if puzzle.is_supermeta %}<span class="tag is-success mr-1"><b>Finale</b></span>{% endif %}
-                    {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
-                      <strong>{{ puzzle.title }}</strong>
-                    {% else %}
-                      {{ puzzle.title }}
-                    {% endif %}
+                        {% if puzzle.is_meta %}<span class="tag meta-tag is-success mr-2"><b>Meta</b></span>{% endif %}
+                        {% if puzzle.is_secret_meta %}<span class="tag meta-tag is-success mr-2"><b>Secret</b></span>{% endif %}
+                        {% if puzzle.is_supermeta %}<span class="tag meta-tag is-success mr-2"><b>Finale</b></span>{% endif %}
+                        <span>
+                          {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+                            <strong>{{ puzzle.title }}</strong>
+                          {% else %}
+                            {{ puzzle.title }}
+                          {% endif %}
+                        </span>
                         {# djlint:on #}
                       </a>
                     {% endif %}
