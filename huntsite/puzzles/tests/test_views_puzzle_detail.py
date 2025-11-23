@@ -300,6 +300,17 @@ def test_puzzle_detail_no_answer_in_source(client):
     assert "second answer" not in response.content.decode()
     assert "secondanswer" not in response.content.decode()
 
+    # Submit a wrong guess so that the guess table appears, still should not show answer
+    guess_submit(puzzle=puzzle1, user=user, guess_text="WRONG GUESS")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+
 
 def test_puzzle_detail_no_intermediate_answer_in_source(client):
     """Puzzle detail should not include answer or intermediate answers in HTML source if not
@@ -340,6 +351,25 @@ def test_puzzle_detail_no_intermediate_answer_in_source(client):
     assert "intermediate b" not in response.content.decode()
     assert "intermediateb" not in response.content.decode()
 
+    # Submit a wrong guess so that the guess table appears, still should not show answer
+    guess_submit(puzzle=puzzle1, user=user, guess_text="WRONG GUESS")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "INTERMEDIATE A" not in response.content.decode()
+    assert "INTERMEDIATEA" not in response.content.decode()
+    assert "intermediate a" not in response.content.decode()
+    assert "intermediatea" not in response.content.decode()
+    assert "INTERMEDIATE B" not in response.content.decode()
+    assert "INTERMEDIATEB" not in response.content.decode()
+    assert "intermediate b" not in response.content.decode()
+    assert "intermediateb" not in response.content.decode()
+
 
 def test_puzzle_detail_no_secret_answer_in_source(client):
     """Puzzle detail should not include secret answer in HTML source if not solved."""
@@ -365,6 +395,21 @@ def test_puzzle_detail_no_secret_answer_in_source(client):
 
     response = client.get(puzzle1.get_absolute_url())
     assert response.status_code == 200
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "FIRST SECRET ANSWER" not in response.content.decode()
+    assert "FIRSTSECRETANSWER" not in response.content.decode()
+    assert "first secret answer" not in response.content.decode()
+    assert "firstsecretanswer" not in response.content.decode()
+
+    # Submit a wrong guess so that the guess table appears, still should not show secret answer
+    guess_submit(puzzle=puzzle1, user=user, guess_text="WRONG GUESS")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
     assert "FIRST ANSWER" not in response.content.decode()
     assert "FIRSTANSWER" not in response.content.decode()
     assert "first answer" not in response.content.decode()
