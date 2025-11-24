@@ -616,6 +616,16 @@ class UserPuzzleState(models.Model):
             kwargs["update_fields"] = update_fields
         super().save(*args, **kwargs)
 
+    @property
+    def has_any_achievements(self) -> bool:
+        return any(
+            [
+                self.has_supermeta_solved,
+                self.has_supermeta_secret_solved,
+                self.submitted_supermeta_secret_early,
+            ]
+        )
+
 
 class Testsolve(models.Model):
     """Model to track testsolves made by past testers."""

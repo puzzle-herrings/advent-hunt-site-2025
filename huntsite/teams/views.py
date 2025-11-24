@@ -248,6 +248,7 @@ def secret_content(request):
     # Get teams
     teams = (
         User.objects.filter_participants_or_user(request.user)
+        .select_related("puzzle_state")
         .with_flairs()
         .filter(solves__in=solves)
         .distinct()
