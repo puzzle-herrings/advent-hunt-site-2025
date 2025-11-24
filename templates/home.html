@@ -108,18 +108,54 @@
         </div>
         <div class="is-flex is-justify-content-center is-align-items-center block">
           <div class="splash-mask">
-            <picture class="splash-image">
-              <source type="image/avif"
-                      srcset="{% static 'images/airplane-960w.avif' %} 960w,
-                              {% static 'images/airplane-1920w.avif' %} 1920w,
-                              {% static 'images/airplane-2880w.avif' %} 2880w"
-                      sizes="(max-width: 960px) 100vw,
-                             960px" />
-              <img src="{% static 'images/airplane-960w.jpg' %}"
+            <div class="live-splash-stack">
+              <img id="live-splash-background"
+                   class="live-splash-layer"
+                   src="{% static 'images/live_splash_background.png' %}"
                    width="960"
-                   height="593"
+                   height="833"
                    alt="Pen-and-ink drawing of an airplane.">
-            </picture>
+              <img id="live-splash-midground"
+                   class="live-splash-layer"
+                   src="{% static 'images/live_splash_midground.png' %}"
+                   width="960"
+                   height="833"
+                   alt="Pen-and-ink drawing of an airplane.">
+              <div class="live-splash-layer live-splash-animation-group-1">
+                <img id="live-splash-chaos-page-1"
+                     class="live-splash-layer"
+                     src="{% static 'images/live_splash_chaos_page_1.png' %}"
+                     width="960"
+                     height="833"
+                     alt="Pen-and-ink drawing of an airplane.">
+                <img id="live-splash-chaos-page-2"
+                     class="live-splash-layer"
+                     src="{% static 'images/live_splash_chaos_page_2.png' %}"
+                     width="960"
+                     height="833"
+                     alt="Pen-and-ink drawing of an airplane.">
+                <img id="live-splash-chaos-chaos"
+                     class="live-splash-layer"
+                     src="{% static 'images/live_splash_chaos.png' %}"
+                     width="960"
+                     height="833"
+                     alt="Pen-and-ink drawing of an airplane.">
+                <img id="live-splash-stickyfingers"
+                     class="live-splash-layer"
+                     src="{% static 'images/live_splash_stickyfingers.png' %}"
+                     width="960"
+                     height="833"
+                     alt="Pen-and-ink drawing of an airplane.">
+              </div>
+              <div class="live-splash-layer live-splash-animation-group-2">
+                <img id="live-splash-scientist"
+                     class="live-splash-layer"
+                     src="{% static 'images/live_splash_scientist_chompy.png' %}"
+                     width="960"
+                     height="833"
+                     alt="Pen-and-ink drawing of an airplane.">
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -161,7 +197,7 @@
   <div class="snowflakes"
        aria-hidden="true"
        x-data
-       :class="{% if hunt_state <= HuntState.PREHUNT %}'drifting'{% else %}'falling'{% endif %}">
+       :class="{% if hunt_state <= HuntState.PREHUNT %}'drifting'{% else %}'TODO'{% endif %}">
     <div class="snowflake">
       <div class="inner">❅</div>
     </div>

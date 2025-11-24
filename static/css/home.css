@@ -49,6 +49,72 @@ picture.splash-image {
   to   { filter: brightness(1.10) contrast(0.90); }
 }
 
+.live-splash-stack {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.live-splash-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.live-splash-layer#live-splash-background {
+    z-index: 1;
+}
+
+.live-splash-layer#live-splash-midground {
+    z-index: 20;
+}
+
+.live-splash-layer#live-splash-chaos-page-1 {
+    z-index: 30;
+}
+
+.live-splash-layer#live-splash-chaos-page-2 {
+    z-index: 30;
+}
+.live-splash-layer#live-splash-chaos-chaos {
+    z-index: 30;
+}
+.live-splash-layer#live-splash-scientist {
+    z-index: 30;
+}
+.live-splash-layer#live-splash-stickyfingers {
+    z-index: 30;
+}
+
+.live-splash-animation-group-1 {
+    z-index: 30;
+    animation:
+        live-splash-bob-1 2s ease-in-out infinite;
+}
+
+.live-splash-animation-group-2 {
+    z-index: 40;
+    animation:
+        live-splash-bob-2 2s ease-in-out infinite;
+}
+
+@keyframes live-splash-bob-1 {
+  0%   { transform: translateY(0px); }
+  50%  { transform: translateY(-3%); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes live-splash-bob-2 {
+  0%   { transform: translateY(-3%); }
+  50%  { transform: translateY(0px); }
+  100% { transform: translateY(-3%); }
+}
+
+/* Other stuff */
+
 .info-box {
     height: 100%;
 }
