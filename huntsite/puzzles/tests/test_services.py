@@ -298,6 +298,34 @@ def test_guess_submit_supermeta_secret_answer():
     assert Solve.objects.filter(puzzle=supermeta, user=user, is_secret=True).exists()
 
 
+def test_guess_submit_supermeta_secret_answer_early():
+    """Submitting the supermeta secret answer before completing the secret meta should be tracked
+    on the user-puzzle state."""
+    supermeta = SuperMetaPuzzleFactory(
+        answer="SUPER META ANSWER",
+        secret_answer="SUPER SECRET META ANSWER",
+    )
+    user = UserFactory()
+
+    # Should start as False before guesses
+    assert user.puzzle_state.submitted_supermeta_secret_early is False
+
+    # User tries to submit secret answer before completing secret meta
+    result = guess_submit(supermeta, user, "SUPER SECRET META ANSWER")
+    assert result.evaluation is NOT_READY
+    assert not result.solved_supermeta_secret
+    user.puzzle_state.refresh_from_db()
+    assert user.puzzle_state.submitted_supermeta_secret_early is True
+
+    # Another user solves the secret answer after completing secret meta
+    user2 = UserFactory()
+    assert user2.puzzle_state.submitted_supermeta_secret_early is False
+    secret_meta_mark_solved(user2)
+    guess_submit(supermeta, user2, "SUPER SECRET META ANSWER")
+    user2.puzzle_state.refresh_from_db()
+    assert user2.puzzle_state.submitted_supermeta_secret_early is False
+
+
 @pytest.mark.django_db(transaction=True)
 def test_guess_submit_notify_discord(settings, monkeypatch):
     """Using guess_submit with organizer Discord notifications enabled should run without error."""

@@ -148,6 +148,9 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                     "Supermeta secret answer submitted before solving secret meta.",
                     event="guess_not_ready",
                 )
+                # Mark that user has submitted supermeta secret early
+                state.submitted_supermeta_secret_early = True
+                state.save(update_fields=["submitted_supermeta_secret_early", "updated_at"])
                 if should_notify_guesses() or should_notify_solves():
                     discord_message = (
                         f"⚠️ Team **{user.team_name}** submitted secret answer for supermeta "
