@@ -11,7 +11,9 @@ h1.home-title span.small {
     font-size: 61.8%;
 }
 
-div.splash-mask {
+/* Prehunt Splash */
+
+div.splash-mask.prehunt{
     width: 100%;
     max-width: calc(600px * (4032 / 2492));
     aspect-ratio: 4032 / 2492;
@@ -49,6 +51,27 @@ picture.splash-image {
   to   { filter: brightness(1.10) contrast(0.90); }
 }
 
+/* Live Splash */
+
+div.splash-mask.live {
+    --aspect-ratio: 1.618;
+    width: 100%;
+    max-width: calc(600px * var(--aspect-ratio));
+    aspect-ratio: var(--aspect-ratio);
+
+    display: flex;
+    justify-content: center; /* centers horizontally */
+    align-items: center;     /* centers vertically */
+
+    mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 98%);
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+    -webkit-mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 98%);
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    overflow: hidden;
+}
+
 .live-splash-stack {
     position: relative;
     width: 100%;
@@ -60,7 +83,7 @@ picture.splash-image {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
 }
 
@@ -274,6 +297,16 @@ section.in-front {
 
 /* Snowflakes Falling */
 
+.snowflakes.falling {
+    top: 0;
+    bottom: auto;
+    height: 60%;
+}
+
+.snowflakes .snowflake {
+    font-size: 1em;
+}
+
 .snowflakes.falling .snowflake,
 .snowflakes.falling .snowflake .inner {
     animation-iteration-count: infinite;
@@ -281,13 +314,8 @@ section.in-front {
 }
 
 @keyframes snowflakes-fall {
-    0% {
-        transform: translateY(0)
-    }
-
-    100% {
-        transform: translateY(110vh)
-    }
+    0%   { transform: translateY(0); }
+    100% { transform: translateY(110%); }
 }
 
 @keyframes snowflakes-shake {
@@ -302,14 +330,15 @@ section.in-front {
 }
 
 .snowflakes.falling .snowflake {
-    top: -10%;
+    height: 100%;
     animation-name: snowflakes-shake;
     animation-duration: 3s;
     animation-timing-function: ease-in-out
 }
 
 .snowflakes.falling .snowflake .inner {
-    animation-duration: 10s;
+    height: 100%;
+    animation-duration: 6s;
     animation-name: snowflakes-fall;
     animation-timing-function: linear
 }

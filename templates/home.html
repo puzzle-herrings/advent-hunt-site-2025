@@ -73,7 +73,7 @@
           <span><span class="small">the</span> Advent Puzzle Hunt 2025</span>
         </h1>
         <div class="is-flex is-justify-content-center is-align-items-center block">
-          <div class="splash-mask">
+          <div class="splash-mask prehunt">
             <picture class="splash-image">
               <source type="image/avif"
                       srcset="{% static 'images/airplane-960w.avif' %} 960w,
@@ -107,7 +107,7 @@
           </h1>
         </div>
         <div class="is-flex is-justify-content-center is-align-items-center block">
-          <div class="splash-mask">
+          <div class="splash-mask live">
             <div class="live-splash-stack">
               <img id="live-splash-background"
                    class="live-splash-layer"
@@ -155,6 +155,13 @@
                      height="833"
                      alt="Pen-and-ink drawing of an airplane.">
               </div>
+              <div class="snowflakes falling" aria-hidden="true" x-data>
+                <template x-for="i in 12">
+                  <div class="snowflake">
+                    <div class="inner">❅</div>
+                  </div>
+                </template>
+              </div>
             </div>
           </div>
         </div>
@@ -198,42 +205,11 @@
        aria-hidden="true"
        x-data
        :class="{% if hunt_state <= HuntState.PREHUNT %}'drifting'{% else %}'TODO'{% endif %}">
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
+    <template x-for="i in 12">
+      <div class="snowflake">
+        <div class="inner">❅</div>
+      </div>
+    </template>
   </div>
   <!--Keep scrolling indicator -->
   <div class="keep-scrolling is-flex is-flex-direction-column is-justify-content-end has-text-white">
