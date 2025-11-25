@@ -63,10 +63,10 @@ div.splash-mask.live {
     justify-content: center; /* centers horizontally */
     align-items: center;     /* centers vertically */
 
-    mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 98%);
+    mask-image: radial-gradient(ellipse closest-side, black 88%, transparent 98%);
     mask-repeat: no-repeat;
     mask-size: 100% 100%;
-    -webkit-mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 98%);
+    -webkit-mask-image: radial-gradient(ellipse closest-side, black 88%, transparent 98%);
     -webkit-mask-repeat: no-repeat;
     -webkit-mask-size: 100% 100%;
     overflow: hidden;
@@ -305,6 +305,9 @@ section.in-front {
 
 .snowflakes .snowflake {
     font-size: 1em;
+    color: #d7eff7;
+    font-weight: 700;
+    text-shadow: 0 0 6px hsla(var(--dark-cerulean-h), var(--dark-cerulean-s), var(--dark-cerulean-l), 0.75);
 }
 
 .snowflakes.falling .snowflake,
