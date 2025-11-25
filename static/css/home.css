@@ -78,9 +78,14 @@ div.splash-mask.live {
     height: 100%;
 }
 
-.live-splash-layer, .live-splash-layer source, .live-splash-layer img {
+picture.live-splash-layer {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+picture.live-splash-layer img {
     width: 100%;
     height: 100%;
     object-fit: cover;
