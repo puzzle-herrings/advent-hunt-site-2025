@@ -8,7 +8,7 @@
   <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
         data-achievement="star"
         data-tts
-        aria-label="{% if user_puzzle_state.has_supermeta_secret_solved %}Found secret ending!{% else %}???{% endif %}">⭐</span>
+        aria-label="{% if user_puzzle_state.has_supermeta_secret_solved %}Found the secret ending!{% else %}???{% endif %}">⭐</span>
 {% endif %}
 {% if this_user_puzzle_state.submitted_supermeta_secret_early %}
   <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
