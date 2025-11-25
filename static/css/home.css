@@ -155,9 +155,6 @@ section.in-front {
 
 .snowflakes .snowflake {
     position: absolute;
-    color: var(--anti-flash-white);
-    font-size: 2em;
-    z-index: 10;
     cursor: default;
     -webkit-user-select: none;
     user-select: none;
@@ -176,6 +173,9 @@ section.in-front {
 }
 
 .snowflakes.drifting .snowflake {
+    color: var(--anti-flash-white);
+    font-size: 2em;
+    z-index: 10;
     --dx: calc(var(--snowflake-distance) * -2.9252948886);
     --dy: calc(var(--snowflake-distance));
     animation: snowflake-drift calc(var(--snowflake-speed) * var(--speed-multiplier, 1)) linear infinite;
@@ -290,6 +290,7 @@ section.in-front {
     color: #d7eff7;
     font-weight: 700;
     text-shadow: 0 0 6px hsla(var(--dark-cerulean-h), var(--dark-cerulean-s), var(--dark-cerulean-l), 0.75);
+    z-index: 10;
 }
 
 .snowflakes.falling .snowflake,
