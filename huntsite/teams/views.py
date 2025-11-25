@@ -24,7 +24,7 @@ def team_detail(request, pk: int):
     else:
         # Everyone else should only view participants or self
         user_queryset = User.objects.filter_participants_or_user(request.user)
-    team = get_object_or_404(user_queryset.with_profile().select_related("puzzle_state"), pk=pk)
+    team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
 
     solves = puzzle_models.Solve.objects.filter(user=team).select_related("puzzle")
 
@@ -101,9 +101,7 @@ def _calculate_ranks(
 def team_list(request):
     """View to display a list of all teams."""
 
-    teams = (
-        User.objects.filter_participants_or_user(request.user).select_related("puzzle_state").all()
-    )
+    teams = User.objects.filter_participants_or_user(request.user).with_puzzle_state().all()
 
     teams_count = teams.count()
     if request.user.is_authenticated and not request.user.is_participant:
@@ -250,7 +248,7 @@ def secret_content(request):
     # Get teams
     teams = (
         User.objects.filter_participants_or_user(request.user)
-        .select_related("puzzle_state")
+        .with_puzzle_state()
         .filter(solves__in=solves)
         .distinct()
     )
