@@ -367,7 +367,7 @@ def team_list_view_leaderboard_highlight_own_team(client):
                 assert "This is you!" not in str(row)
 
 
-def team_list_view_achievements(client):
+def test_team_list_view_achievements(client):
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
