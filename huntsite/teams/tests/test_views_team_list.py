@@ -365,3 +365,100 @@ def team_list_view_leaderboard_highlight_own_team(client):
             else:
                 assert "<b>" not in str(row)
                 assert "This is you!" not in str(row)
+
+
+def team_list_view_achievements(client):
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+
+    for _ in range(5):
+        FeederPuzzleFactory()
+    for _ in range(4):
+        MetaPuzzleFactory()
+    SuperMetaPuzzleFactory()
+
+    # Team 1 has no achievements
+    # Team 2 has solved supermeta
+    team2.puzzle_state.has_supermeta_solved = True
+    team2.puzzle_state.save()
+    # Team 3 has all achievements
+    team3.puzzle_state.has_supermeta_solved = True
+    team3.puzzle_state.has_supermeta_secret_solved = True
+    team3.puzzle_state.submitted_supermeta_secret_early = True
+    team3.puzzle_state.save()
+
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    table = soup.find("table", id="leaderboard")
+    rows = table.find("tbody").find_all("tr")
+    for row in rows:
+        user_id = int(row["data-user-id"])
+        if user_id == team1.id:
+            # No achievements
+            assert 'class="achievement"' not in str(row)
+        elif user_id == team2.id:
+            # One achievement
+            assert str(row).count('class="achievement"') == 1
+        elif user_id == team3.id:
+            # All achievements
+            assert str(row).count('class="achievement"') == 3
+
+    # Secret achievement tooltips should be ??? for anonymous users
+    star_spans = list(
+        soup.find_all("span", class_="achievement", attrs={"data-achievement": "star"})
+    )
+    assert len(star_spans) > 0
+    for span in star_spans:
+        assert "secret" not in span["aria-label"]
+        assert "???" in span["aria-label"]
+    cheese_spans = list(
+        soup.find_all("span", class_="achievement", attrs={"data-achievement": "cheese"})
+    )
+    assert len(cheese_spans) > 0
+    for span in cheese_spans:
+        assert "secret" not in span["aria-label"]
+        assert "???" in span["aria-label"]
+
+    # Now log in as a registered user, still should be ???
+    viewer = UserFactory(team_name="Viewer")
+    client.force_login(viewer)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    star_spans = list(
+        soup.find_all("span", class_="achievement", attrs={"data-achievement": "star"})
+    )
+    assert len(star_spans) > 0
+    for span in star_spans:
+        assert "secret" not in span["aria-label"]
+        assert "???" in span["aria-label"]
+    cheese_spans = list(
+        soup.find_all("span", class_="achievement", attrs={"data-achievement": "cheese"})
+    )
+    assert len(cheese_spans) > 0
+    for span in cheese_spans:
+        assert "secret" not in span["aria-label"]
+        assert "???" in span["aria-label"]
+
+    # Now viewer solves supermeta secret
+    viewer.puzzle_state.has_supermeta_secret_solved = True
+    viewer.puzzle_state.save()
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    star_spans = list(
+        soup.find_all("span", class_="achievement", attrs={"data-achievement": "star"})
+    )
+    assert len(star_spans) > 0
+    for span in star_spans:
+        assert "secret" in span["aria-label"]
+        assert "???" not in span["aria-label"]
+    cheese_spans = list(
+        soup.find_all("span", class_="achievement", attrs={"data-achievement": "cheese"})
+    )
+    assert len(cheese_spans) > 0
+    for span in cheese_spans:
+        assert "secret" in span["aria-label"]
+        assert "???" not in span["aria-label"]
