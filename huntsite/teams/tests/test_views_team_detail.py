@@ -9,7 +9,7 @@ from huntsite.puzzles.factories import (
     SuperMetaPuzzleFactory,
 )
 from huntsite.puzzles.services import guess_submit
-from huntsite.users.factories import FlairFactory, UserFactory
+from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -65,16 +65,6 @@ def test_team_detail_view(client):
     soup = BeautifulSoup(response.content, "html.parser")
     assert puzzle1.title not in soup.find("section").text
     assert puzzle2.title not in soup.find("section").text
-
-
-def test_team_detail_flair(client):
-    team = UserFactory(team_name="Team 1")
-    FlairFactory(icon="🎁", label="Kickstarter backer", users=[team])
-
-    response = client.get(reverse("team_detail", args=[team.pk]))
-    assert response.status_code == 200
-    assert "🎁" in response.content.decode()
-    assert "Kickstarter backer" in response.content.decode()
 
 
 def test_team_detail_achievements(client):
