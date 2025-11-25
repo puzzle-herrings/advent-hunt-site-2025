@@ -101,7 +101,12 @@ def _calculate_ranks(
 def team_list(request):
     """View to display a list of all teams."""
 
-    teams = User.objects.filter_participants_or_user(request.user).with_flairs().all()
+    teams = (
+        User.objects.filter_participants_or_user(request.user)
+        .with_flairs()
+        .select_related("puzzle_state")
+        .all()
+    )
 
     teams_count = teams.count()
     if request.user.is_authenticated and not request.user.is_participant:
