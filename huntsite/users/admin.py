@@ -1,7 +1,6 @@
 from allauth.account.admin import EmailAddressAdmin as AllAuthEmailAddressAdmin
 from allauth.account.models import EmailAddress
 from django.contrib import admin, messages
-from django.utils.safestring import mark_safe
 from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
@@ -66,17 +65,6 @@ class TeamProfileAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     @admin.display(description="Team Name")
     def team_name(self, obj):
         return obj.user.team_name
-
-
-@admin.register(models.Flair)
-class FlairAdmin(admin.ModelAdmin):
-    list_display = ("icon_safe", "label", "order_by")
-    filter_horizontal = ("users",)
-
-    @admin.display(description="Icon")
-    @mark_safe
-    def icon_safe(self, obj):
-        return obj.icon
 
 
 @action_with_form(SendEmailAdminForm, description="Send email to selected email addresses")
