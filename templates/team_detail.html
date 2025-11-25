@@ -48,6 +48,12 @@
       <strong>Team Members:</strong> {{ team.profile.members }}
     </p>
   {% endif %}
+  {% if team.puzzle_state.has_any_achievements %}
+    <p class="is-size-5 block">
+      <span class="mr-4"><strong>Achievements:</strong></span>
+      {% include "partials/achievements.html" with this_user_puzzle_state=team.puzzle_state margin=1 %}
+    </p>
+  {% endif %}
   <h2 class="title is-2 block">Solves</h2>
   <p class="block">
     <strong>Total:</strong> {{ solves|length }}
