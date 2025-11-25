@@ -167,7 +167,13 @@ TEMPLATES = [
 if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL:
     # Debug toolbar
     INSTALLED_APPS.append("debug_toolbar")
-    MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
+    try:
+        # Insert after AuthenticationMiddleware
+        auth_index = MIDDLEWARE.index("django.contrib.auth.middleware.AuthenticationMiddleware")
+        MIDDLEWARE.insert(auth_index + 1, "debug_toolbar.middleware.DebugToolbarMiddleware")
+    except ValueError:
+        # Fallback: append if auth middleware not found
+        MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
 
 
 WSGI_APPLICATION = "project.wsgi.application"
