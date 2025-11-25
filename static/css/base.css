@@ -130,6 +130,9 @@
         U+1F50D, /* 🔍 */
         U+1F38F, /* 🎏 */
         U+1F512, /* 🔒 */
+        U+1F38A, /* 🎊 */
+        U+2B50,  /* ⭐ */
+        U+1F9C0, /* 🧀 */
         U+FE0F;
 }
 
@@ -406,6 +409,13 @@ footer.footer {
 .button.puzzle-unlock {
     color: var(--bulma-warning);
     background-color: var(--midnight-green);
+}
+
+/* Achievement badge */
+span.achievement {
+    line-height: 1rem;
+    font-size: 1.25em;
+    text-shadow: 0px 0px 4px var(--gunmetal);
 }
 
 /* Alpine.js x-cloak support */

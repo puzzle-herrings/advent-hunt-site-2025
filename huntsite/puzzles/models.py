@@ -589,20 +589,21 @@ class UserPuzzleState(models.Model):
     )
 
     meta_solve_count = models.PositiveIntegerField(default=0, editable=False)
-    has_supermeta_unlocked = models.BooleanField(default=False)
+    has_supermeta_unlocked = models.BooleanField(default=False, editable=False)
     has_supermeta_solved = models.BooleanField(default=False, editable=False)
     has_supermeta_secret_solved = models.BooleanField(default=False, editable=False)
+    submitted_supermeta_secret_early = models.BooleanField(default=False, editable=False)
 
-    has_discovered_secrets = models.BooleanField(default=False)
+    has_discovered_secrets = models.BooleanField(default=False, editable=False)
     secret_solve_count = models.PositiveIntegerField(default=0, editable=False)
-    has_secret_meta_unlocked = models.BooleanField(default=False)
-    has_secret_meta_solved = models.BooleanField(default=False)
+    has_secret_meta_unlocked = models.BooleanField(default=False, editable=False)
+    has_secret_meta_solved = models.BooleanField(default=False, editable=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name_plural = "User–Puzzle States"
+        verbose_name_plural = "User-Puzzle States"
 
     def __str__(self):
         return f"{self.user.team_name}"
@@ -614,6 +615,16 @@ class UserPuzzleState(models.Model):
             update_fields.add("updated_at")
             kwargs["update_fields"] = update_fields
         super().save(*args, **kwargs)
+
+    @property
+    def has_any_achievements(self) -> bool:
+        return any(
+            [
+                self.has_supermeta_solved,
+                self.has_supermeta_secret_solved,
+                self.submitted_supermeta_secret_early,
+            ]
+        )
 
 
 class Testsolve(models.Model):

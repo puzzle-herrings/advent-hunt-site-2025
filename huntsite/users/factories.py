@@ -69,24 +69,6 @@ class TeamProfileFactory(factory.django.DjangoModelFactory):
     members = factory.LazyFunction(team_members_text_factory)
 
 
-class FlairFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = "users.Flair"
-        skip_postgeneration_save = True
-
-    icon = factory.Faker("emoji")
-    label = factory.Faker("word")
-    order_by = factory.Sequence(lambda n: n)
-
-    @factory.post_generation
-    def users(obj, create, extracted, **kwargs):
-        if not create:
-            return
-        if extracted:
-            obj.users.add(*extracted)
-            obj.save()
-
-
 class EmailAddressFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = "account.EmailAddress"

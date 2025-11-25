@@ -21,8 +21,6 @@ PUZZLE_SOLVED_PROP = 0.75
 SECRET_SOLVED_PROP = 0.50
 INCORRECTED_GUESS_MAX = 10
 
-USER_FLAIR_PROP = 0.2
-
 PASSWORD = env.str("DEMO_DATA_PASSWORD", "hohohomerrychristmas!")
 
 
@@ -163,14 +161,6 @@ class Command(BaseCommand):
                 team_factories.UserFactory(
                     username=f"inactive{i}", password=PASSWORD, is_active=False
                 )
-
-            # Create a flair
-            logger.info("Creating flairs...")
-            team_factories.FlairFactory(
-                icon="🎁",
-                label="Kickstarter backer",
-                users=[user for user in users if random.random() < USER_FLAIR_PROP],
-            )
 
             # Make guesses
             logger.info("Creating guesses...")

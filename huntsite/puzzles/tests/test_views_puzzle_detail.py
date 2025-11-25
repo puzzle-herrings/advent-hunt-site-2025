@@ -272,40 +272,199 @@ def test_puzzle_detail_no_answer_in_source(client):
     client.force_login(user)
 
     puzzle1 = FeederPuzzleFactory(
-        answer="SECRET", available_at=timezone.now() - timezone.timedelta(days=1)
+        answer="FIRST ANSWER", available_at=timezone.now() - timezone.timedelta(days=1)
     )
     response = client.get(puzzle1.get_absolute_url())
     assert response.status_code == 200
-    assert puzzle1.answer not in response.content.decode()
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
 
+    # Second puzzle shouldn't affect this one
     puzzle2 = FeederPuzzleFactory(
-        answer="SECRET PHRASE", available_at=timezone.now() - timezone.timedelta(days=1)
+        answer="SECOND ANSWER", available_at=timezone.now() - timezone.timedelta(days=1)
     )
-    response = client.get(puzzle2.get_absolute_url())
+    guess_submit(puzzle=puzzle2, user=user, guess_text="FIRST ANSWER")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="SECOND ANSWER")
+
+    response = client.get(puzzle1.get_absolute_url())
     assert response.status_code == 200
-    assert puzzle2.answer not in response.content.decode()
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    # Second puzzle's answer also should not appear
+    assert "SECOND ANSWER" not in response.content.decode()
+    assert "SECONDANSWER" not in response.content.decode()
+    assert "second answer" not in response.content.decode()
+    assert "secondanswer" not in response.content.decode()
+
+    # Submit a wrong guess so that the guess table appears, still should not show answer
+    guess_submit(puzzle=puzzle1, user=user, guess_text="WRONG GUESS")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+
+    # Another user shouldn't affect this one
+    other_user = UserFactory()
+    guess_submit(puzzle=puzzle1, user=other_user, guess_text="FIRST ANSWER")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
 
 
 def test_puzzle_detail_no_intermediate_answer_in_source(client):
     """Puzzle detail should not include answer or intermediate answers in HTML source if not
     solved."""
-    puzzle = FeederPuzzleFactory(
-        answer="SECRET",
+    user = UserFactory()
+    client.force_login(user)
+
+    puzzle1 = FeederPuzzleFactory(
+        answer="FIRST ANSWER",
         available_at=timezone.now() - timezone.timedelta(days=1),
         intermediate_answers=["INTERMEDIATE A", "INTERMEDIATE B"],
     )
 
+    puzzle2 = FeederPuzzleFactory(
+        answer="SECOND ANSWER",
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        intermediate_answers=["INTERMEDIATE C", "INTERMEDIATE D"],
+    )
+
+    guess_submit(puzzle=puzzle2, user=user, guess_text="FIRST ANSWER")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="INTERMEDIATE C")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="INTERMEDIATE D")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="SECOND ANSWER")
+
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "INTERMEDIATE A" not in response.content.decode()
+    assert "INTERMEDIATEA" not in response.content.decode()
+    assert "intermediate a" not in response.content.decode()
+    assert "intermediatea" not in response.content.decode()
+    assert "INTERMEDIATE B" not in response.content.decode()
+    assert "INTERMEDIATEB" not in response.content.decode()
+    assert "intermediate b" not in response.content.decode()
+    assert "intermediateb" not in response.content.decode()
+
+    # Submit a wrong guess so that the guess table appears, still should not show answer
+    guess_submit(puzzle=puzzle1, user=user, guess_text="WRONG GUESS")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "INTERMEDIATE A" not in response.content.decode()
+    assert "INTERMEDIATEA" not in response.content.decode()
+    assert "intermediate a" not in response.content.decode()
+    assert "intermediatea" not in response.content.decode()
+    assert "INTERMEDIATE B" not in response.content.decode()
+    assert "INTERMEDIATEB" not in response.content.decode()
+    assert "intermediate b" not in response.content.decode()
+    assert "intermediateb" not in response.content.decode()
+
+    # Another user shouldn't affect this one
+    other_user = UserFactory()
+    guess_submit(puzzle=puzzle1, user=other_user, guess_text="INTERMEDIATE A")
+    guess_submit(puzzle=puzzle1, user=other_user, guess_text="INTERMEDIATE B")
+    guess_submit(puzzle=puzzle1, user=other_user, guess_text="FIRST ANSWER")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "INTERMEDIATE A" not in response.content.decode()
+    assert "INTERMEDIATEA" not in response.content.decode()
+    assert "intermediate a" not in response.content.decode()
+    assert "intermediatea" not in response.content.decode()
+    assert "INTERMEDIATE B" not in response.content.decode()
+    assert "INTERMEDIATEB" not in response.content.decode()
+    assert "intermediate b" not in response.content.decode()
+    assert "intermediateb" not in response.content.decode()
+
+
+def test_puzzle_detail_no_secret_answer_in_source(client):
+    """Puzzle detail should not include secret answer in HTML source if not solved."""
     user = UserFactory()
     client.force_login(user)
 
-    response = client.get(puzzle.get_absolute_url())
+    puzzle1 = FeederPuzzleFactory(
+        answer="FIRST ANSWER",
+        secret_answer="FIRST SECRET ANSWER",
+        available_at=timezone.now() - timezone.timedelta(days=1),
+    )
+
+    puzzle2 = FeederPuzzleFactory(
+        answer="SECOND ANSWER",
+        secret_answer="SECOND SECRET ANSWER",
+        available_at=timezone.now() - timezone.timedelta(days=1),
+    )
+
+    guess_submit(puzzle=puzzle2, user=user, guess_text="FIRST ANSWER")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="SECOND ANSWER")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="FIRST SECRET ANSWER")
+    guess_submit(puzzle=puzzle2, user=user, guess_text="SECOND SECRET ANSWER")
+
+    response = client.get(puzzle1.get_absolute_url())
     assert response.status_code == 200
-    assert puzzle.answer not in response.content.decode()
-    assert "SECRET" not in response.content.decode()
-    assert "INTERMEDIATE A" not in response.content.decode()
-    assert "INTERMEDIATEA" not in response.content.decode()
-    assert "INTERMEDIATE B" not in response.content.decode()
-    assert "INTERMEDIATEB" not in response.content.decode()
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "FIRST SECRET ANSWER" not in response.content.decode()
+    assert "FIRSTSECRETANSWER" not in response.content.decode()
+    assert "first secret answer" not in response.content.decode()
+    assert "firstsecretanswer" not in response.content.decode()
+
+    # Submit a wrong guess so that the guess table appears, still should not show secret answer
+    guess_submit(puzzle=puzzle1, user=user, guess_text="WRONG GUESS")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(class_="guess-list-table")
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "FIRST SECRET ANSWER" not in response.content.decode()
+    assert "FIRSTSECRETANSWER" not in response.content.decode()
+    assert "first secret answer" not in response.content.decode()
+    assert "firstsecretanswer" not in response.content.decode()
+
+    # Another user shouldn't affect this one
+    other_user = UserFactory()
+    guess_submit(puzzle=puzzle1, user=other_user, guess_text="FIRST ANSWER")
+    guess_submit(puzzle=puzzle1, user=other_user, guess_text="FIRST SECRET ANSWER")
+    response = client.get(puzzle1.get_absolute_url())
+    assert response.status_code == 200
+    assert "FIRST ANSWER" not in response.content.decode()
+    assert "FIRSTANSWER" not in response.content.decode()
+    assert "first answer" not in response.content.decode()
+    assert "firstanswer" not in response.content.decode()
+    assert "FIRST SECRET ANSWER" not in response.content.decode()
+    assert "FIRSTSECRETANSWER" not in response.content.decode()
+    assert "first secret answer" not in response.content.decode()
+    assert "firstsecretanswer" not in response.content.decode()
 
 
 def test_puzzle_detail_meta_note_displayed(client, settings):

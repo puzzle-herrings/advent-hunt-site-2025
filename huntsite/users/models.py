@@ -6,7 +6,6 @@ from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DefaultUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Prefetch
 
 
 class UserQuerySet(models.QuerySet):
@@ -14,9 +13,6 @@ class UserQuerySet(models.QuerySet):
 
     def with_profile(self):
         return self.select_related("profile")
-
-    def with_flairs(self):
-        return self.prefetch_related(Prefetch("flairs", queryset=Flair.objects.all()))
 
     def with_puzzle_state(self):
         return self.select_related("puzzle_state")
@@ -164,16 +160,6 @@ class TeamProfile(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-
-class Flair(models.Model):
-    icon = models.CharField(max_length=1023, blank=False)
-    label = models.CharField(max_length=255, blank=False)
-    order_by = models.IntegerField(default=0)
-    users = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="flairs", blank=True)
-
-    class Meta:
-        ordering = ("order_by",)
 
 
 class EmailRecord(models.Model):
