@@ -78,7 +78,7 @@ div.splash-mask.live {
     height: 100%;
 }
 
-.live-splash-layer {
+.live-splash-layer, .live-splash-layer source, .live-splash-layer img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -95,31 +95,13 @@ div.splash-mask.live {
     z-index: 20;
 }
 
-.live-splash-layer#live-splash-chaos-page-1 {
-    z-index: 30;
-}
-
-.live-splash-layer#live-splash-chaos-page-2 {
-    z-index: 30;
-}
-.live-splash-layer#live-splash-chaos-chaos {
-    z-index: 30;
-}
-.live-splash-layer#live-splash-scientist {
-    z-index: 30;
-}
-.live-splash-layer#live-splash-stickyfingers {
-    z-index: 30;
-}
-
-.live-splash-animation-group-1 {
+.live-splash-layer#live-splash-foreground-chaos {
     z-index: 30;
     animation:
         live-splash-bob-1 2s ease-in-out infinite;
 }
-
-.live-splash-animation-group-2 {
-    z-index: 40;
+.live-splash-layer#live-splash-foreground-scientist {
+    z-index: 30;
     animation:
         live-splash-bob-2 2s ease-in-out infinite;
 }
