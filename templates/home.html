@@ -48,47 +48,164 @@
 </div>
 {% endpartialdef live_content %}
 {% block header_extra %}
-  {# djlint: off #}
-  <link rel="preload"
-    fetchpriority="high"
-    as="image"
-    type="image/avif"
-    imagesrcset="{% static 'images/airplane-960w.avif' %} 960w,
-                 {% static 'images/airplane-1920w.avif' %} 1920w,
-                 {% static 'images/airplane-2880w.avif' %} 2880w"
-    imagesizes="(max-width: 960px) 100vw, 960px" />
-  {# djlint: on #}
+  {% if hunt_state <= HuntState.PREHUNT %}
+    {# djlint: off #}
+    <link rel="preload"
+      fetchpriority="high"
+      as="image"
+      type="image/avif"
+      href="{% static 'images/airplane-960w.avif' %}"
+      imagesrcset="{% static 'images/airplane-960w.avif' %} 960w,
+                  {% static 'images/airplane-1920w.avif' %} 1920w,
+                  {% static 'images/airplane-2880w.avif' %} 2880w"
+      imagesizes="(max-width: 960px) 100vw, 960px" />
+    {# djlint: on #}
+  {% else %}
+    {# djlint: off #}
+    <link rel="preload"
+      fetchpriority="high"
+      as="image"
+      type="image/avif"
+      href="{% static 'images/live_splash_foreground_chaos_wide-1088w.avif' %}"
+      imagesrcset="{% static 'images/live_splash_foreground_chaos_wide-1088w.avif' %} 1088w,
+                  {% static 'images/live_splash_foreground_chaos_wide-2175w.avif' %} 2175w"
+      imagesizes="(min-width: 1216px) 971px,
+                  (min-width: 1024px) 864px,
+                  100vw" />
+    <link rel="preload"
+      fetchpriority="high"
+      as="image"
+      type="image/avif"
+      href="{% static 'images/live_splash_foreground_scientist_wide-1088w.avif' %}"
+      imagesrcset="{% static 'images/live_splash_foreground_scientist_wide-1088w.avif' %} 1088w,
+                  {% static 'images/live_splash_foreground_scientist_wide-2175w.avif' %} 2175w"
+      imagesizes="(min-width: 1216px) 971px,
+                  (min-width: 1024px) 864px,
+                  100vw" />
+    {# djlint: on #}
+  {% endif %}
+  <link href="{% static 'css/home.css' %}" rel="stylesheet" />
 {% endblock header_extra %}
 {% block body %}
-  <link href="{% static 'css/home.css' %}" rel="stylesheet" />
-  <section class="hero is-primary">
-    <div class="hero-body container">
-      {% include "partials/announcement_message.html" %}
-      {% include "partials/messages.html" %}
-      <p class="has-text-centered block">
-        <span class="is-size-5">Peppermint Herrings 🎏 present...</span>
-      </p>
-      <h1 class="title home-title has-text-centered block">
-        <span><span class="home-title-small">the</span> Advent Puzzle Hunt 2025</span>
-      </h1>
-      <div class="is-flex is-justify-content-center is-align-items-center block">
-        <div class="splash-mask">
-          <picture class="splash-image">
-            <source type="image/avif"
-                    srcset="{% static 'images/airplane-960w.avif' %} 960w,
-                            {% static 'images/airplane-1920w.avif' %} 1920w,
-                            {% static 'images/airplane-2880w.avif' %} 2880w"
-                    sizes="(max-width: 960px) 100vw,
-                           960px" />
-            <img src="{% static 'images/airplane-960w.jpg' %}"
-                 width="960"
-                 height="593"
-                 alt="Pen-and-ink drawing of an airplane.">
-          </picture>
+  {% if hunt_state <= HuntState.PREHUNT %}
+    <section class="hero is-primary">
+      <div class="hero-body container">
+        {% include "partials/announcement_message.html" %}
+        {% include "partials/messages.html" %}
+        <p class="has-text-centered block">
+          <span class="is-size-5">Peppermint Herrings 🎏 present...</span>
+        </p>
+        <h1 class="title home-title has-text-centered block">
+          <span><span class="small">the</span> Advent Puzzle Hunt 2025</span>
+        </h1>
+        <div class="is-flex is-justify-content-center is-align-items-center block">
+          <div class="splash-mask prehunt">
+            <picture class="splash-image">
+              <source type="image/avif"
+                      srcset="{% static 'images/airplane-960w.avif' %} 960w,
+                              {% static 'images/airplane-1920w.avif' %} 1920w,
+                              {% static 'images/airplane-2880w.avif' %} 2880w"
+                      sizes="(max-width: 960px) 100vw,
+                             960px" />
+              <img src="{% static 'images/airplane-960w.jpg' %}"
+                   width="960"
+                   height="593"
+                   alt="Pen-and-ink drawing of an airplane.">
+            </picture>
+          </div>
         </div>
       </div>
+    </section>
+    <div class="snowflakes drifting" aria-hidden="true" x-data>
+      <template x-for="i in 12">
+        <div class="snowflake">
+          <div class="inner">❅</div>
+        </div>
+      </template>
     </div>
-  </section>
+  {% else %}
+    <section class="hero is-primary">
+      <div class="hero-body container">
+        {% include "partials/announcement_message.html" %}
+        {% include "partials/messages.html" %}
+        <p class="has-text-centered block mb-6">
+          <span class="is-size-5">Peppermint Herrings 🎏 present...</span>
+        </p>
+        <div class="has-text-centered block">
+          <h1 class="title home-title is-size-2 mb-1">
+            <span><span class="small">the</span> Advent Puzzle Hunt 2025</span>
+          </h1>
+          <h1 class="title home-title">
+            <span>Penguin Pandemonium!</span>
+          </h1>
+        </div>
+        <div class="is-flex is-justify-content-center is-align-items-center block">
+          <div class="splash-mask live">
+            <div class="live-splash-stack">
+              <picture id="live-splash-background" class="live-splash-layer">
+                <source type="image/avif"
+                        srcset="{% static 'images/live_splash_background_wide-1088w.avif' %} 1088w,
+                                {% static 'images/live_splash_background_wide-2175w.avif' %} 2175w"
+                        sizes="(min-width: 1216px) 971px,
+                               (min-width: 1024px) 864px,
+                               100vw" />
+                <img src="{% static 'images/live_splash_background_wide-1088w.jpg' %}"
+                     width="1088"
+                     height="600"
+                     alt=""
+                     aria-hidden="true">
+              </picture>
+              <picture id="live-splash-midground" class="live-splash-layer">
+                <source type="image/avif"
+                        srcset="{% static 'images/live_splash_midground_wide-1088w.avif' %} 1088w,
+                                {% static 'images/live_splash_midground_wide-2175w.avif' %} 2175w"
+                        sizes="(min-width: 1216px) 971px,
+                               (min-width: 1024px) 864px,
+                               100vw" />
+                <img src="{% static 'images/live_splash_midground_wide-1088w.png' %}"
+                     width="1088"
+                     height="600"
+                     alt=""
+                     aria-hidden="true">
+              </picture>
+              <picture id="live-splash-foreground-chaos" class="live-splash-layer">
+                <source type="image/avif"
+                        srcset="{% static 'images/live_splash_foreground_chaos_wide-1088w.avif' %} 1088w,
+                                {% static 'images/live_splash_foreground_chaos_wide-2175w.avif' %} 2175w"
+                        sizes="(min-width: 1216px) 971px,
+                               (min-width: 1024px) 864px,
+                               100vw" />
+                <img src="{% static 'images/live_splash_foreground_chaos_wide-1088w.png' %}"
+                     width="1088"
+                     height="600"
+                     alt=""
+                     aria-hidden="true">
+              </picture>
+              <picture id="live-splash-foreground-scientist" class="live-splash-layer">
+                <source type="image/avif"
+                        srcset="{% static 'images/live_splash_foreground_scientist_wide-1088w.avif' %} 1088w,
+                                {% static 'images/live_splash_foreground_scientist_wide-2175w.avif' %} 2175w"
+                        sizes="(min-width: 1216px) 971px,
+                               (min-width: 1024px) 864px,
+                               100vw" />
+                <img src="{% static 'images/live_splash_foreground_scientist_wide-1088w.png' %}"
+                     width="1088"
+                     height="600"
+                     alt="A scientist chases two penguins who have stolen research papers and a briefcase, while a third penguin is pulling on his lab coat.">
+              </picture>
+              <div class="snowflakes falling" aria-hidden="true" x-data>
+                <template x-for="i in 12">
+                  <div class="snowflake">
+                    <div class="inner">❅</div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
   <section class="section in-front">
     <div class="container">
       {% if hunt_state == HuntState.PREHUNT %}
@@ -122,44 +239,6 @@
       </div>
     </div>
   </section>
-  <div class="snowflakes" aria-hidden="true">
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-    <div class="snowflake">
-      <div class="inner">❅</div>
-    </div>
-  </div>
   <!--Keep scrolling indicator -->
   <div class="keep-scrolling is-flex is-flex-direction-column is-justify-content-end has-text-white">
     <div class="has-text-centered keep-scrolling-chevron is-size-4">

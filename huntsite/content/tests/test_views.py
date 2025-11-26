@@ -54,6 +54,42 @@ def test_home_page_story_content(client, settings):
     assert "This is the live story preview." in response.content.decode()
 
 
+def test_home_page_splash_image(client, settings):
+    """Splash image changes based on hunt state."""
+    # Prehunt
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.select_one(".splash-mask.prehunt")
+    assert soup.select_one(".snowflakes.drifting")
+    assert not soup.select_one(".splash-mask.live")
+    assert not soup.select_one(".snowflakes.falling")
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.select_one(".splash-mask.prehunt")
+    assert not soup.select_one(".snowflakes.drifting")
+    assert soup.select_one(".splash-mask.live")
+    assert soup.select_one(".snowflakes.falling")
+
+    # Hunt ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.select_one(".splash-mask.prehunt")
+    assert not soup.select_one(".snowflakes.drifting")
+    assert soup.select_one(".splash-mask.live")
+    assert soup.select_one(".snowflakes.falling")
+
+
 def test_about_page(client):
     AboutEntryFactory(
         title="But do you recall the most famous reindeer of all?",
