@@ -1,5 +1,9 @@
 body { position: relative; }
 
+.hero-body {
+    min-height: calc(100vh - 3.25rem);
+}
+
 h1.home-title {
     font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
     font-size: 4.5rem;
