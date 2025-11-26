@@ -1,6 +1,7 @@
 body { position: relative; }
 
 .hero-body {
+    /* Subtract navbar height (3.25rem in Bulma) to fill viewport below navbar */
     min-height: calc(100vh - 3.25rem);
 }
 
