@@ -165,3 +165,11 @@ class PuzzleAttributionsEntryFactory(factory.django.DjangoModelFactory):
 
     puzzle = factory.SubFactory(PuzzleFactory)
     content = factory.LazyFunction(attributions_entry_content_factory)
+
+
+class TestsolveFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "puzzles.Testsolve"
+
+    puzzle = factory.SubFactory(PuzzleFactory)
+    user = factory.SubFactory("huntsite.users.factories.UserFactory")

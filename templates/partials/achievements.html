@@ -1,18 +1,12 @@
-{% if this_user_puzzle_state.has_supermeta_solved %}
+{% if this_user_puzzle_state.has_supermeta_solved and not exclude_has_supermeta_solved %}
   <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
         data-achievement="confetti"
         data-tts
         aria-label="Solved finale and completed the hunt!">🎊</span>
 {% endif %}
-{% if this_user_puzzle_state.has_supermeta_secret_solved %}
+{% if this_user_puzzle_state.has_supermeta_secret_solved and not exclude_has_supermeta_secret_solved %}
   <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
         data-achievement="star"
         data-tts
         aria-label="{% if user_puzzle_state.has_supermeta_secret_solved %}Found the secret ending!{% else %}???{% endif %}">⭐</span>
-{% endif %}
-{% if this_user_puzzle_state.submitted_supermeta_secret_early %}
-  <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
-        data-achievement="cheese"
-        data-tts
-        aria-label="{% if user_puzzle_state.has_supermeta_secret_solved %}Submitted the secret answer to the finale before going on a Side Quest.{% else %}???{% endif %}">🧀</span>
 {% endif %}

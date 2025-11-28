@@ -20,6 +20,7 @@ PUZZLE_STARTED_PROP = 0.6
 PUZZLE_SOLVED_PROP = 0.75
 SECRET_SOLVED_PROP = 0.50
 INCORRECTED_GUESS_MAX = 10
+TESTSOLVE_PROP = 0.3
 
 PASSWORD = env.str("DEMO_DATA_PASSWORD", "hohohomerrychristmas!")
 
@@ -105,8 +106,9 @@ class Command(BaseCommand):
             )
 
             # Create metapuzzles
+            metas = []
             for i, icon in enumerate(["🤶", "🦌", "🧸", "☃️"]):
-                puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i + 1)
+                metas.append(puzzle_factories.MetaPuzzleFactory(icon=icon, meta_index=i + 1))
 
             # Create the secret meta
             secret_meta = puzzle_factories.SecretMetaPuzzleFactory(icon="❓")
@@ -116,7 +118,7 @@ class Command(BaseCommand):
                 puzzle_factories.IntermediateAnswerFactory(puzzle=secret_meta)
 
             # Create the supermeta
-            puzzle_factories.SuperMetaPuzzleFactory(icon="🎅")
+            supermeta = puzzle_factories.SuperMetaPuzzleFactory(icon="🎅")
 
             # Test users
             logger.info("Creating test users...")
@@ -164,7 +166,7 @@ class Command(BaseCommand):
 
             # Make guesses
             logger.info("Creating guesses...")
-            for user in tqdm(users):
+            for user in tqdm(users + past_testers):
                 if random.random() > ANY_PROGRESS_PROP:
                     # This user has no progress, skip
                     continue
@@ -189,6 +191,32 @@ class Command(BaseCommand):
                             puzzle_services.guess_submit(
                                 puzzle=puzzle, user=user, guess_text=puzzle.secret_answer
                             )
+
+            # Create testsolves for past testers
+            logger.info("Creating test solves for past testers...")
+            for user in tqdm(past_testers):
+                for puzzle in puzzles:
+                    if user == past_testers[0]:
+                        # First past tester tested all puzzles
+                        puzzle_factories.TestsolveFactory(puzzle=puzzle, user=user)
+                    elif random.random() < TESTSOLVE_PROP:
+                        puzzle_factories.TestsolveFactory(puzzle=puzzle, user=user)
+            for puzzle in metas + [secret_meta, supermeta]:
+                puzzle_factories.TestsolveFactory(puzzle=puzzle, user=past_testers[0])
+
+            # First past tester solved all puzzles
+            for puzzle in puzzles + metas + [secret_meta, supermeta]:
+                puzzle_services.guess_submit(
+                    puzzle=puzzle,
+                    user=past_testers[0],
+                    guess_text=puzzle.answer,
+                )
+                if puzzle.secret_answer:
+                    puzzle_services.guess_submit(
+                        puzzle=puzzle,
+                        user=past_testers[0],
+                        guess_text=puzzle.secret_answer,
+                    )
 
             # Make content
             logger.info("Creating about page content...")

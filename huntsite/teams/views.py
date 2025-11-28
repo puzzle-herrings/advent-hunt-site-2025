@@ -11,7 +11,7 @@ from django.views.decorators.http import require_safe
 
 from huntsite.content.models import StoryContent
 from huntsite.puzzles import models as puzzle_models
-from huntsite.users.models import User
+from huntsite.users.models import PastTester, User
 from huntsite.users.utils import is_organizer
 
 
@@ -95,6 +95,15 @@ def _calculate_ranks(
     return {
         team_id: RankEntry(key, ranks_map.get(key)) for team_id, key in rank_keys_by_team.items()
     }
+
+
+class PastTesterLeaderboardEntry(NamedTuple):
+    team: PastTester
+    solved_ids: list[int]
+    meta_solve_count: int
+    testsolved_ids: list[int]
+    tested_meta_count: int
+    tested_supermeta: bool = False
 
 
 @require_safe
@@ -192,12 +201,56 @@ def team_list(request):
         ),
     )
 
+    ## Past Tester leaderboard
+    past_testers = PastTester.objects.with_puzzle_state().all()
+    past_tester_solves = (
+        puzzle_models.Solve.objects.filter(user__was_tester=True)
+        # Exclude secret solves
+        .exclude(is_secret=True)
+        # Exclude non-standard puzzles
+        .filter(puzzle__puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES)
+        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+    )
+    past_tester_testsolves = puzzle_models.Testsolve.objects.annotate(
+        puzzle_type=F("puzzle__puzzle_type")
+    ).all()
+    past_tester_solves_by_team = defaultdict(list)
+    past_tester_meta_solve_count_by_team = defaultdict(int)
+    for solve in past_tester_solves:
+        past_tester_solves_by_team[solve.user_id].append(solve.puzzle_id)
+        if solve.puzzle_type == puzzle_models.PuzzleType.META:
+            past_tester_meta_solve_count_by_team[solve.user_id] += 1
+    past_tester_testsolves_by_team = defaultdict(list)
+    past_tester_tested_meta_count_by_team = defaultdict(int)
+    past_tester_tested_supermeta_by_team = defaultdict(bool)
+    for testsolve in past_tester_testsolves:
+        past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
+        if testsolve.puzzle_type == puzzle_models.PuzzleType.META:
+            past_tester_tested_meta_count_by_team[testsolve.user_id] += 1
+        if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            past_tester_tested_supermeta_by_team[testsolve.user_id] = True
+    past_tester_leaderboard_data = sorted(
+        (
+            PastTesterLeaderboardEntry(
+                team=team,
+                solved_ids=past_tester_solves_by_team[team.id],
+                meta_solve_count=past_tester_meta_solve_count_by_team[team.id],
+                testsolved_ids=past_tester_testsolves_by_team[team.id],
+                tested_meta_count=past_tester_tested_meta_count_by_team[team.id],
+                tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
+            )
+            for team in past_testers
+        ),
+        key=lambda entry: entry.team.team_name,
+    )
+
     context = {
         "teams_count": teams_count,
         "feeders": feeders,
         "metas": metas,
         "supermeta": supermeta,
         "leaderboard_data": leaderboard_data,
+        "past_tester_leaderboard_data": past_tester_leaderboard_data,
     }
 
     return TemplateResponse(request, "team_list.html", context)
