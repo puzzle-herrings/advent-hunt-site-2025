@@ -424,3 +424,6 @@ span.achievement {
 
 /* Alpine.js x-cloak support */
 [x-cloak] { display: none !important; }
+
+/* Adjust Django Debug Toolbar for navbar height */
+#djDebugToolbarHandle { top: 4rem !important; }
