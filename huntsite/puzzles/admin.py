@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import Count, Exists, OuterRef
 from django.utils.safestring import mark_safe
 
 from huntsite.core.admin import UneditableAsReadOnlyAdminMixin
@@ -46,24 +47,91 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         CannedHintInline,
         PuzzleAttributionsEntryInline,
     )
-    list_display = ("symbol", "puzzle_type", "title", "page", "answer", "secret_answer")
-    list_display_links = ("title",)
+    list_display = (
+        "symbol",
+        "puzzle_type",
+        "title_nobreak",
+        "page",
+        "answer_nobreak",
+        "secret_answer_nobreak",
+        "available_at",
+        "canned_hints_available_at",
+        "canned_hints_count",
+        "intermediate_answers_count",
+        "has_clipboard_data",
+        "external_links_count",
+        "errata_count",
+        "guess_limit_count",
+        "guess_limit_hours",
+    )
+    list_display_links = ("title_nobreak",)
     ordering = ("order_by",)
     readonly_fields = ("page",)
 
-    @admin.display(description="View puzzle", ordering="order_by")
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        qs = qs.annotate(
+            intermediate_answers_count=Count("intermediate_answers", distinct=True),
+            has_clipboard_data=Exists(
+                models.ClipboardData.objects.filter(puzzle_id=OuterRef("pk"))
+            ),
+            external_links_count=Count("external_links", distinct=True),
+            canned_hints_count=Count("canned_hints", distinct=True),
+            errata_count=Count("errata", distinct=True),
+        )
+        return qs
+
+    @admin.display(description="", ordering="order_by")
+    @mark_safe
+    def symbol(self, obj):
+        return obj.symbol
+
+    @admin.display(description="Title", ordering="title")
+    @mark_safe
+    def title_nobreak(self, obj):
+        # url = "/admin/puzzles/puzzle/{}/change/".format(obj.id)
+        # return f'<a style="white-space: nowrap;" href="{url}">{obj.title}</a>'
+        return f'<span style="white-space: nowrap;">{obj.title}</span>'
+
+    @admin.display(description="View", ordering="order_by")
     @mark_safe
     def page(self, obj):
         return (
             f'<a href="{obj.get_absolute_url()}" style="font-weight: 500;" target="_blank">'
-            'View puzzle <i class="bi bi-box-arrow-up-right"></i>'
+            'View&nbsp;<i class="bi bi-box-arrow-up-right"></i>'
             "</a>"
         )
 
-    @admin.display(description="Symbol", ordering="order_by")
+    @admin.display(description="Answer", ordering="answer")
     @mark_safe
-    def symbol(self, obj):
-        return obj.symbol
+    def answer_nobreak(self, obj):
+        return f'<span style="white-space: nowrap;">{obj.answer}</span>'
+
+    @admin.display(description="Secret Answer", ordering="secret_answer")
+    @mark_safe
+    def secret_answer_nobreak(self, obj):
+        return f'<span style="white-space: nowrap;">{obj.secret_answer}</span>'
+
+    @admin.display(description="Intermediates", ordering="intermediate_answers_count")
+    def intermediate_answers_count(self, obj):
+        return obj.intermediate_answers_count if obj.intermediate_answers_count else ""
+
+    @admin.display(description="Canned Hints", ordering="canned_hints_count")
+    def canned_hints_count(self, obj):
+        return obj.canned_hints_count if obj.canned_hints_count else ""
+
+    @admin.display(description="Links", ordering="external_links_count")
+    def external_links_count(self, obj):
+        return obj.external_links_count if obj.external_links_count else ""
+
+    @admin.display(description="Errata", ordering="errata_count")
+    def errata_count(self, obj):
+        return obj.errata_count if obj.errata_count else ""
+
+    @admin.display(description="Clipboard", ordering="has_clipboard_data")
+    @mark_safe
+    def has_clipboard_data(self, obj):
+        return "☑️" if obj.has_clipboard_data else ""
 
     def get_fieldsets(self, request, obj=None):
         fs = [(None, {"fields": ("page",) + models.Puzzle._BASE_FIELDS})]
