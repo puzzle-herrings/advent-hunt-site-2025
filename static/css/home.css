@@ -9,7 +9,7 @@ h1.home-title {
     font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
     font-size: clamp(2.5rem, 12vw, 4.5rem);
     font-weight: 400;
-    color: var(--bulma-primary-invert)
+    color: var(--bulma-primary-invert);
 }
 
 h1.home-title.subtitle {
