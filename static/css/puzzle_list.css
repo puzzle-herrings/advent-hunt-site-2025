@@ -118,3 +118,8 @@
 .tag.meta-tag {
     min-width: 53px;
 }
+
+.puzzle-list {
+    max-width: 100%;
+    overflow-x: scroll;
+}

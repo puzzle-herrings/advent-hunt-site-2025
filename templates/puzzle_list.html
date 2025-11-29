@@ -274,67 +274,69 @@
   {% if hunt_state >= HuntState.LIVE %}
     <div class="columns">
       <div class="column">
-        <h2 class="title is-2 block">List of Puzzles</h2>
-        <table id="puzzle-list" class="table block">
-          <tbody>
-            {% for puzzle in puzzles_map.values %}
-              {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
-                <tr id="list-row-{{ puzzle.natural_key_slug }}">
-                  <td scope="row" class="has-text-right">
-                    {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
-                      <div class="has-text-centered">{{ puzzle.symbol_spoilerfree }}</div>
-                    {% else %}
-                      {{ puzzle.symbol }}
+        <div class="puzzle-list">
+          <h2 class="title is-2 block">List of Puzzles</h2>
+          <table id="puzzle-list" class="table block">
+            <tbody>
+              {% for puzzle in puzzles_map.values %}
+                {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
+                  <tr id="list-row-{{ puzzle.natural_key_slug }}">
+                    <td scope="row" class="has-text-right">
+                      {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
+                        <div class="has-text-centered">{{ puzzle.symbol_spoilerfree }}</div>
+                      {% else %}
+                        {{ puzzle.symbol }}
+                      {% endif %}
+                    </td>
+                    <td class="puzzle-name">
+                      {% if puzzle.is_supermeta and not puzzle.is_visible %}
+                        <span class="tag meta-tag is-primary mr-2"><b>Finale</b></span>
+                        <span data-tts="right"
+                              aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
+                      {% else %}
+                        <a class="is-flex" href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                          {# djlint:off #}
+                          {% if puzzle.is_meta %}<span class="tag meta-tag is-success mr-2"><b>Meta</b></span>{% endif %}
+                          {% if puzzle.is_secret_meta %}<span class="tag meta-tag is-success mr-2"><b>Secret</b></span>{% endif %}
+                          {% if puzzle.is_supermeta %}<span class="tag meta-tag is-success mr-2"><b>Finale</b></span>{% endif %}
+                          <span>
+                            {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+                              <strong>{{ puzzle.title }}</strong>
+                            {% else %}
+                              {{ puzzle.title }}
+                            {% endif %}
+                          </span>
+                          {# djlint:on #}
+                        </a>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {# djlint:off #}
+                      {% if puzzle.is_solved %}<div class="is-flex"><span class="mr-2">✅</span> <p><span class="answer ml-0 mr-0">{{ puzzle.answer }}</span></p></div>{% endif %}
+                      {# djlint:on #}
+                    </td>
+                    {% if hunt_state >= HuntState.ENDED %}
+                      <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
+                      <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
                     {% endif %}
-                  </td>
-                  <td class="puzzle-name">
-                    {% if puzzle.is_supermeta and not puzzle.is_visible %}
-                      <span class="tag meta-tag is-primary mr-2"><b>Finale</b></span>
-                      <span data-tts="right"
-                            aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
-                    {% else %}
-                      <a class="is-flex" href="{{ puzzle.get_absolute_url }}" rel="nofollow">
-                        {# djlint:off #}
-                        {% if puzzle.is_meta %}<span class="tag meta-tag is-success mr-2"><b>Meta</b></span>{% endif %}
-                        {% if puzzle.is_secret_meta %}<span class="tag meta-tag is-success mr-2"><b>Secret</b></span>{% endif %}
-                        {% if puzzle.is_supermeta %}<span class="tag meta-tag is-success mr-2"><b>Finale</b></span>{% endif %}
-                        <span>
-                          {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
-                            <strong>{{ puzzle.title }}</strong>
-                          {% else %}
-                            {{ puzzle.title }}
-                          {% endif %}
-                        </span>
-                        {# djlint:on #}
-                      </a>
-                    {% endif %}
-                  </td>
-                  <td>
-                    {# djlint:off #}
-                {% if puzzle.is_solved %}<div class="is-flex"><span class="mr-2">✅</span> <p><span class="answer ml-0 mr-0">{{ puzzle.answer }}</span></p></div>{% endif %}
-                    {# djlint:on #}
-                  </td>
-                  {% if hunt_state >= HuntState.ENDED %}
-                    <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
-                    <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
-                  {% endif %}
-                  <td>
-                    {% if puzzle.is_secret_solved %}
-                      <div class="is-flex">
-                        <span class="mr-2">🔍</span>
-                        <p>
-                          <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
-                        </p>
-                      </div>
-                    {% endif %}
-                  </td>
-                </tr>
-              {% endif %}
-            {% endfor %}
-          </tbody>
-        </table>
+                    <td>
+                      {% if puzzle.is_secret_solved %}
+                        <div class="is-flex">
+                          <span class="mr-2">🔍</span>
+                          <p>
+                            <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
+                          </p>
+                        </div>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="column is-narrow-tablet is-full-mobile">
+      <div class="column is-narrow">
         <div class="sidebar-wrapper">
           <picture class="sidebar-image">
             <source type="image/avif"
