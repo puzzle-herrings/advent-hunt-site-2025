@@ -74,7 +74,7 @@
               {{ solve.puzzle.symbol }}
             {% elif solve.puzzle.is_meta %}
               {{ solve.puzzle.symbol_spoilerfree }}
-            {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_unlocked_supermeta %}
+            {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
               {{ solve.puzzle.symbol_spoilerfree }}
             {% else %}
               {{ solve.puzzle.symbol }}
@@ -85,7 +85,7 @@
               <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
             {% elif solve.puzzle.is_meta %}
               Metapuzzle
-            {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_unlocked_supermeta %}
+            {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
               Finale
             {% else %}
               <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>

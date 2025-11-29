@@ -9,7 +9,7 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.services import guess_submit
+from huntsite.puzzles.services import guess_submit, supermeta_unlock
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -402,9 +402,11 @@ def test_team_detail_view_supermeta_solves(client, settings):
 
     team = UserFactory(team_name="Team")
     viewer = UserFactory(team_name="Team Viewer")
+    viewer_unlocked_supermeta = UserFactory(team_name="Team Viewer Unlocked")
     organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
 
     guess_submit(puzzle=supermeta, user=team, guess_text=supermeta.answer)
+    supermeta_unlock(viewer_unlocked_supermeta)
 
     # LIVE HUNT
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
@@ -442,6 +444,18 @@ def test_team_detail_view_supermeta_solves(client, settings):
     puzzle_title_cell = rows[0].find("td", class_="puzzle-title")
     assert puzzle_title_cell.text.strip() == "Finale"
     assert not puzzle_title_cell.find("a")
+
+    # Viewer who has unlocked supermeta inspects Team, can see symbol and title
+    client.force_login(viewer_unlocked_supermeta)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that has symbol and title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol in solve_table_body.text
+    assert supermeta.title in solve_table_body.text
 
     # Team views as self, can see symbol and title
     client.force_login(team)
