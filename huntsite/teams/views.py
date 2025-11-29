@@ -26,6 +26,11 @@ def team_detail(request, pk: int):
         user_queryset = User.objects.filter_participants_or_user(request.user)
     team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
 
+    context = {
+        "team": team,
+        "is_self": request.user == team,
+    }
+
     solves = puzzle_models.Solve.objects.filter(user=team).select_related("puzzle")
 
     # Viewing self or is organizer, include all
@@ -51,11 +56,7 @@ def team_detail(request, pk: int):
             | Q(puzzle_id__in=self_secret_solves)
         )
 
-    context = {
-        "team": team,
-        "solves": solves,
-        "is_self": request.user == team,
-    }
+    context["solves"] = solves.order_by("-created_at")
     return TemplateResponse(request, "team_detail.html", context)
 
 

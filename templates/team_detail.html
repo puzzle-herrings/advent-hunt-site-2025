@@ -59,7 +59,17 @@
     <tbody>
       {% for solve in solves %}
         <tr id="solve-{% if solve.is_secret %}secret-{% endif %}{{ solve.puzzle.natural_key_slug }}">
-          <td>{{ solve.puzzle.symbol }}</td>
+          <td {% if solve.puzzle.is_feeder %}class="has-text-right"{% else %}class="has-text-centered"{% endif %}>
+            {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
+              {{ solve.puzzle.symbol }}
+            {% elif solve.puzzle.is_meta %}
+              {{ solve.puzzle.symbol_spoilerfree }}
+            {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_unlocked_supermeta %}
+              {{ solve.puzzle.symbol_spoilerfree }}
+            {% else %}
+              {{ solve.puzzle.symbol }}
+            {% endif %}
+          </td>
           <td>
             {% if solve.is_secret %}
               <span data-tts aria-label="Secret answer">🔍</span>
@@ -68,9 +78,17 @@
             {% endif %}
           </td>
           <td>
-            <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
+            {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
+              <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
+            {% elif solve.puzzle.is_meta %}
+              Metapuzzle
+            {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_unlocked_supermeta %}
+              Finale
+            {% else %}
+              <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
+            {% endif %}
           </td>
-          {% if is_self %}
+          {% if is_self or request.user.is_organizer %}
             <td>{% include "partials/timestamp.html" with value=solve.created_at %}</td>
           {% endif %}
         </tr>
