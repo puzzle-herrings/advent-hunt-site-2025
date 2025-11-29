@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
+{% load static %}
 {% block title %}
   {{ team.team_name|truncatechars:36 }} | {{ META_TITLE }} | {{ META_TITLE }}
 {% endblock title %}
@@ -10,6 +11,7 @@
   <meta name="robots" content="noindex">
   <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
         rel="stylesheet" />
+  <link href="{% static 'css/tooltips-override.css' %}" rel="stylesheet" />
 {% endblock header_extra %}
 {% block content %}
   {% if is_self %}
@@ -64,9 +66,9 @@
         <tr id="solve-{% if solve.is_secret %}secret-{% endif %}{{ solve.puzzle.natural_key_slug }}">
           <td class="solve-indicator">
             {% if solve.is_secret %}
-              <span data-tts aria-label="Secret answer">🔍</span>
+              <span data-tts="up-left" aria-label="Secret answer">🔍</span>
             {% else %}
-              <span aria-label="Regular answer">✅</span>
+              <span>✅</span>
             {% endif %}
           </td>
           <td class="puzzle-symbol {% if solve.puzzle.is_feeder %}has-text-right{% else %}has-text-centered{% endif %}">

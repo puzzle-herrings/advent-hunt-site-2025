@@ -58,28 +58,30 @@
   </span>
 </p>
 {% if guesses %}
-  <table class="guess-list-table table block">
-    <thead>
-      <tr>
-        <th scope="col" align="left">Guess</th>
-        <th scope="col" align="center">Evaluation</th>
-        <th scope="col" align="center">Time</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for guess in guesses %}
-        <tr class="guess-list-row">
-          <td align="left">
-            <span class="answer ml-0 mr-0">{{ guess.text }}</span>
-          </td>
-          <td align="center">{{ guess.label }}</td>
-          <td align="right" class="nowrap">
-            {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
-          </td>
+  <div class="guess-list-container block">
+    <table class="guess-list-table table">
+      <thead>
+        <tr>
+          <th scope="col" align="left">Guess</th>
+          <th scope="col" align="center">Evaluation</th>
+          <th scope="col" align="center">Time</th>
         </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for guess in guesses %}
+          <tr class="guess-list-row">
+            <td align="left">
+              <span class="answer ml-0 mr-0">{{ guess.text }}</span>
+            </td>
+            <td align="center">{{ guess.label }}</td>
+            <td align="right" class="nowrap">
+              {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% endif %}
 {% endpartialdef guess_list %}
 {# END Guess List Table #}
@@ -89,6 +91,8 @@
 {% block header_extra %}
   <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
         rel="stylesheet" />
+  <link href="{% static 'css/tooltips-override.css' %}" rel="stylesheet" />
+  <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
 {% endblock header_extra %}
 {% block body %}
   <section class="section no-bottom-padding">
@@ -96,7 +100,6 @@
       {% include "partials/announcement_message.html" %}
       {% include "partials/messages.html" %}
       {% include "partials/puzzle_state_notifications.html" %}
-      <link href="{% static 'css/puzzle_detail.css' %}" rel="stylesheet" />
       <h1 class="title is-1 block">
         {% if puzzle.is_meta or puzzle.is_supermeta or puzzle.is_secret_meta %}
           <span class="title-icon mr-2" aria-hidden="true">{{ puzzle.symbol }}</span>
@@ -231,7 +234,7 @@
             {% include "partials/card_toggle_indicator.html" %}
           </header>
           <div class="card-content has-text-left" x-show="open" x-cloak>
-            <table class="table">
+            <table class="table hints-table">
               <thead>
                 <tr>
                   <th scope="col" align="left">Keywords</th>
@@ -273,18 +276,20 @@
       </div>
       {# END ANSWER CHECKER #}
     </div>
-    <div class="container is-max-desktop is-flex help-container is-justify-content-space-between block">
-      <p class="has-text-grey">
-        <i class="bi bi-info-circle"></i>
-        Scroll with cursor within PDF frame to scroll PDF. Scroll with cursor outside of frame to scroll webpage.
-      </p>
-      <p class="has-text-centered">
+    <div class="container help-container is-max-desktop is-flex is-justify-content-space-between block">
+      <div class="is-flex is-flex-wrap-nowrap">
+        <span class="has-text-grey mr-2"><i class="bi bi-info-circle"></i></span>
+        <p class="has-text-grey">
+          Scroll with cursor within PDF frame to scroll PDF. Scroll with cursor outside of frame to scroll webpage.
+        </p>
+      </div>
+      <div class="is-flex is-flex-wrap-wrap is-justify-content-center is-align-items-center">
         {% if puzzle.clipboard_data %}
           <button type="button"
                   class="button is-small is-success is-outlined has-background-white thick-border"
                   x-data
                   x-on:click.prevent="copyToClipboard()"
-                  data-tts
+                  data-tts="up-right"
                   aria-label="Copy puzzle content to clipboard">
             <span>&nbsp;<i class="bi bi-clipboard"></i>&nbsp;</span>
             {{ puzzle.clipboard_data.text|json_script:"puzzle-clipboard-data" }}
@@ -301,7 +306,7 @@
                href="{{ external_link.url }}"
                target="_blank"
                rel="noopener noreferrer"
-               data-tts
+               data-tts="up-right"
                aria-label="{{ external_link.description }}"><span>&nbsp;{{ external_link.html|safe }}&nbsp;</span>
             </a>
           {% endfor %}
@@ -310,14 +315,14 @@
            href="{{ puzzle.pdf_url }}"
            target="_blank"
            rel="noopener noreferrer"
-           data-tts
+           data-tts="up-right"
            aria-label="Open PDF in new tab">
           <span>&nbsp;<i class="bi bi-file-earmark-arrow-up"></i>&nbsp;</span>
         </a>
         <a class="button is-small"
            href="{{ puzzle.pdf_url }}"
            download
-           data-tts
+           data-tts="up-right"
            aria-label="Download PDF">
           <span>&nbsp;<i class="bi bi-download"></i>&nbsp;</span>
         </a>
@@ -325,11 +330,11 @@
                 class="button is-small"
                 x-data
                 x-on:click.prevent="window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })"
-                data-tts
+                data-tts="up-right"
                 aria-label="Jump to bottom">
           <span>&nbsp;<i class="bi bi-chevron-double-down"></i>&nbsp;</span>
         </button>
-      </p>
+      </div>
     </div>
     <div class="container has-text-centered block"
       {# djlint:off #}

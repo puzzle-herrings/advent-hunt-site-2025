@@ -1,12 +1,12 @@
 {% if this_user_puzzle_state.has_supermeta_solved %}
   <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
         data-achievement="confetti"
-        data-tts
+        data-tts="{{ tooltip_direction|default:"up" }}"
         aria-label="Solved finale and completed the hunt!">🎊</span>
 {% endif %}
 {% if this_user_puzzle_state.has_supermeta_secret_solved %}
   <span class="achievement {% if margin %}mr-{{ margin }}{% endif %}"
         data-achievement="star"
-        data-tts
+        data-tts="{{ tooltip_direction|default:"up" }}"
         aria-label="{% if user_puzzle_state.has_supermeta_secret_solved %}Found the secret ending!{% else %}???{% endif %}">⭐</span>
 {% endif %}
