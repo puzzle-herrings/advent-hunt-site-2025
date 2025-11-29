@@ -90,6 +90,7 @@
   {% endif %}
   <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
         rel="stylesheet" />
+  <link href="{% static 'css/tooltips-override.css' %}" rel="stylesheet" />
 {% endblock header_extra %}
 {% block content %}
   <h1 class="title is-1 has-text-centered block">Puzzles</h1>
@@ -274,8 +275,8 @@
   {% if hunt_state >= HuntState.LIVE %}
     <div class="columns">
       <div class="column">
-        <div class="puzzle-list">
-          <h2 class="title is-2 block">List of Puzzles</h2>
+        <h2 class="title is-2 block">List of Puzzles</h2>
+        <div class="puzzle-list-container">
           <table id="puzzle-list" class="table block">
             <tbody>
               {% for puzzle in puzzles_map.values %}
@@ -291,7 +292,7 @@
                     <td class="puzzle-name">
                       {% if puzzle.is_supermeta and not puzzle.is_visible %}
                         <span class="tag meta-tag is-primary mr-2"><b>Finale</b></span>
-                        <span data-tts="right"
+                        <span data-tts="up-left"
                               aria-label="The finale puzzle unlocks when you complete the four metapuzzles.">🔒</span>
                       {% else %}
                         <a class="is-flex" href="{{ puzzle.get_absolute_url }}" rel="nofollow">

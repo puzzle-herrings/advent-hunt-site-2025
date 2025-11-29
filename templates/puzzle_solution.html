@@ -6,6 +6,9 @@
 {% endblock title %}
 {% block header_extra %}
   <meta name="robots" content="noindex">
+  <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
+        rel="stylesheet" />
+  <link href="{% static 'css/tooltips-override.css' %}" rel="stylesheet" />
 {% endblock header_extra %}
 {% block body %}
   <section class="section no-bottom-padding">
@@ -61,8 +64,6 @@
               Something prevented us from displaying the solution PDF! Click <a href="{{ puzzle.pdf_url }}">here</a> to download it instead.
             </p>
           </object>
-          <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
-                rel="stylesheet" />
         </div>
       {% endif %}
     </div>
