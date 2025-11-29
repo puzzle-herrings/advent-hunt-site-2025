@@ -7,9 +7,13 @@ body { position: relative; }
 
 h1.home-title {
     font-family: "Sketch Serif", Georgia, "Times New Roman", Times, serif;
-    font-size: 4.5rem;
+    font-size: clamp(2.5rem, 12vw, 4.5rem);
     font-weight: 400;
-    color: var(--bulma-primary-invert)
+    color: var(--bulma-primary-invert);
+}
+
+h1.home-title.subtitle {
+    font-size: clamp(1rem, 6.7vw, 2.5rem);
 }
 
 h1.home-title span.small {
@@ -290,13 +294,13 @@ section.in-front {
 /* Snowflakes Falling */
 
 .snowflakes.falling {
-    top: 0;
+    font-size: clamp(0.5em, 3vw, 1em);
+    top: -1em;
     bottom: auto;
     height: 60%;
 }
 
 .snowflakes .snowflake {
-    font-size: 1em;
     color: #d7eff7;
     font-weight: 700;
     text-shadow: 0 0 6px hsla(var(--dark-cerulean-h), var(--dark-cerulean-s), var(--dark-cerulean-l), 0.75);

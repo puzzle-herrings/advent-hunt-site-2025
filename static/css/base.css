@@ -331,6 +331,10 @@ samp {
     --bulma-content-blockquote-background-color: var(--sky-blue);
 }
 
+.column.is-narrow.is-max-width-100 {
+    max-width: 100%;
+}
+
 /* Adapted from https://github.com/cityssm/bulma-sticky-table/blob/main/_sticky-table.scss */
 .table.has-sticky-header {
     thead th {
