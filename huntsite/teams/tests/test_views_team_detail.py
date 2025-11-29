@@ -135,14 +135,14 @@ def test_team_detail_achievements(client):
     assert "secret" in star_achievement["aria-label"]
 
 
-def test_team_view_nonexistent(client):
+def test_team_detail_view_nonexistent(client):
     """Test that a nonexistent team returns a 404 (and not a server error)."""
     response = client.get(reverse("team_detail", args=[999]))
     assert response.status_code == 404
     assert "Not Found" in response.content.decode()
 
 
-def test_team_view_privileged(client):
+def test_team_detail_view_privileged(client):
     """Test that only organizers can view all team profiles."""
 
     user1 = UserFactory(team_name="Team 1")
@@ -192,7 +192,7 @@ def test_team_view_privileged(client):
         assert team.team_name in response.content.decode()
 
 
-def test_team_view_secret_solves(client):
+def test_team_detail_view_secret_solves(client):
     """Viewing a team profile should only show secret solves if viewer is allowed to see them."""
     puzzle1 = FeederPuzzleFactory(answer="ANSWER A", secret_answer="SECRET ANSWER")
     puzzle2 = FeederPuzzleFactory(answer="ANSWER B")
@@ -285,7 +285,7 @@ def test_team_view_secret_solves(client):
     assert soup.find(id=f"solve-secret-{supermeta.natural_key_slug}")
 
 
-def test_team_view_meta_solves(client, settings):
+def test_team_detail_view_meta_solves(client, settings):
     """Test that meta solves are shown or spoiler-free appropriately based on hunt state and
     viewer."""
     metas = [MetaPuzzleFactory() for _ in range(2)]
@@ -368,7 +368,7 @@ def test_team_view_meta_solves(client, settings):
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
 
-    # Anonymous inspects Team
+    # Anonymous inspects Team, can now see symbol and title
     client.logout()
     response = client.get(reverse("team_detail", args=[team.pk]))
     assert response.status_code == 200
@@ -381,7 +381,7 @@ def test_team_view_meta_solves(client, settings):
         assert meta.symbol in solve_table_body.text
         assert meta.title in solve_table_body.text
 
-    # Viewer inspects Team
+    # Viewer inspects Team, can now see symbol and title
     client.force_login(viewer)
     response = client.get(reverse("team_detail", args=[team.pk]))
     assert response.status_code == 200
@@ -395,7 +395,7 @@ def test_team_view_meta_solves(client, settings):
         assert meta.title in solve_table_body.text
 
 
-def test_team_view_supermeta_solves(client, settings):
+def test_team_detail_view_supermeta_solves(client, settings):
     """Test that supermeta solves are shown or spoiler-free appropriately based on hunt state and
     viewer."""
     supermeta = SuperMetaPuzzleFactory()
@@ -467,7 +467,7 @@ def test_team_view_supermeta_solves(client, settings):
     assert supermeta.symbol in solve_table_body.text
     assert supermeta.title in solve_table_body.text
 
-    # Now hunt is ended
+    # Now hunt is ended, can now see symbol and title
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
     # Anonymous inspects Team
@@ -482,7 +482,7 @@ def test_team_view_supermeta_solves(client, settings):
     assert supermeta.symbol in solve_table_body.text
     assert supermeta.title in solve_table_body.text
 
-    # Viewer inspects Team
+    # Viewer inspects Team, can now see symbol and title
     client.force_login(viewer)
     response = client.get(reverse("team_detail", args=[team.pk]))
     assert response.status_code == 200
@@ -493,3 +493,75 @@ def test_team_view_supermeta_solves(client, settings):
     assert len(rows) == 1
     assert supermeta.symbol in solve_table_body.text
     assert supermeta.title in solve_table_body.text
+
+
+def test_team_detail_view_solve_time(client, settings):
+    """Only self or organizer should see solve times while hunt is live."""
+
+    team = UserFactory(team_name="Team")
+    viewer = UserFactory(team_name="Viewer")
+    organizer = UserFactory(team_name="Organizer", is_organizer=True)
+
+    puzzle = FeederPuzzleFactory()
+    guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer)
+
+    # LIVE HUNT
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    # Anonymous inspects Team
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table = soup.find("table", class_="solves")
+    assert "Solve Time" not in solve_table.find("thead").text
+    assert not solve_table.find("td", class_="solve-time")
+
+    # Viewer inspects Team
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table = soup.find("table", class_="solves")
+    assert "Solve Time" not in solve_table.find("thead").text
+    assert not solve_table.find("td", class_="solve-time")
+
+    # Team views as self, can see solve time
+    client.force_login(team)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table = soup.find("table", class_="solves")
+    assert "Solve Time" in solve_table.find("thead").text
+    assert solve_table.find("td", class_="solve-time")
+
+    # Organizer inspects Team, can see solve time
+    client.force_login(organizer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table = soup.find("table", class_="solves")
+    assert "Solve Time" in solve_table.find("thead").text
+    assert solve_table.find("td", class_="solve-time")
+
+    # Now hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
+
+    # Anonymous inspects Team, can see solve time
+    client.logout()
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table = soup.find("table", class_="solves")
+    assert "Solve Time" in solve_table.find("thead").text
+    assert solve_table.find("td", class_="solve-time")
+
+    # Viewer inspects Team, can see solve time
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table = soup.find("table", class_="solves")
+    assert "Solve Time" in solve_table.find("thead").text
+    assert solve_table.find("td", class_="solve-time")
