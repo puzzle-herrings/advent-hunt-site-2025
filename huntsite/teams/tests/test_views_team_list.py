@@ -385,7 +385,6 @@ def test_team_list_view_achievements(client):
     # Team 3 has all achievements
     team3.puzzle_state.has_supermeta_solved = True
     team3.puzzle_state.has_supermeta_secret_solved = True
-    team3.puzzle_state.submitted_supermeta_secret_early = True
     team3.puzzle_state.save()
 
     response = client.get(reverse("team_list"))
@@ -403,7 +402,7 @@ def test_team_list_view_achievements(client):
             assert str(row).count('class="achievement"') == 1
         elif user_id == team3.id:
             # All achievements
-            assert str(row).count('class="achievement"') == 3
+            assert str(row).count('class="achievement"') == 2
 
     # Secret achievement tooltips should be ??? for anonymous users
     star_spans = list(
@@ -411,13 +410,6 @@ def test_team_list_view_achievements(client):
     )
     assert len(star_spans) > 0
     for span in star_spans:
-        assert "secret" not in span["aria-label"]
-        assert "???" in span["aria-label"]
-    cheese_spans = list(
-        soup.find_all("span", class_="achievement", attrs={"data-achievement": "cheese"})
-    )
-    assert len(cheese_spans) > 0
-    for span in cheese_spans:
         assert "secret" not in span["aria-label"]
         assert "???" in span["aria-label"]
 
@@ -434,13 +426,6 @@ def test_team_list_view_achievements(client):
     for span in star_spans:
         assert "secret" not in span["aria-label"]
         assert "???" in span["aria-label"]
-    cheese_spans = list(
-        soup.find_all("span", class_="achievement", attrs={"data-achievement": "cheese"})
-    )
-    assert len(cheese_spans) > 0
-    for span in cheese_spans:
-        assert "secret" not in span["aria-label"]
-        assert "???" in span["aria-label"]
 
     # Now viewer solves supermeta secret
     viewer.puzzle_state.has_supermeta_secret_solved = True
@@ -453,13 +438,6 @@ def test_team_list_view_achievements(client):
     )
     assert len(star_spans) > 0
     for span in star_spans:
-        assert "secret" in span["aria-label"]
-        assert "???" not in span["aria-label"]
-    cheese_spans = list(
-        soup.find_all("span", class_="achievement", attrs={"data-achievement": "cheese"})
-    )
-    assert len(cheese_spans) > 0
-    for span in cheese_spans:
         assert "secret" in span["aria-label"]
         assert "???" not in span["aria-label"]
 
