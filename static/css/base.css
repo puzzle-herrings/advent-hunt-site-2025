@@ -424,3 +424,7 @@ span.achievement {
 
 /* Alpine.js x-cloak support */
 [x-cloak] { display: none !important; }
+
+#djDebugToolbarHandle {
+    top: 4rem !important; /* adjust for navbar height */
+}
