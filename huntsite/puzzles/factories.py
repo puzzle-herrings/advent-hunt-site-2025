@@ -168,6 +168,8 @@ class PuzzleAttributionsEntryFactory(factory.django.DjangoModelFactory):
 
 
 class TestsolveFactory(factory.django.DjangoModelFactory):
+    __test__ = False  # Prevent pytest from trying to test this factory
+
     class Meta:
         model = "puzzles.Testsolve"
 
