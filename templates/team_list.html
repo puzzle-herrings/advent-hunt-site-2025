@@ -146,9 +146,6 @@
           <thead>
             <tr>
               <th>Team Name</th>
-              <th class="has-text-right">
-                <span data-tts aria-label="Count of daily puzzle solves">Dailies</span>
-              </th>
               {% if hunt_state <= HuntState.PREHUNT %}
                 {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol_spoilerfree }}</th>{% endfor %}
                 {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol_spoilerfree }}</th>{% endfor %}
@@ -191,7 +188,6 @@
                     <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
                   {% endif %}
                 </td>
-                <td class="has-text-right">{{ entry.feeder_solve_count }}</td>
                 {% if hunt_state == HuntState.LIVE %}
                   {% for feeder in feeders %}
                     <td class="has-text-centered">
