@@ -26,8 +26,14 @@ def team_detail(request, pk: int):
         user_queryset = User.objects.filter_participants_or_user(request.user)
     team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
 
+    context = {
+        "team": team,
+        "is_self": request.user == team,
+    }
+
     solves = puzzle_models.Solve.objects.filter(user=team).select_related("puzzle")
 
+    ## Check if secrets need to be filtered
     # Viewing self or is organizer, include all
     if request.user == team or is_organizer(request.user):
         pass
@@ -51,11 +57,7 @@ def team_detail(request, pk: int):
             | Q(puzzle_id__in=self_secret_solves)
         )
 
-    context = {
-        "team": team,
-        "solves": solves,
-        "is_self": request.user == team,
-    }
+    context["solves"] = solves
     return TemplateResponse(request, "team_detail.html", context)
 
 
@@ -202,7 +204,11 @@ def team_list(request):
     )
 
     ## Past Tester leaderboard
-    past_testers = PastTester.objects.with_puzzle_state().all()
+    past_testers = (
+        PastTester.objects.exclude(is_tester=True)  # Exclude current testers
+        .with_puzzle_state()
+        .all()
+    )
     past_tester_solves = (
         puzzle_models.Solve.objects.filter(user__was_tester=True)
         # Exclude secret solves

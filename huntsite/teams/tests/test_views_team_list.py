@@ -471,7 +471,7 @@ def test_team_list_view_past_tester_leaderboard_visibility(client, settings):
 def test_team_list_view_past_tester_leaderboard(client, settings):
     """Past tester leaderboard should show only past testers."""
     team = UserFactory(team_name="Team 1")
-    tester = UserFactory(team_name="Team Current Tester", is_tester=True)
+    tester = UserFactory(team_name="Team Current Tester", is_tester=True, was_tester=True)
     past_tester1 = UserFactory(team_name="Team Tester 1", was_tester=True)
     past_tester2 = UserFactory(team_name="Team Tester 2", was_tester=True)
     past_tester3 = UserFactory(team_name="Team Tester 3", was_tester=True)
@@ -549,3 +549,40 @@ def test_team_list_view_past_tester_leaderboard(client, settings):
         '4 (4×<i class="bi bi-cloud"></i>)',  # Tested and solved all metas
         '<i class="bi bi-cloud"></i>',  # Tested and solved supermeta
     ]
+
+
+def test_team_list_view_past_tester_achievements(client, settings):
+    """Past tester achievements should show correctly on tester leaderboard."""
+    tester1 = UserFactory(team_name="Team Tester 1", was_tester=True)
+    tester2 = UserFactory(team_name="Team Tester 2", was_tester=True)
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Both testers have solved supermeta and supermeta secret
+    tester1.puzzle_state.has_supermeta_solved = True
+    tester1.puzzle_state.has_supermeta_secret_solved = True
+    tester1.puzzle_state.save()
+    tester2.puzzle_state.has_supermeta_solved = True
+    tester2.puzzle_state.has_supermeta_secret_solved = True
+    tester2.puzzle_state.save()
+
+    # tester2 has testsolved supermeta
+    TestsolveFactory(puzzle=supermeta, user=tester2)
+
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
+    assert tester_leaderboard
+
+    # tester1 should have both achievements
+    tester1_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(tester1.id)})
+    tester1_achievements = tester1_row.find_all("span", class_="achievement")
+    assert len(tester1_achievements) == 2
+
+    # tester2 should not have any achievements since they already have testsolved supermeta
+    tester2_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(tester2.id)})
+    tester2_achievements = tester2_row.find_all("span", class_="achievement")
+    assert len(tester2_achievements) == 0

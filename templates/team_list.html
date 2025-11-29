@@ -179,7 +179,11 @@
             {% for entry in past_tester_leaderboard_data %}
               <tr data-user-id="{{ entry.team.id }}">
                 <td class="team-name">
-                  {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state exclude_has_supermeta_solved=entry.tested_supermeta exclude_has_supermeta_secret_solved=entry.tested_supermeta %}
+                  {% if hunt_state == HuntState.LIVE %}
+                    {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state exclude_has_supermeta_solved=entry.tested_supermeta exclude_has_supermeta_secret_solved=entry.tested_supermeta %}
+                  {% else %}
+                    {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state %}
+                  {% endif %}
                   {% if entry.team.id == request.user.id %}
                     <a data-tts
                        aria-label="This is you!"
