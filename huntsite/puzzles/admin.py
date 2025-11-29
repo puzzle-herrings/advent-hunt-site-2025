@@ -82,15 +82,12 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         return qs
 
     @admin.display(description="", ordering="order_by")
-    @mark_safe
     def symbol(self, obj):
         return obj.symbol
 
     @admin.display(description="Title", ordering="title")
     @mark_safe
     def title_nobreak(self, obj):
-        # url = "/admin/puzzles/puzzle/{}/change/".format(obj.id)
-        # return f'<a style="white-space: nowrap;" href="{url}">{obj.title}</a>'
         return f'<span style="white-space: nowrap;">{obj.title}</span>'
 
     @admin.display(description="View", ordering="order_by")
