@@ -49,7 +49,7 @@
   <p class="block">
     <strong>Total:</strong> {{ solves|length }}
   </p>
-  <table class="table block">
+  <table class="table solves block">
     <thead>
       <tr>
         <th scope="col"></th>
@@ -62,14 +62,14 @@
     <tbody>
       {% for solve in solves %}
         <tr id="solve-{% if solve.is_secret %}secret-{% endif %}{{ solve.puzzle.natural_key_slug }}">
-          <td>
+          <td class="solve-indicator">
             {% if solve.is_secret %}
               <span data-tts aria-label="Secret answer">🔍</span>
             {% else %}
               <span aria-label="Regular answer">✅</span>
             {% endif %}
           </td>
-          <td {% if solve.puzzle.is_feeder %}class="has-text-right"{% else %}class="has-text-centered"{% endif %}>
+          <td class="puzzle-symbol {% if solve.puzzle.is_feeder %}has-text-right{% else %}has-text-centered{% endif %}">
             {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
               {{ solve.puzzle.symbol }}
             {% elif solve.puzzle.is_meta %}
@@ -80,7 +80,7 @@
               {{ solve.puzzle.symbol }}
             {% endif %}
           </td>
-          <td>
+          <td class="puzzle-title">
             {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
               <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
             {% elif solve.puzzle.is_meta %}
@@ -92,7 +92,7 @@
             {% endif %}
           </td>
           {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
-            <td>{% include "partials/timestamp.html" with value=solve.created_at %}</td>
+            <td class="solve-time">{% include "partials/timestamp.html" with value=solve.created_at %}</td>
           {% endif %}
         </tr>
       {% endfor %}

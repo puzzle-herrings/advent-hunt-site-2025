@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 from django.urls import reverse
+from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import (
@@ -282,3 +283,213 @@ def test_team_view_secret_solves(client):
     soup = BeautifulSoup(response.content, "html.parser")
     # Expects to see supermeta secret now
     assert soup.find(id=f"solve-secret-{supermeta.natural_key_slug}")
+
+
+def test_team_view_meta_solves(client, settings):
+    """Test that meta solves are shown or spoiler-free appropriately based on hunt state and
+    viewer."""
+    metas = [MetaPuzzleFactory() for _ in range(2)]
+
+    team = UserFactory(team_name="Team")
+    viewer = UserFactory(team_name="Team Viewer")
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
+
+    guess_submit(puzzle=metas[0], user=team, guess_text=metas[0].answer)
+    guess_submit(puzzle=metas[1], user=team, guess_text=metas[1].answer)
+
+    # LIVE HUNT
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    # Anonymous inspects Team
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect two meta entries that don't have symbols or title links shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    for meta in metas:
+        assert meta.symbol not in solve_table_body.text
+        assert meta.title not in solve_table_body.text
+    for row in rows:
+        puzzle_symbol_cell = row.find("td", class_="puzzle-symbol")
+        assert puzzle_symbol_cell.text.strip() == "M"
+        puzzle_title_cell = row.find("td", class_="puzzle-title")
+        assert puzzle_title_cell.text.strip() == "Metapuzzle"
+        assert not puzzle_title_cell.find("a")
+
+    # Viewer inspects Team
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect two meta entries that don't have symbols or title links shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    for meta in metas:
+        assert meta.symbol not in solve_table_body.text
+        assert meta.title not in solve_table_body.text
+    for row in rows:
+        puzzle_symbol_cell = row.find("td", class_="puzzle-symbol")
+        assert puzzle_symbol_cell.text.strip() == "M"
+        puzzle_title_cell = row.find("td", class_="puzzle-title")
+        assert puzzle_title_cell.text.strip() == "Metapuzzle"
+        assert not puzzle_title_cell.find("a")
+
+    # Team views as self, can see symbols and titles
+    client.force_login(team)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect two meta entries that have symbols and title links shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    for meta in metas:
+        assert meta.symbol in solve_table_body.text
+        assert meta.title in solve_table_body.text
+
+    # Organizer inspects Team
+    client.force_login(organizer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect two meta entries that have symbols and title links shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    for meta in metas:
+        assert meta.symbol in solve_table_body.text
+        assert meta.title in solve_table_body.text
+
+    # Now hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
+
+    # Anonymous inspects Team
+    client.logout()
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect two meta entries that have symbols and title links shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    for meta in metas:
+        assert meta.symbol in solve_table_body.text
+        assert meta.title in solve_table_body.text
+
+    # Viewer inspects Team
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect two meta entries that have symbols and title links shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    for meta in metas:
+        assert meta.symbol in solve_table_body.text
+        assert meta.title in solve_table_body.text
+
+
+def test_team_view_supermeta_solves(client, settings):
+    """Test that supermeta solves are shown or spoiler-free appropriately based on hunt state and
+    viewer."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    team = UserFactory(team_name="Team")
+    viewer = UserFactory(team_name="Team Viewer")
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
+
+    guess_submit(puzzle=supermeta, user=team, guess_text=supermeta.answer)
+
+    # LIVE HUNT
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
+
+    # Anonymous inspects Team
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that doesn't have symbol or title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol not in solve_table_body.text
+    assert supermeta.title not in solve_table_body.text
+    puzzle_symbol_cell = rows[0].find("td", class_="puzzle-symbol")
+    assert puzzle_symbol_cell.text.strip() == supermeta.symbol_spoilerfree
+    puzzle_title_cell = rows[0].find("td", class_="puzzle-title")
+    assert puzzle_title_cell.text.strip() == "Finale"
+    assert not puzzle_title_cell.find("a")
+
+    # Viewer inspects Team
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that doesn't have symbol or title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol not in solve_table_body.text
+    assert supermeta.title not in solve_table_body.text
+    puzzle_symbol_cell = rows[0].find("td", class_="puzzle-symbol")
+    assert puzzle_symbol_cell.text.strip() == supermeta.symbol_spoilerfree
+    puzzle_title_cell = rows[0].find("td", class_="puzzle-title")
+    assert puzzle_title_cell.text.strip() == "Finale"
+    assert not puzzle_title_cell.find("a")
+
+    # Team views as self, can see symbol and title
+    client.force_login(team)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that has symbol and title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol in solve_table_body.text
+    assert supermeta.title in solve_table_body.text
+
+    # Organizer inspects Team
+    client.force_login(organizer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that has symbol and title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol in solve_table_body.text
+    assert supermeta.title in solve_table_body.text
+
+    # Now hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    # Anonymous inspects Team
+    client.logout()
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that has symbol and title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol in solve_table_body.text
+    assert supermeta.title in solve_table_body.text
+
+    # Viewer inspects Team
+    client.force_login(viewer)
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    # Expect one supermeta entry that has symbol and title link shown
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert supermeta.symbol in solve_table_body.text
+    assert supermeta.title in solve_table_body.text
