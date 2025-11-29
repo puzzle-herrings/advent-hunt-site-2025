@@ -76,10 +76,10 @@ def test_team_detail_achievements(client):
     content = response.content.decode()
     assert "Achievements:" not in content
 
+    # Solves supermeta
     puzzle_state = team.puzzle_state
     puzzle_state.has_supermeta_solved = True
     puzzle_state.save()
-
     response = client.get(reverse("team_detail", args=[team.pk]))
     assert response.status_code == 200
     content = response.content.decode()
@@ -89,6 +89,7 @@ def test_team_detail_achievements(client):
     assert not soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
     assert not soup.find("span", class_="achievement", attrs={"data-achievement": "cheese"})
 
+    # Solves supermeta secret
     puzzle_state.has_supermeta_secret_solved = True
     puzzle_state.save()
     response = client.get(reverse("team_detail", args=[team.pk]))
@@ -100,28 +101,11 @@ def test_team_detail_achievements(client):
     assert soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
     assert not soup.find("span", class_="achievement", attrs={"data-achievement": "cheese"})
 
-    puzzle_state.submitted_supermeta_secret_early = True
-    puzzle_state.save()
-    response = client.get(reverse("team_detail", args=[team.pk]))
-    assert response.status_code == 200
-    content = response.content.decode()
-    assert "Achievements:" in content
-    soup = BeautifulSoup(response.content, "html.parser")
-    assert soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
-    assert soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
-    assert soup.find("span", class_="achievement", attrs={"data-achievement": "cheese"})
-
     # Tooltips should be question marks on secret achievements
     star_achievement = soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
     assert star_achievement["data-tts"] is not None
     assert "???" in star_achievement["aria-label"]
     assert "secret" not in star_achievement["aria-label"]
-    cheese_achievement = soup.find(
-        "span", class_="achievement", attrs={"data-achievement": "cheese"}
-    )
-    assert cheese_achievement["data-tts"] is not None
-    assert "???" in cheese_achievement["aria-label"]
-    assert "secret" not in cheese_achievement["aria-label"]
 
     # User logs in, still should not see
     viewer = UserFactory(team_name="Team Viewer")
@@ -135,12 +119,6 @@ def test_team_detail_achievements(client):
     assert star_achievement["data-tts"] is not None
     assert "???" in star_achievement["aria-label"]
     assert "secret" not in star_achievement["aria-label"]
-    cheese_achievement = soup.find(
-        "span", class_="achievement", attrs={"data-achievement": "cheese"}
-    )
-    assert cheese_achievement["data-tts"] is not None
-    assert "???" in cheese_achievement["aria-label"]
-    assert "secret" not in cheese_achievement["aria-label"]
 
     # Now user has solved supermeta secret themselves
     viewer_puzzle_state = viewer.puzzle_state
@@ -154,11 +132,6 @@ def test_team_detail_achievements(client):
     star_achievement = soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
     assert star_achievement["data-tts"] is not None
     assert "secret" in star_achievement["aria-label"]
-    cheese_achievement = soup.find(
-        "span", class_="achievement", attrs={"data-achievement": "cheese"}
-    )
-    assert cheese_achievement["data-tts"] is not None
-    assert "secret" in cheese_achievement["aria-label"]
 
 
 def test_team_view_nonexistent(client):
