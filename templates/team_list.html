@@ -15,16 +15,18 @@
 {% block content %}
   <h1 class="title is-1 block">Teams</h1>
   <div x-data="{ showTesters: false }">
-    <div class="tabs">
-      <ul>
-        <li :class="{ 'is-active' : !showTesters }">
-          <a @click="showTesters = false">Participants</a>
-        </li>
-        <li :class="{ 'is-active' : showTesters }">
-          <a @click="showTesters = true">Testsolvers</a>
-        </li>
-      </ul>
-    </div>
+    {% if hunt_state >= HuntState.LIVE %}
+      <div class="tabs leaderboard-tabs">
+        <ul>
+          <li :class="{ 'is-active' : !showTesters }">
+            <a @click="showTesters = false">Participants</a>
+          </li>
+          <li :class="{ 'is-active' : showTesters }">
+            <a @click="showTesters = true">Testsolvers</a>
+          </li>
+        </ul>
+      </div>
+    {% endif %}
     <div class="participants-leaderboard-container" x-show="!showTesters">
       <p id="team-count" class="block mb-2">
         <b>Total number of teams: {{ teams_count }}</b>
@@ -131,116 +133,118 @@
         </tbody>
       </table>
     </div>
-    <div class="tester-leaderboard-container" x-show="showTesters" x-cloak>
-      <div class="block has-text-grey-dark is-flex">
-        <span class="mr-2"><i class="bi bi-heart-fill"></i></span>
-        <p>
-          A huge thank you to all of our testsolvers that helped make this hunt possible! Since most of our testsolvers did not testsolve the full hunt, we have a separate board showing their progress. Puzzles that were testsolved are marked with <i class="bi bi-cloud"></i>.
-        </p>
-      </div>
-      <table id="tester-leaderboard"
-             class="table is-striped is-narrow has-sticky-header block">
-        <thead>
-          <tr>
-            <th>Team Name</th>
-            <th class="has-text-right">
-              <span data-tts aria-label="Count of daily puzzle solves">Dailies</span>
-            </th>
-            {% if hunt_state <= HuntState.PREHUNT %}
-              {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol_spoilerfree }}</th>{% endfor %}
-              {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol_spoilerfree }}</th>{% endfor %}
-              <th class="has-text-centered">{{ supermeta.symbol_spoilerfree }}</th>
-            {% elif hunt_state <= HuntState.LIVE %}
-              {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
-              <th class="has-text-centered">
-                <span data-tts
-                      aria-label="Count of metapuzzle solves"
-                      class="has-text-grey-dark">
-                  {# djlint: off #}
+    {% if hunt_state >= HuntState.LIVE %}
+      <div class="tester-leaderboard-container" x-show="showTesters" x-cloak>
+        <div class="block has-text-grey-dark is-flex">
+          <span class="mr-2"><i class="bi bi-heart-fill"></i></span>
+          <p>
+            A huge thank you to all of our testsolvers that helped make this hunt possible! Since most of our testsolvers did not testsolve the full hunt, we have a separate board showing their progress. Puzzles that were testsolved are marked with <i class="bi bi-cloud"></i>.
+          </p>
+        </div>
+        <table id="tester-leaderboard"
+               class="table is-striped is-narrow has-sticky-header block">
+          <thead>
+            <tr>
+              <th>Team Name</th>
+              <th class="has-text-right">
+                <span data-tts aria-label="Count of daily puzzle solves">Dailies</span>
+              </th>
+              {% if hunt_state <= HuntState.PREHUNT %}
+                {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol_spoilerfree }}</th>{% endfor %}
+                {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol_spoilerfree }}</th>{% endfor %}
+                <th class="has-text-centered">{{ supermeta.symbol_spoilerfree }}</th>
+              {% elif hunt_state <= HuntState.LIVE %}
+                {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
+                <th class="has-text-centered">
+                  <span data-tts
+                        aria-label="Count of metapuzzle solves"
+                        class="has-text-grey-dark">
+                    {# djlint: off #}
               {{ "{" }}{% for meta in metas %}{{ meta.symbol }}{% if not forloop.last %}|{% endif %}{% endfor %}{{ "}" }}
-                  {# djlint: on #}
-                </span>
-              </th>
-              <th class="has-text-centered">
-                {% if request.user.puzzle_state.has_supermeta_unlocked %}
-                  {{ supermeta.symbol }}
-                {% else %}
-                  {{ supermeta.symbol_spoilerfree }}
-                {% endif %}
-              </th>
-            {% else %}
-              {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
-              {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol }}</th>{% endfor %}
-              <th class="has-text-centered">{{ supermeta.symbol }}</th>
-            {% endif %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for entry in past_tester_leaderboard_data %}
-            <tr data-user-id="{{ entry.team.id }}">
-              <td class="team-name">
-                {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state exclude_has_supermeta_solved=entry.tested_supermeta exclude_has_supermeta_secret_solved=entry.tested_supermeta %}
-                {% if entry.team.id == request.user.id %}
-                  <a data-tts
-                     aria-label="This is you!"
-                     href="{% url 'team_detail' entry.team.id %}"><b>{{ entry.team.team_name|truncatechars:128 }}</b></a>
-                {% else %}
-                  <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
-                {% endif %}
-              </td>
-              <td class="has-text-right">{{ entry.feeder_solve_count }}</td>
-              {% if hunt_state == HuntState.LIVE %}
-                {% for feeder in feeders %}
-                  <td class="has-text-centered">
-                    {% if feeder.id in entry.testsolved_ids %}
-                      <i class="bi bi-cloud"></i>
-                    {% elif feeder.id in entry.solved_ids %}
-                      ❆
-                    {% endif %}
-                  </td>
-                {% endfor %}
-                <td class="has-text-centered">
-                  {% if entry.meta_solve_count %}{{ entry.meta_solve_count }}{% endif %}
-                  {% if entry.tested_meta_count > 0 %}({{ entry.tested_meta_count }}×<i class="bi bi-cloud"></i>){% endif %}
-                </td>
-                <td class="has-text-centered">
-                  {% if supermeta.id in entry.testsolved_ids %}
-                    <i class="bi bi-cloud"></i>
-                  {% elif supermeta.id in entry.solved_ids %}
-                    ❆
+                    {# djlint: on #}
+                  </span>
+                </th>
+                <th class="has-text-centered">
+                  {% if request.user.puzzle_state.has_supermeta_unlocked %}
+                    {{ supermeta.symbol }}
+                  {% else %}
+                    {{ supermeta.symbol_spoilerfree }}
                   {% endif %}
-                </td>
+                </th>
               {% else %}
-                {% for feeder in feeders %}
-                  <td class="has-text-centered">
-                    {% if feeder.id in entry.testsolved_ids %}
-                      <i class="bi bi-cloud"></i>
-                    {% elif feeder.id in entry.solved_ids %}
-                      ❆
-                    {% endif %}
-                  </td>
-                {% endfor %}
-                {% for meta in metas %}
-                  <td class="has-text-centered">
-                    {% if meta.id in entry.testsolved_ids %}
-                      <i class="bi bi-cloud"></i>
-                    {% elif meta.id in entry.solved_ids %}
-                      ❆
-                    {% endif %}
-                  </td>
-                {% endfor %}
-                <td class="has-text-centered">
-                  {% if supermeta.id in entry.testsolved_ids %}
-                    <i class="bi bi-cloud"></i>
-                  {% elif supermeta.id in entry.solved_ids %}
-                    ❆
-                  {% endif %}
-                </td>
+                {% for feeder in feeders %}<th class="has-text-centered">{{ feeder.symbol }}</th>{% endfor %}
+                {% for meta in metas %}<th class="has-text-centered">{{ meta.symbol }}</th>{% endfor %}
+                <th class="has-text-centered">{{ supermeta.symbol }}</th>
               {% endif %}
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {% for entry in past_tester_leaderboard_data %}
+              <tr data-user-id="{{ entry.team.id }}">
+                <td class="team-name">
+                  {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state exclude_has_supermeta_solved=entry.tested_supermeta exclude_has_supermeta_secret_solved=entry.tested_supermeta %}
+                  {% if entry.team.id == request.user.id %}
+                    <a data-tts
+                       aria-label="This is you!"
+                       href="{% url 'team_detail' entry.team.id %}"><b>{{ entry.team.team_name|truncatechars:128 }}</b></a>
+                  {% else %}
+                    <a href="{% url 'team_detail' entry.team.id %}">{{ entry.team.team_name|truncatechars:128 }}</a>
+                  {% endif %}
+                </td>
+                <td class="has-text-right">{{ entry.feeder_solve_count }}</td>
+                {% if hunt_state == HuntState.LIVE %}
+                  {% for feeder in feeders %}
+                    <td class="has-text-centered">
+                      {% if feeder.id in entry.testsolved_ids %}
+                        <i class="bi bi-cloud"></i>
+                      {% elif feeder.id in entry.solved_ids %}
+                        ❆
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                  <td class="has-text-centered">
+                    {% if entry.meta_solve_count %}{{ entry.meta_solve_count }}{% endif %}
+                    {% if entry.tested_meta_count > 0 %}({{ entry.tested_meta_count }}×<i class="bi bi-cloud"></i>){% endif %}
+                  </td>
+                  <td class="has-text-centered">
+                    {% if supermeta.id in entry.testsolved_ids %}
+                      <i class="bi bi-cloud"></i>
+                    {% elif supermeta.id in entry.solved_ids %}
+                      ❆
+                    {% endif %}
+                  </td>
+                {% else %}
+                  {% for feeder in feeders %}
+                    <td class="has-text-centered">
+                      {% if feeder.id in entry.testsolved_ids %}
+                        <i class="bi bi-cloud"></i>
+                      {% elif feeder.id in entry.solved_ids %}
+                        ❆
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                  {% for meta in metas %}
+                    <td class="has-text-centered">
+                      {% if meta.id in entry.testsolved_ids %}
+                        <i class="bi bi-cloud"></i>
+                      {% elif meta.id in entry.solved_ids %}
+                        ❆
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                  <td class="has-text-centered">
+                    {% if supermeta.id in entry.testsolved_ids %}
+                      <i class="bi bi-cloud"></i>
+                    {% elif supermeta.id in entry.solved_ids %}
+                      ❆
+                    {% endif %}
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
   </div>
 {% endblock content %}

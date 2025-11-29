@@ -462,3 +462,28 @@ def test_team_list_view_achievements(client):
     for span in cheese_spans:
         assert "secret" in span["aria-label"]
         assert "???" not in span["aria-label"]
+
+
+def test_team_list_view_past_tester_leaderboard_visibility(client, settings):
+    """Past tester leaderboard tab should only be visible when hunt is live."""
+    UserFactory(team_name="Team 1")
+    tester = UserFactory(team_name="Team Tester", was_tester=True)
+
+    # Prehunt state
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("div", class_="leaderboard-tabs")
+    assert not soup.find("div", class_="tester-leaderboard-container")
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", class_="leaderboard-tabs")
+    tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
+    assert tester_leaderboard
+    assert tester.team_name in tester_leaderboard.text
