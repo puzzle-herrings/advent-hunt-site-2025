@@ -67,7 +67,9 @@
 <div id="past-guesses"
      class="guess-list-container block"
      hx-target="#past-guesses"
-     hx-swap="outerHTML">
+     hx-swap="outerHTML"
+     data-page-number="{{ guesses_page_obj.number }}"
+     data-total-pages="{{ guesses_paginator.num_pages }}">
   <table class="guess-list-table table">
     <thead>
       <tr>
@@ -100,7 +102,7 @@
     </tbody>
   </table>
   {% if guesses_paginator.num_pages > 1 %}
-    <div class="is-flex is-justify-content-flex-end is-align-items-center mt-2"
+    <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2"
          x-data="{ loading: false }"
          @htmx:before-request.document="loading = true"
          hx-indicator="#past-guesses-indicator">
