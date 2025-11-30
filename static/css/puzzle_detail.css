@@ -65,7 +65,7 @@ table.guess-list-table {
 }
 
 .guess-list-row.filler td {
-    border: transparent;
+    border-color: transparent;
 }
 
 .guess-list-row.filler .filler-content {
