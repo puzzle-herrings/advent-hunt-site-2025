@@ -190,7 +190,7 @@ def puzzle_detail_serverside(request, slug: str):
             user=request.user,
         )
         context["guesses"] = all_puzzle_guesses
-        response = render(request, "puzzle_detail.html#guess_list", context)
+        response = render(request, "puzzle_detail.html#guess_results", context)
         if should_reset_form:
             response["HX-Trigger"] = json.dumps({"guess-form:reset": True})
         return response

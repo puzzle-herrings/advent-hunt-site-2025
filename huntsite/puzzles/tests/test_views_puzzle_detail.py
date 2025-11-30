@@ -816,7 +816,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -831,7 +831,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -846,7 +846,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -859,7 +859,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -895,7 +895,7 @@ def test_puzzle_guess_submit_rate_limit_exceeded(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -923,7 +923,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -938,7 +938,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -953,7 +953,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -968,7 +968,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 4
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -983,7 +983,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 5
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")

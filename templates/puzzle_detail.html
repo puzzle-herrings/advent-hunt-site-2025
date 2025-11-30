@@ -2,8 +2,8 @@
 {% load crispy_forms_tags %}
 {% load static %}
 {% load partials %}
-{# Guess List Table #}
-{% partialdef guess_list %}
+{# Guess Results Block #}
+{% partialdef guess_results %}
 {% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message|safe }}</p>{% endif %}
 {% if post_story_content %}
   <div id="evaluation-post-story" class="content block">{{ post_story_content }}</div>
@@ -58,33 +58,38 @@
   </span>
 </p>
 {% if guesses %}
-  <div class="guess-list-container block">
-    <table class="guess-list-table table">
-      <thead>
-        <tr>
-          <th scope="col" align="left">Guess</th>
-          <th scope="col" align="center">Evaluation</th>
-          <th scope="col" align="center">Time</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for guess in guesses %}
-          <tr class="guess-list-row">
-            <td align="left">
-              <span class="answer ml-0 mr-0">{{ guess.text }}</span>
-            </td>
-            <td align="center">{{ guess.label }}</td>
-            <td align="right" class="nowrap">
-              {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  {% partial past_guesses %}
 {% endif %}
-{% endpartialdef guess_list %}
-{# END Guess List Table #}
+{% endpartialdef guess_results %}
+{# END Guess Results Block #}
+{# Past Guesses Table #}
+{% partialdef past_guesses %}
+<div class="guess-list-container block">
+  <table class="guess-list-table table">
+    <thead>
+      <tr>
+        <th scope="col" align="left">Guess</th>
+        <th scope="col" align="center">Evaluation</th>
+        <th scope="col" align="center">Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for guess in guesses %}
+        <tr class="guess-list-row">
+          <td align="left">
+            <span class="answer ml-0 mr-0">{{ guess.text }}</span>
+          </td>
+          <td align="center">{{ guess.label }}</td>
+          <td align="right" class="nowrap">
+            {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endpartialdef past_guesses %}
+{# END Past Guesses Table #}
 {% block title %}
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
@@ -268,7 +273,7 @@
           {% if hunt_state < HuntState.ENDED %}
             <!--SERVERSIDE ANSWER CHECKER-->
             <div id="guess-form-container" class="block">{% crispy form %}</div>
-            <div id="guesses-results" class="block">{% partial guess_list %}</div>
+            <div id="guesses-results" class="block">{% partial guess_results %}</div>
           {% else %}
             {% include "partials/clientside_answer_checker.html" %}
           {% endif %}
