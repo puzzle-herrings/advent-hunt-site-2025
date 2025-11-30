@@ -100,15 +100,19 @@
     </tbody>
   </table>
   {% if guesses_paginator.num_pages > 1 %}
-    <div class="is-flex is-justify-content-flex-end is-align-items-center mt-2">
+    <div class="is-flex is-justify-content-flex-end is-align-items-center mt-2"
+         x-data="{ loading: false }"
+         @htmx:before-request.document="loading = true"
+         hx-indicator="#past-guesses-indicator">
       <p class="pagination-info is-size-7 has-text-grey mr-4">
         Page {{ guesses_page_obj.number }} of {{ guesses_paginator.num_pages }}
       </p>
-      <nav class="pagination is-small is-left"
+      <nav class="pagination is-small is-flex is-align-items-center mb-0 mr-3"
            role="navigation"
            aria-label="pagination">
         {% if guesses_page_obj.has_previous %}
           <a class="pagination-previous"
+             :disabled="loading"
              hx-get="{% url 'puzzle_past_guesses_partial' puzzle.slug %}?page={{ guesses_page_obj.previous_page_number }}"
              hx-target="#past-guesses"
              hx-swap="outerHTML">Previous</a>
@@ -117,6 +121,7 @@
         {% endif %}
         {% if guesses_page_obj.has_next %}
           <a class="pagination-next"
+             :disabled="loading"
              hx-get="{% url 'puzzle_past_guesses_partial' puzzle.slug %}?page={{ guesses_page_obj.next_page_number }}"
              hx-target="#past-guesses"
              hx-swap="outerHTML">Next</a>
@@ -124,6 +129,8 @@
           <a class="pagination-next" disabled>Next</a>
         {% endif %}
       </nav>
+      <p id="past-guesses-indicator"
+         class="htmx-indicator loading-indicator is-size-4 mr-3">❄</p>
     </div>
   {% endif %}
 </div>
