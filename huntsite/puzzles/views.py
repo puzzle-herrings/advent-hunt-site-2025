@@ -195,7 +195,7 @@ def puzzle_detail_serverside(request, slug: str):
 GUESSES_PER_PAGE = 10
 
 
-def past_guesses_context(puzzle, user, page_number: int):
+def past_guesses_context(puzzle, user, page_number: str | int):
     guesses = puzzle_services.guess_list_for_puzzle_and_user(
         puzzle=puzzle,
         user=user,
