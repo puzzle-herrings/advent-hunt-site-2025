@@ -36,21 +36,34 @@
     </div>
   {% endif %}
   <h1 class="title is-1 block">{{ team.team_name }}</h1>
+  {% if team.was_tester %}
+    <div class="block is-italic is-flex">
+      <span class="mr-2"><i class="bi bi-heart-fill"></i></span>
+      <p>This team helped testsolve part of the hunt. Thank you!</p>
+    </div>
+  {% endif %}
   {% if team.profile.members %}
     <p class="block">
       <strong>Team Members:</strong> {{ team.profile.members }}
     </p>
   {% endif %}
   {% if team.puzzle_state.has_any_achievements %}
-    <p class="is-size-5 block">
-      <span class="mr-4"><strong>Achievements:</strong></span>
-      {% include "partials/achievements.html" with this_user_puzzle_state=team.puzzle_state margin=1 %}
-    </p>
+    {% if not team.was_tester or hunt_state >= HuntState.ENDED or not has_tested_supermeta %}
+      <p class="is-size-5 block">
+        <span class="mr-4"><strong>Achievements:</strong></span>
+        {% include "partials/achievements.html" with this_user_puzzle_state=team.puzzle_state margin=1 %}
+      </p>
+    {% endif %}
   {% endif %}
   <h2 class="title is-2 block">Solves</h2>
   <p class="block">
     <strong>Total:</strong> {{ solves|length }}
   </p>
+  {% if team.was_tester %}
+    <p class="has-text-grey block">
+      <i class="bi bi-cloud"></i> indicates that this team testsolved an earlier version of the puzzle.
+    </p>
+  {% endif %}
   <table class="table solves block">
     <thead>
       <tr>
@@ -59,6 +72,7 @@
         {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
           <th scope="col">Solve Time</th>
         {% endif %}
+        {% if team.was_tester %}<th scope="col"></th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -72,29 +86,41 @@
             {% endif %}
           </td>
           <td class="puzzle-symbol {% if solve.puzzle.is_feeder %}has-text-right{% else %}has-text-centered{% endif %}">
-            {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
+            {% if is_self or hunt_state >= HuntState.ENDED %}
               {{ solve.puzzle.symbol }}
             {% elif solve.puzzle.is_meta %}
               {{ solve.puzzle.symbol_spoilerfree }}
             {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
               {{ solve.puzzle.symbol_spoilerfree }}
+            {% elif solve.puzzle.is_feeder and not solve.puzzle.is_visible %}
+              <i class="bi bi-calendar"></i>
             {% else %}
               {{ solve.puzzle.symbol }}
             {% endif %}
           </td>
           <td class="puzzle-title">
-            {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
+            {% if is_self or hunt_state >= HuntState.ENDED %}
               <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
             {% elif solve.puzzle.is_meta %}
               Metapuzzle
             {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
               Finale
+            {% elif solve.puzzle.is_feeder and not solve.puzzle.is_visible %}
+              Puzzle
             {% else %}
               <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
             {% endif %}
           </td>
           {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
             <td class="solve-time">{% include "partials/timestamp.html" with value=solve.created_at %}</td>
+          {% endif %}
+          {% if team.was_tester %}
+            <td class="testsolve-indicator">
+              {% if solve.puzzle.id in testsolved_puzzle_ids %}
+                <span data-tts="up-right"
+                      aria-label="This team testsolved an earlier version of this puzzle."><i class="bi bi-cloud"></i></span>
+              {% endif %}
+            </td>
           {% endif %}
         </tr>
       {% endfor %}
