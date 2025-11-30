@@ -9,6 +9,7 @@ from huntsite.puzzles.factories import (
     MetaPuzzleFactory,
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
+    TestsolveFactory,
 )
 from huntsite.puzzles.services import guess_submit, supermeta_unlock
 from huntsite.users.factories import UserFactory
@@ -134,6 +135,40 @@ def test_team_detail_achievements(client):
     star_achievement = soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
     assert star_achievement["data-tts"] is not None
     assert "secret" in star_achievement["aria-label"]
+
+
+def test_team_detail_achievement_tested_supermeta(client, settings):
+    """Achievements for past testers who solved supermeta should be hidden until hunt is ended."""
+    supermeta = SuperMetaPuzzleFactory()
+
+    past_tester = UserFactory(team_name="Past Tester", was_tester=True)
+    puzzle_state = past_tester.puzzle_state
+    puzzle_state.has_supermeta_solved = True
+    puzzle_state.has_supermeta_secret_solved = True
+    puzzle_state.save()
+    TestsolveFactory(user=past_tester, puzzle=supermeta)
+
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    response = client.get(reverse("team_detail", args=[past_tester.pk]))
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "Achievements:" not in content
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
+    assert not soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
+
+    # Hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("team_detail", args=[past_tester.pk]))
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "Achievements:" in content
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
+    assert soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
 
 
 def test_team_detail_view_nonexistent(client):
