@@ -137,11 +137,18 @@ def test_team_detail_achievements(client):
     assert "secret" in star_achievement["aria-label"]
 
 
-def test_team_detail_achievement_tested_supermeta(client, settings):
+def test_team_detail_achievement_tested_supermeta(settings):
     """Achievements for past testers who solved supermeta should be hidden until hunt is ended."""
     supermeta = SuperMetaPuzzleFactory()
 
+    anon_client = Client()
     past_tester = UserFactory(team_name="Past Tester", was_tester=True)
+    past_tester_client = Client()
+    past_tester_client.force_login(past_tester)
+    viewer = UserFactory(team_name="Regular Team")
+    viewer_client = Client()
+    viewer_client.force_login(viewer)
+
     puzzle_state = past_tester.puzzle_state
     puzzle_state.has_supermeta_solved = True
     puzzle_state.has_supermeta_secret_solved = True
@@ -149,26 +156,28 @@ def test_team_detail_achievement_tested_supermeta(client, settings):
     TestsolveFactory(user=past_tester, puzzle=supermeta)
 
     # Hunt is live
-    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
-    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
-    response = client.get(reverse("team_detail", args=[past_tester.pk]))
-    assert response.status_code == 200
-    content = response.content.decode()
-    assert "Achievements:" not in content
-    soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
-    assert not soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
+    for client in (anon_client, viewer_client, past_tester_client):
+        settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+        settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+        response = client.get(reverse("team_detail", args=[past_tester.pk]))
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "Achievements:" not in content
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
+        assert not soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
 
     # Hunt is ended
-    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
-    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
-    response = client.get(reverse("team_detail", args=[past_tester.pk]))
-    assert response.status_code == 200
-    content = response.content.decode()
-    assert "Achievements:" in content
-    soup = BeautifulSoup(response.content, "html.parser")
-    assert soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
-    assert soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
+    for client in (anon_client, viewer_client, past_tester_client):
+        settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
+        settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+        response = client.get(reverse("team_detail", args=[past_tester.pk]))
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "Achievements:" in content
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert soup.find("span", class_="achievement", attrs={"data-achievement": "confetti"})
+        assert soup.find("span", class_="achievement", attrs={"data-achievement": "star"})
 
 
 def test_team_detail_view_nonexistent(client):
@@ -343,13 +352,13 @@ def test_team_detail_view_feeder_solves(settings):
     viewer."""
     available_feeders = [
         FeederPuzzleFactory(
-            available_at=timezone.now() - timezone.timedelta(days=i + 1), calendar_day=10 - i
+            available_at=timezone.now() - timezone.timedelta(days=i + 1), calendar_day=10 - (i + 1)
         )
         for i in range(3)
     ]
     unavailable_feeders = [
         FeederPuzzleFactory(
-            available_at=timezone.now() + timezone.timedelta(days=i + 1), calendar_day=10 + i
+            available_at=timezone.now() + timezone.timedelta(days=i + 1), calendar_day=10 + (i + 1)
         )
         for i in range(2)
     ]
@@ -380,10 +389,13 @@ def test_team_detail_view_feeder_solves(settings):
         assert len(rows) == 5
         for puzzle in available_feeders:
             assert puzzle.title in solve_table_body.text
+            assert puzzle.symbol in solve_table_body.text
         for puzzle in unavailable_feeders:
             assert puzzle.title not in solve_table_body.text
+            assert puzzle.symbol not in solve_table_body.text
         # The title "Puzzle" should appear 2 times for the unavailable feeders
         assert solve_table_body.text.count("Puzzle") == 2
+        assert len(solve_table_body.find_all("i", class_="bi bi-calendar")) == 2
 
     # Team views as self, can see all puzzles
     response = team_client.get(reverse("team_detail", args=[team.pk]))
