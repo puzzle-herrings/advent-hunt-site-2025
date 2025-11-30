@@ -16,6 +16,7 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
+from huntsite.puzzles.models import Guess
 from huntsite.puzzles.services import (
     SECRET_META_UNLOCK_SOLVE_COUNT,
     SUPERMETA_UNLOCK_META_SOLVE_COUNT,
@@ -788,6 +789,277 @@ def test_puzzle_detail_canned_hints(client):
     assert "HINT-C" in entries[2].text
 
 
+def test_puzzle_detail_past_guesses(client):
+    """Puzzle detail page shows past guesses partial on initial load."""
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Initially no guesses, should not show past guesses table
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="past-guesses")
+
+    # Now submit a guess and reload, should show past guesses table
+    guess_submit(puzzle=puzzle, user=user, guess_text="TEST GUESS")
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="past-guesses")
+
+
+def test_puzzle_past_guesses_auth(client):
+    """Puzzle past guesses requires logged in user."""
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+
+    url = reverse("puzzle_past_guesses_partial", args=[puzzle.slug])
+
+    # Anonymous user is redirected to login
+    response = client.get(url)
+    assertRedirects(response, f"/accounts/login/?next={url}")
+
+    # Logged in user can access
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(url)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find(id="past-guesses")
+
+
+def test_puzzle_past_guesses_not_available(client, settings):
+    """Puzzle past guesses partial returns 404 if puzzle is not available yet."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    puzzles = [
+        FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1)),
+        MetaPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1)),
+        SecretMetaPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1)),
+        SuperMetaPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=1)),
+    ]
+
+    for puzzle in puzzles:
+        url = reverse("puzzle_past_guesses_partial", args=[puzzle.slug])
+
+        user = UserFactory()
+        client.force_login(user)
+        response = client.get(url)
+        assert response.status_code == 404
+
+
+def test_puzzle_past_guesses_pagination(client):
+    """Puzzle past guesses partial paginates correctly."""
+    puzzle = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1), guess_limit_count=100
+    )
+
+    user = UserFactory()
+    client.force_login(user)
+    url = reverse("puzzle_past_guesses_partial", args=[puzzle.slug])
+
+    class _GuessGenerator:
+        def __init__(self):
+            self.gen = self._guess_generator()
+            self.guesses = []
+
+        def __next__(self):
+            out = next(self.gen)
+            self.guesses.append(out)
+            return out
+
+        @staticmethod
+        def _guess_generator():
+            n = 1
+            while True:
+                for i in range(26):
+                    letter = ascii_uppercase[i]
+                    yield f"GUESS {' '.join([letter] * n)}"
+                n += 1
+
+    guess_generator = _GuessGenerator()
+
+    # Submit 1 guess
+    guess_submit(puzzle=puzzle, user=user, guess_text=next(guess_generator))
+    assert len(guess_generator.guesses) == 1
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 1
+
+    # First page should have 1 guess, pagination info should not be shown, no filler
+    response = client.get(url)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "1"
+    assert container["data-total-pages"] == "1"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 1
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 1
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 0
+    assert "GUESS A" in guess_rows[0].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert not pagination_div
+
+    # Submit 9 more guesses (10 total)
+    for _ in range(9):
+        guess_submit(puzzle=puzzle, user=user, guess_text=next(guess_generator))
+    assert len(guess_generator.guesses) == 10
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 10
+    # Still should be one page, no pagination info, no filler
+    response = client.get(url)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "1"
+    assert container["data-total-pages"] == "1"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 10
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 10
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 0
+    for i in range(10):
+        # Answers should be in reverse order (most recent first)
+        assert guess_generator.guesses[-(i + 1)] in guess_rows[i].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert not pagination_div
+
+    # Submit 1 more guess (11 total)
+    guess_submit(puzzle=puzzle, user=user, guess_text=next(guess_generator))
+    assert len(guess_generator.guesses) == 11
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 11
+    # Now should be two pages, pagination info should be shown, filler rows should be present
+    # Default should be first page
+    response = client.get(url)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "1"
+    assert container["data-total-pages"] == "2"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 10
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 10
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 0
+    for i in range(10):
+        # Answers should be in reverse order (most recent first)
+        assert guess_generator.guesses[-(i + 1)] in guess_rows[i].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert pagination_div
+    previous_button = pagination_div.find(class_="pagination-previous")
+    assert previous_button.has_attr("disabled")
+    next_button = pagination_div.find(class_="pagination-next")
+    assert not next_button.has_attr("disabled")
+    assert "page=2" in next_button["hx-get"]
+    # Now get second page
+    response = client.get(url + "?page=2")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "2"
+    assert container["data-total-pages"] == "2"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 10
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 1
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 9
+    # The earliest guess should be on this page
+    assert guess_generator.guesses[0] in guess_rows[0].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert pagination_div
+    previous_button = pagination_div.find(class_="pagination-previous")
+    assert not previous_button.has_attr("disabled")
+    assert "page=1" in previous_button["hx-get"]
+    next_button = pagination_div.find(class_="pagination-next")
+    assert next_button.has_attr("disabled")
+
+    # Now submit 12 more guesses (23 total)
+    for _ in range(12):
+        guess_submit(puzzle=puzzle, user=user, guess_text=next(guess_generator))
+    assert len(guess_generator.guesses) == 23
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 23
+    # Should now be 3 pages
+    response = client.get(url)
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "1"
+    assert container["data-total-pages"] == "3"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 10
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 10
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 0
+    for i in range(10):
+        # Answers should be in reverse order (most recent first)
+        assert guess_generator.guesses[-(i + 1)] in guess_rows[i].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert pagination_div
+    previous_button = pagination_div.find(class_="pagination-previous")
+    assert previous_button.has_attr("disabled")
+    next_button = pagination_div.find(class_="pagination-next")
+    assert not next_button.has_attr("disabled")
+    assert "page=2" in next_button["hx-get"]
+    # Get second page
+    response = client.get(url + "?page=2")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "2"
+    assert container["data-total-pages"] == "3"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 10
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 10
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 0
+    for i in range(10):
+        # Answers should be in reverse order (most recent first)
+        assert guess_generator.guesses[-(i + 11)] in guess_rows[i].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert pagination_div
+    previous_button = pagination_div.find(class_="pagination-previous")
+    assert not previous_button.has_attr("disabled")
+    assert "page=1" in previous_button["hx-get"]
+    next_button = pagination_div.find(class_="pagination-next")
+    assert not next_button.has_attr("disabled")
+    assert "page=3" in next_button["hx-get"]
+    # Get third page
+    response = client.get(url + "?page=3")
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    container = soup.find(id="past-guesses")
+    assert container.parent == soup
+    assert container["data-page-number"] == "3"
+    assert container["data-total-pages"] == "3"
+    rows = soup.select("tr.guess-list-row")
+    assert len(rows) == 10
+    guess_rows = soup.select("tr.guess-list-row:not(.filler)")
+    assert len(guess_rows) == 3
+    filler_rows = soup.select("tr.guess-list-row.filler")
+    assert len(filler_rows) == 7
+    for i in range(3):
+        # Answers should be in reverse order (most recent first)
+        assert guess_generator.guesses[-(i + 21)] in guess_rows[i].text
+    pagination_div = soup.find(class_="pagination-container")
+    assert pagination_div
+    previous_button = pagination_div.find(class_="pagination-previous")
+    assert not previous_button.has_attr("disabled")
+    assert "page=2" in previous_button["hx-get"]
+    next_button = pagination_div.find(class_="pagination-next")
+    assert next_button.has_attr("disabled")
+
+
 def test_puzzle_guess_submit_auth(client):
     """Puzzle guess submission requires logged in user."""
     puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
@@ -816,7 +1088,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -831,7 +1103,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -846,7 +1118,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -859,7 +1131,7 @@ def test_puzzle_guess_submit(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -895,7 +1167,7 @@ def test_puzzle_guess_submit_rate_limit_exceeded(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -923,7 +1195,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 1
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -938,7 +1210,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 2
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -953,7 +1225,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 3
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -968,7 +1240,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 4
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")
@@ -983,7 +1255,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert response.status_code == 200
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 5
     # django-template-partials does not support assertTemplateUsed
-    # assertTemplateUsed(response, "puzzle_detail.html#guess_list")
+    # assertTemplateUsed(response, "puzzle_detail.html#guess_results")
     assertTemplateNotUsed(response, "puzzle_detail.html")
     soup = BeautifulSoup(response.content, "html.parser")
     guess_rows = soup.find_all("tr", class_="guess-list-row")

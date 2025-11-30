@@ -2,8 +2,8 @@
 {% load crispy_forms_tags %}
 {% load static %}
 {% load partials %}
-{# Guess List Table #}
-{% partialdef guess_list %}
+{# Guess Results Block #}
+{% partialdef guess_results %}
 {% if evaluation_message %}<p id="evaluation-message" class="block">{{ evaluation_message|safe }}</p>{% endif %}
 {% if post_story_content %}
   <div id="evaluation-post-story" class="content block">{{ post_story_content }}</div>
@@ -57,34 +57,94 @@
     past {{ puzzle.guess_limit_hours }} hour{{ puzzle.guess_limit_hours|pluralize }}.
   </span>
 </p>
-{% if guesses %}
-  <div class="guess-list-container block">
-    <table class="guess-list-table table">
-      <thead>
-        <tr>
-          <th scope="col" align="left">Guess</th>
-          <th scope="col" align="center">Evaluation</th>
-          <th scope="col" align="center">Time</th>
+{% if guesses_page_obj.object_list %}
+  {% partial past_guesses %}
+{% endif %}
+{% endpartialdef guess_results %}
+{# END Guess Results Block #}
+{# Past Guesses Table #}
+{% partialdef past_guesses %}
+<div id="past-guesses"
+     class="guess-list-container block"
+     hx-target="#past-guesses"
+     hx-swap="outerHTML"
+     data-page-number="{{ guesses_page_obj.number }}"
+     data-total-pages="{{ guesses_paginator.num_pages }}">
+  <table class="guess-list-table table">
+    <thead>
+      <tr>
+        <th scope="col" align="left">Guess</th>
+        <th scope="col" align="center">Evaluation</th>
+        <th scope="col" align="center">Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for guess in guesses_page_obj.object_list %}
+        <tr class="guess-list-row">
+          <td align="left">
+            <span class="answer ml-0 mr-0">{{ guess.text }}</span>
+          </td>
+          <td align="center">{{ guess.label }}</td>
+          <td align="right" class="nowrap">
+            {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
+          </td>
         </tr>
-      </thead>
-      <tbody>
-        {% for guess in guesses %}
-          <tr class="guess-list-row">
-            <td align="left">
-              <span class="answer ml-0 mr-0">{{ guess.text }}</span>
-            </td>
-            <td align="center">{{ guess.label }}</td>
-            <td align="right" class="nowrap">
-              {% include "partials/timestamp.html" with value=guess.created_at show_seconds=True %}
+      {% endfor %}
+      {% if guesses_paginator.num_pages > 1 %}
+        {% for _ in guesses_filler_rows %}
+          <tr class="guess-list-row filler">
+            <td colspan="3">
+              <span class="filler-content">&nbsp;</span>
             </td>
           </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% endif %}
-{% endpartialdef guess_list %}
-{# END Guess List Table #}
+      {% endif %}
+    </tbody>
+  </table>
+  {% if guesses_paginator.num_pages > 1 %}
+    <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2"
+         x-data="{ loading: false }"
+         @htmx:before-request="loading = true"
+         hx-indicator="#past-guesses-indicator">
+      <p class="pagination-info is-size-7 has-text-grey mr-4">
+        Page {{ guesses_page_obj.number }} of {{ guesses_paginator.num_pages }}
+      </p>
+      <nav class="pagination is-small is-flex is-align-items-center mb-0 mr-3"
+           role="navigation"
+           aria-label="pagination">
+        {% if guesses_page_obj.has_previous %}
+          <a class="pagination-previous"
+             :disabled="loading"
+             :aria-disabled="loading"
+             :tabindex="loading ? -1 : null"
+             hx-get="{% url 'puzzle_past_guesses_partial' puzzle.slug %}?page={{ guesses_page_obj.previous_page_number }}"
+             hx-target="#past-guesses"
+             hx-swap="outerHTML">Previous</a>
+        {% else %}
+          <a class="pagination-previous"
+             aria-disabled="true"
+             tabindex="-1"
+             disabled>Previous</a>
+        {% endif %}
+        {% if guesses_page_obj.has_next %}
+          <a class="pagination-next"
+             :disabled="loading"
+             :aria-disabled="loading"
+             :tabindex="loading ? -1 : null"
+             hx-get="{% url 'puzzle_past_guesses_partial' puzzle.slug %}?page={{ guesses_page_obj.next_page_number }}"
+             hx-target="#past-guesses"
+             hx-swap="outerHTML">Next</a>
+        {% else %}
+          <a class="pagination-next" aria-disabled="true" tabindex="-1" disabled>Next</a>
+        {% endif %}
+      </nav>
+      <p id="past-guesses-indicator"
+         class="htmx-indicator loading-indicator is-size-4 mr-3">❄</p>
+    </div>
+  {% endif %}
+</div>
+{% endpartialdef past_guesses %}
+{# END Past Guesses Table #}
 {% block title %}
   {{ puzzle.title }} | {{ META_TITLE }}
 {% endblock title %}
@@ -268,7 +328,7 @@
           {% if hunt_state < HuntState.ENDED %}
             <!--SERVERSIDE ANSWER CHECKER-->
             <div id="guess-form-container" class="block">{% crispy form %}</div>
-            <div id="guesses-results" class="block">{% partial guess_list %}</div>
+            <div id="guesses-results" class="block">{% partial guess_results %}</div>
           {% else %}
             {% include "partials/clientside_answer_checker.html" %}
           {% endif %}

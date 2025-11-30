@@ -4,6 +4,7 @@ import json
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.response import TemplateResponse
@@ -99,15 +100,13 @@ def puzzle_detail_serverside(request, slug: str):
             "puzzle": puzzle,
             "is_solved": is_solved,
             "is_solved_secret": is_solved_secret,
-            "guesses": puzzle_services.guess_list_for_puzzle_and_user(
-                puzzle=puzzle,
-                user=request.user,
-            ),
             "guesses_available_count": puzzle_services.guess_get_available_count(
                 puzzle, request.user
             ),
             "form": GuessForm(slug=slug),
         }
+
+        context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
 
         if (
             puzzle.is_supermeta
@@ -185,15 +184,50 @@ def puzzle_detail_serverside(request, slug: str):
             )
             should_reset_form = False
 
-        all_puzzle_guesses = puzzle_services.guess_list_for_puzzle_and_user(
-            puzzle=puzzle,
-            user=request.user,
-        )
-        context["guesses"] = all_puzzle_guesses
-        response = render(request, "puzzle_detail.html#guess_list", context)
+        context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
+
+        response = render(request, "puzzle_detail.html#guess_results", context)
         if should_reset_form:
             response["HX-Trigger"] = json.dumps({"guess-form:reset": True})
         return response
+
+
+GUESSES_PER_PAGE = 10
+
+
+def past_guesses_context(puzzle, user, page_number: str | int):
+    guesses = puzzle_services.guess_list_for_puzzle_and_user(
+        puzzle=puzzle,
+        user=user,
+    )
+    paginator = Paginator(guesses, GUESSES_PER_PAGE)
+    page_obj = paginator.get_page(page_number)
+    filler_rows = max(0, paginator.per_page - len(page_obj.object_list))
+    context = {
+        "guesses_paginator": paginator,
+        "guesses_page_obj": page_obj,
+        "guesses_filler_rows": range(filler_rows),
+    }
+    return context
+
+
+@login_required
+@require_safe
+def puzzle_past_guesses_partial(request, slug: str):
+    """Partial view to return past guesses for a puzzle."""
+    if is_supertester(request.user):
+        queryset = Puzzle.objects.all()
+    else:
+        queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
+    puzzle = get_object_or_404(queryset, slug=slug)
+
+    context = {"puzzle": puzzle}
+    context |= past_guesses_context(
+        puzzle=puzzle,
+        user=request.user,
+        page_number=request.GET.get("page", 1),
+    )
+    return render(request, "puzzle_detail.html#past_guesses", context)
 
 
 def puzzle_detail_clientside(request, slug: str):
