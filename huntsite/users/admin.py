@@ -1,6 +1,7 @@
 from allauth.account.admin import EmailAddressAdmin as AllAuthEmailAddressAdmin
 from allauth.account.models import EmailAddress
 from django.contrib import admin, messages
+from django.db.models import Count, Exists, OuterRef
 from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
@@ -174,10 +175,21 @@ class TestsolveInline(admin.TabularInline):
 
 @admin.register(models.PastTester)
 class PastTesterAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ("username", "email", "team_name", "was_tester")
+    list_display = ("username", "email", "team_name", "was_tester", "testsolves_count")
     search_fields = ("username", "email", "team_name")
 
     fields = ("username", "email", "team_name")
     readonly_fields = ("username", "email", "team_name")
 
     inlines = [TestsolveInline]
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        qs = qs.annotate(
+            testsolves_count=Count("testsolves", distinct=True),
+        )
+        return qs
+
+    @admin.display(description="Testsolves", ordering="testsolves_count")
+    def testsolves_count(self, obj):
+        return obj.testsolves_count if obj.testsolves_count else ""
