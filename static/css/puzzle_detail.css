@@ -59,6 +59,20 @@ table.guess-list-table {
     margin-right: auto;
 }
 
+.guess-list-row.filler {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.guess-list-row.filler td {
+    border: transparent;
+}
+
+.guess-list-row.filler .filler-content {
+    display: inline-block;
+    height: 26px; /* match height of normal rows */
+}
+
 td.nowrap {
     white-space: nowrap;
 }

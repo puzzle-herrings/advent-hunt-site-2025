@@ -57,14 +57,17 @@
     past {{ puzzle.guess_limit_hours }} hour{{ puzzle.guess_limit_hours|pluralize }}.
   </span>
 </p>
-{% if guesses %}
+{% if guesses_page_obj.object_list %}
   {% partial past_guesses %}
 {% endif %}
 {% endpartialdef guess_results %}
 {# END Guess Results Block #}
 {# Past Guesses Table #}
 {% partialdef past_guesses %}
-<div class="guess-list-container block">
+<div id="past-guesses"
+     class="guess-list-container block"
+     hx-target="#past-guesses"
+     hx-swap="outerHTML">
   <table class="guess-list-table table">
     <thead>
       <tr>
@@ -74,7 +77,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for guess in guesses %}
+      {% for guess in guesses_page_obj.object_list %}
         <tr class="guess-list-row">
           <td align="left">
             <span class="answer ml-0 mr-0">{{ guess.text }}</span>
@@ -85,8 +88,44 @@
           </td>
         </tr>
       {% endfor %}
+      {% if guesses_paginator.num_pages > 1 %}
+        {% for _ in guesses_filler_rows %}
+          <tr class="guess-list-row filler">
+            <td colspan="3">
+              <span class="filler-content">&nbsp;</span>
+            </td>
+          </tr>
+        {% endfor %}
+      {% endif %}
     </tbody>
   </table>
+  {% if guesses_paginator.num_pages > 1 %}
+    <div class="is-flex is-justify-content-flex-end is-align-items-center mt-2">
+      <p class="pagination-info is-size-7 has-text-grey mr-4">
+        Page {{ guesses_page_obj.number }} of {{ guesses_paginator.num_pages }}
+      </p>
+      <nav class="pagination is-small is-left"
+           role="navigation"
+           aria-label="pagination">
+        {% if guesses_page_obj.has_previous %}
+          <a class="pagination-previous"
+             hx-get="{% url 'puzzle_past_guesses_partial' puzzle.slug %}?page={{ guesses_page_obj.previous_page_number }}"
+             hx-target="#past-guesses"
+             hx-swap="outerHTML">Previous</a>
+        {% else %}
+          <a class="pagination-previous" disabled>Previous</a>
+        {% endif %}
+        {% if guesses_page_obj.has_next %}
+          <a class="pagination-next"
+             hx-get="{% url 'puzzle_past_guesses_partial' puzzle.slug %}?page={{ guesses_page_obj.next_page_number }}"
+             hx-target="#past-guesses"
+             hx-swap="outerHTML">Next</a>
+        {% else %}
+          <a class="pagination-next" disabled>Next</a>
+        {% endif %}
+      </nav>
+    </div>
+  {% endif %}
 </div>
 {% endpartialdef past_guesses %}
 {# END Past Guesses Table #}
