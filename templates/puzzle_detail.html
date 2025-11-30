@@ -104,7 +104,7 @@
   {% if guesses_paginator.num_pages > 1 %}
     <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2"
          x-data="{ loading: false }"
-         @htmx:before-request.document="loading = true"
+         @htmx:before-request="loading = true"
          hx-indicator="#past-guesses-indicator">
       <p class="pagination-info is-size-7 has-text-grey mr-4">
         Page {{ guesses_page_obj.number }} of {{ guesses_paginator.num_pages }}
