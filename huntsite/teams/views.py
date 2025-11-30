@@ -35,18 +35,19 @@ def team_detail(request, pk: int):
         if request.hunt_state >= HuntState.LIVE:
             user_queryset = PastTester.objects.exclude(is_tester=True)
             team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
-            testsolves = (
-                puzzle_models.Testsolve.objects.filter(user=team)
-                .annotate(puzzle_type=F("puzzle__puzzle_type"))
-                .all()
-            )
-            context["testsolved_puzzle_ids"] = testsolves.values_list("puzzle_id", flat=True)
-            context["has_tested_supermeta"] = any(
-                testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA
-                for testsolve in testsolves
-            )
         else:
             raise
+
+    if team.was_tester:
+        testsolves = (
+            puzzle_models.Testsolve.objects.filter(user=team)
+            .annotate(puzzle_type=F("puzzle__puzzle_type"))
+            .all()
+        )
+        context["testsolved_puzzle_ids"] = testsolves.values_list("puzzle_id", flat=True)
+        context["has_tested_supermeta"] = any(
+            testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA for testsolve in testsolves
+        )
 
     context |= {
         "team": team,
