@@ -204,7 +204,6 @@ def test_team_detail_view_secret_solves(client):
 
     team = UserFactory(team_name="Team Inspected")
     viewer = UserFactory(team_name="Team Viewer")
-    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
 
     # Team Inspected has solved everything
     for puzzle in (puzzle1, puzzle2, puzzle3, meta, secret_meta, supermeta):
@@ -225,17 +224,6 @@ def test_team_detail_view_secret_solves(client):
 
     # Team Inspected inspects self and can see everything
     client.force_login(team)
-    response = client.get(reverse("team_detail", args=[team.pk]))
-    assert response.status_code == 200
-    soup = BeautifulSoup(response.content, "html.parser")
-    # Expects to see all solves
-    for puzzle in (puzzle1, puzzle2, puzzle3, meta, secret_meta, supermeta):
-        assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
-        if puzzle.secret_answer:
-            assert soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
-
-    # Organizer can also see everything
-    client.force_login(organizer)
     response = client.get(reverse("team_detail", args=[team.pk]))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")

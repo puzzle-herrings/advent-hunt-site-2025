@@ -63,8 +63,8 @@ def team_detail(request, pk: int):
     )
 
     ## Check if secrets need to be filtered
-    # Viewing self or is organizer, include all
-    if request.user == team or is_organizer(request.user):
+    # Viewing self, include all
+    if request.user == team:
         pass
     # If anonymous or user hasn't discovered secrets, exclude secret solves
     elif not request.user.is_authenticated or not request.user.puzzle_state.has_discovered_secrets:
