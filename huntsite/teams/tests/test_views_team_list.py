@@ -461,7 +461,6 @@ def test_team_list_view_past_tester_leaderboard_visibility(client, settings):
     response = client.get(reverse("team_list"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find("div", class_="leaderboard-tabs")
     tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
     assert tester_leaderboard
