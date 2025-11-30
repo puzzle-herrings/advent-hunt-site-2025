@@ -86,7 +86,7 @@
             {% endif %}
           </td>
           <td class="puzzle-symbol {% if solve.puzzle.is_feeder %}has-text-right{% else %}has-text-centered{% endif %}">
-            {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
+            {% if is_self or hunt_state >= HuntState.ENDED %}
               {{ solve.puzzle.symbol }}
             {% elif solve.puzzle.is_meta %}
               {{ solve.puzzle.symbol_spoilerfree }}
@@ -97,7 +97,7 @@
             {% endif %}
           </td>
           <td class="puzzle-title">
-            {% if is_self or request.user.is_organizer or hunt_state >= HuntState.ENDED %}
+            {% if is_self or hunt_state >= HuntState.ENDED %}
               <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
             {% elif solve.puzzle.is_meta %}
               Metapuzzle
