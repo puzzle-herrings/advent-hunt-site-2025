@@ -33,21 +33,17 @@ def team_detail(request, pk: int):
     except Http404:
         # If hunt state is live, can also view past testers
         if request.hunt_state >= HuntState.LIVE:
-            user_queryset = PastTester.objects.exclude(is_tester=True)
+            user_queryset = PastTester.objects
             team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
         else:
             raise
 
     if team.was_tester:
-        testsolves = (
-            puzzle_models.Testsolve.objects.filter(user=team)
-            .annotate(puzzle_type=F("puzzle__puzzle_type"))
-            .all()
-        )
-        context["testsolved_puzzle_ids"] = testsolves.values_list("puzzle_id", flat=True)
-        context["has_tested_supermeta"] = any(
-            testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA for testsolve in testsolves
-        )
+        testsolves = puzzle_models.Testsolve.objects.filter(user=team).all()
+        context["testsolved_puzzle_ids"] = set(testsolves.values_list("puzzle_id", flat=True))
+        context["has_tested_supermeta"] = puzzle_models.Testsolve.objects.filter(
+            user=team, puzzle__puzzle_type=puzzle_models.PuzzleType.SUPERMETA
+        ).exists()
 
     context |= {
         "team": team,
@@ -234,11 +230,7 @@ def team_list(request):
     )
 
     ## Past Tester leaderboard
-    past_testers = (
-        PastTester.objects.exclude(is_tester=True)  # Exclude current testers
-        .with_puzzle_state()
-        .all()
-    )
+    past_testers = PastTester.objects.with_puzzle_state().all()
     past_tester_solves = (
         puzzle_models.Solve.objects.filter(user__was_tester=True)
         # Exclude secret solves

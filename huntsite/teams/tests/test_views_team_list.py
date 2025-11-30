@@ -499,7 +499,7 @@ def test_team_list_view_past_tester_leaderboard(client, settings):
     tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
     assert tester_leaderboard
     assert team.team_name not in tester_leaderboard.text
-    assert tester.team_name not in tester_leaderboard.text
+    assert tester.team_name in tester_leaderboard.text
     assert past_tester1.team_name in tester_leaderboard.text
     assert past_tester2.team_name in tester_leaderboard.text
     assert past_tester3.team_name in tester_leaderboard.text
