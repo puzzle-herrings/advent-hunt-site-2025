@@ -3,13 +3,14 @@ from enum import StrEnum
 import random
 from typing import Any, Callable, NamedTuple, Sequence
 
-from django.db.models import F, Q
+from django.db.models import F, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
 
 from huntsite.content.models import StoryContent
+from huntsite.core.enums import HuntState
 from huntsite.puzzles import models as puzzle_models
 from huntsite.users.models import PastTester, User
 from huntsite.users.utils import is_organizer
@@ -18,20 +19,48 @@ from huntsite.users.utils import is_organizer
 @require_safe
 def team_detail(request, pk: int):
     """View to display the team profile of the user."""
+    context = {}
+
     if is_organizer(request.user):
         # Organizer can view anybody
         user_queryset = User.objects
     else:
         # Everyone else should only view participants or self
         user_queryset = User.objects.filter_participants_or_user(request.user)
-    team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
 
-    context = {
+    try:
+        team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
+    except Http404:
+        # If hunt state is live, can also view past testers
+        if request.hunt_state >= HuntState.LIVE:
+            user_queryset = PastTester.objects.exclude(is_tester=True)
+            team = get_object_or_404(user_queryset.with_profile().with_puzzle_state(), pk=pk)
+            testsolves = (
+                puzzle_models.Testsolve.objects.filter(user=team)
+                .annotate(puzzle_type=F("puzzle__puzzle_type"))
+                .all()
+            )
+            context["testsolved_puzzle_ids"] = testsolves.values_list("puzzle_id", flat=True)
+            context["has_tested_supermeta"] = any(
+                testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA
+                for testsolve in testsolves
+            )
+        else:
+            raise
+
+    context |= {
         "team": team,
         "is_self": request.user == team,
     }
 
-    solves = puzzle_models.Solve.objects.filter(user=team).select_related("puzzle")
+    solves = puzzle_models.Solve.objects.filter(user=team).prefetch_related(
+        Prefetch(
+            "puzzle",
+            queryset=puzzle_models.Puzzle.objects.with_visibility_for(
+                request.user, as_of=request.effective_now
+            ),
+        )
+    )
 
     ## Check if secrets need to be filtered
     # Viewing self or is organizer, include all
