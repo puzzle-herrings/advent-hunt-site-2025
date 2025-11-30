@@ -193,6 +193,35 @@ def test_team_detail_view_privileged(client):
         assert team.team_name in response.content.decode()
 
 
+def test_team_detail_past_tester(settings):
+    """Test that past tester profiles are hidden until hunt is live."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    anon_client = Client()
+    past_tester = UserFactory(team_name="Past Tester", was_tester=True)
+    past_tester_client = Client()
+    past_tester_client.force_login(past_tester)
+    viewer = UserFactory(team_name="Regular Team")
+    viewer_client = Client()
+    viewer_client.force_login(viewer)
+
+    # Before hunt is live, cannot view past tester profile
+    for client in (anon_client, viewer_client):
+        response = client.get(reverse("team_detail", args=[past_tester.pk]))
+        assert response.status_code == 404
+
+    # Past tester can view self profile
+    response = past_tester_client.get(reverse("team_detail", args=[past_tester.pk]))
+    assert response.status_code == 200
+    assert past_tester.team_name in response.content.decode()
+
+    # After hunt is live, can view past tester profile
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    for client in (anon_client, viewer_client):
+        response = client.get(reverse("team_detail", args=[past_tester.pk]))
+        assert response.status_code == 200
+        assert past_tester.team_name in response.content.decode()
+
+
 def test_team_detail_view_secret_solves(client):
     """Viewing a team profile should only show secret solves if viewer is allowed to see them."""
     puzzle1 = FeederPuzzleFactory(answer="ANSWER A", secret_answer="SECRET ANSWER")
