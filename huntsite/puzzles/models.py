@@ -638,6 +638,8 @@ class Testsolve(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    __test__ = False  # Prevent pytest from trying to test this model
+
     class Meta:
         verbose_name = "Testsolve"
         verbose_name_plural = "Testsolves"

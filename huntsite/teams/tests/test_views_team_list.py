@@ -8,6 +8,7 @@ from huntsite.puzzles.factories import (
     MetaPuzzleFactory,
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
+    TestsolveFactory,
 )
 from huntsite.puzzles.services import guess_submit, supermeta_unlock
 from huntsite.users.factories import UserFactory
@@ -440,3 +441,148 @@ def test_team_list_view_achievements(client):
     for span in star_spans:
         assert "secret" in span["aria-label"]
         assert "???" not in span["aria-label"]
+
+
+def test_team_list_view_past_tester_leaderboard_visibility(client, settings):
+    """Past tester leaderboard tab should only be visible when hunt is live."""
+    UserFactory(team_name="Team 1")
+    tester = UserFactory(team_name="Team Tester", was_tester=True)
+
+    # Prehunt state
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("div", class_="leaderboard-tabs")
+    assert not soup.find("div", class_="tester-leaderboard-container")
+
+    # Hunt live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.find("div", class_="leaderboard-tabs")
+    tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
+    assert tester_leaderboard
+    assert tester.team_name in tester_leaderboard.text
+
+
+def test_team_list_view_past_tester_leaderboard(client, settings):
+    """Past tester leaderboard should show only past testers."""
+    team = UserFactory(team_name="Team 1")
+    tester = UserFactory(team_name="Team Current Tester", is_tester=True, was_tester=True)
+    past_tester1 = UserFactory(team_name="Team Tester 1", was_tester=True)
+    past_tester2 = UserFactory(team_name="Team Tester 2", was_tester=True)
+    past_tester3 = UserFactory(team_name="Team Tester 3", was_tester=True)
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    feeders = [FeederPuzzleFactory() for _ in range(4)]
+    metas = [MetaPuzzleFactory() for _ in range(4)]
+    supermeta = SuperMetaPuzzleFactory()
+
+    TestsolveFactory(puzzle=feeders[0], user=past_tester1)
+    TestsolveFactory(puzzle=feeders[2], user=past_tester1)
+    guess_submit(puzzle=feeders[0], user=past_tester1, guess_text=feeders[0].answer)
+    guess_submit(puzzle=feeders[1], user=past_tester1, guess_text=feeders[1].answer)
+    guess_submit(puzzle=feeders[2], user=past_tester1, guess_text=feeders[2].answer)
+    guess_submit(puzzle=metas[0], user=past_tester1, guess_text=metas[0].answer)
+    TestsolveFactory(puzzle=feeders[1], user=past_tester2)
+    TestsolveFactory(puzzle=feeders[3], user=past_tester2)
+    for puzzle in feeders + metas + [supermeta]:
+        TestsolveFactory(puzzle=puzzle, user=past_tester3)
+        guess_submit(puzzle=puzzle, user=past_tester3, guess_text=puzzle.answer)
+
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
+    assert tester_leaderboard
+    assert team.team_name not in tester_leaderboard.text
+    assert tester.team_name not in tester_leaderboard.text
+    assert past_tester1.team_name in tester_leaderboard.text
+    assert past_tester2.team_name in tester_leaderboard.text
+    assert past_tester3.team_name in tester_leaderboard.text
+
+    def _simplify_cell_contents(cell):
+        out = cell.decode_contents().strip()
+        # Collapse multiple spaces/newlines to one space
+        out = " ".join(out.split())
+        return out
+
+    past_tester1_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(past_tester1.id)})
+    past_tester1_cells = past_tester1_row.find_all("td")
+    past_tester1_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester1_cells]
+    assert past_tester1.team_name in past_tester1_cell_contents[0]
+    assert past_tester1_cell_contents[1:] == [
+        '<i class="bi bi-cloud"></i>',  # Tested and solved
+        "❆",  # Solved
+        '<i class="bi bi-cloud"></i>',  # Tested and solved
+        "",  # Not tested nor solved
+        "1",  # Not tested any metas, solved 1 meta
+        "",  # Not tested nor solved supermeta
+    ]
+
+    past_tester2_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(past_tester2.id)})
+    past_tester2_cells = past_tester2_row.find_all("td")
+    past_tester2_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester2_cells]
+    assert past_tester2.team_name in past_tester2_cell_contents[0]
+    assert past_tester2_cell_contents[1:] == [
+        "",  # Not tested nor solved
+        '<i class="bi bi-cloud"></i>',  # Tested but not solved
+        "",  # Not tested nor solved
+        '<i class="bi bi-cloud"></i>',  # Tested but not solved
+        "",  # Not tested and not solved any metas
+        "",  # Not tested nor solved supermeta
+    ]
+
+    past_tester3_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(past_tester3.id)})
+    past_tester3_cells = past_tester3_row.find_all("td")
+    past_tester3_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester3_cells]
+    assert past_tester3.team_name in past_tester3_cell_contents[0]
+    assert past_tester3_cell_contents[1:] == [
+        '<i class="bi bi-cloud"></i>',  # Tested and solved
+        '<i class="bi bi-cloud"></i>',  # Tested and solved
+        '<i class="bi bi-cloud"></i>',  # Tested and solved
+        '<i class="bi bi-cloud"></i>',  # Tested and solved
+        '4 (4×<i class="bi bi-cloud"></i>)',  # Tested and solved all metas
+        '<i class="bi bi-cloud"></i>',  # Tested and solved supermeta
+    ]
+
+
+def test_team_list_view_past_tester_achievements(client, settings):
+    """Past tester achievements should show correctly on tester leaderboard."""
+    tester1 = UserFactory(team_name="Team Tester 1", was_tester=True)
+    tester2 = UserFactory(team_name="Team Tester 2", was_tester=True)
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Both testers have solved supermeta and supermeta secret
+    tester1.puzzle_state.has_supermeta_solved = True
+    tester1.puzzle_state.has_supermeta_secret_solved = True
+    tester1.puzzle_state.save()
+    tester2.puzzle_state.has_supermeta_solved = True
+    tester2.puzzle_state.has_supermeta_secret_solved = True
+    tester2.puzzle_state.save()
+
+    # tester2 has testsolved supermeta
+    TestsolveFactory(puzzle=supermeta, user=tester2)
+
+    response = client.get(reverse("team_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    tester_leaderboard = soup.find("div", class_="tester-leaderboard-container")
+    assert tester_leaderboard
+
+    # tester1 should have both achievements
+    tester1_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(tester1.id)})
+    tester1_achievements = tester1_row.find_all("span", class_="achievement")
+    assert len(tester1_achievements) == 2
+
+    # tester2 should not have any achievements since they already have testsolved supermeta
+    tester2_row = tester_leaderboard.find("tr", attrs={"data-user-id": str(tester2.id)})
+    tester2_achievements = tester2_row.find_all("span", class_="achievement")
+    assert len(tester2_achievements) == 0
