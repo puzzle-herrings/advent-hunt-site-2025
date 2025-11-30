@@ -17,19 +17,36 @@
   <h1 class="title is-1 block">Teams</h1>
   <div x-data="{ showTesters: false }">
     {% if hunt_state >= HuntState.LIVE %}
-      <div class="tabs leaderboard-tabs">
+      <div class="tabs leaderboard-tabs"
+           role="tablist"
+           aria-label="Leaderboard view toggle">
         <ul>
-          <li :class="{ 'is-active' : !showTesters }">
-            <a @click="showTesters = false">Participants</a>
+          <li role="presentation" :class="{ 'is-active' : !showTesters }">
+            <a role="tab"
+               id="participants-tab"
+               aria-controls="participants-panel"
+               :aria-selected="!showTesters ? 'true' : 'false'"
+               :tabindex="!showTesters ? 0 : -1"
+               @click="showTesters = false">Participants</a>
           </li>
-          <li :class="{ 'is-active' : showTesters }">
-            <a @click="showTesters = true">Testsolvers</a>
+          <li role="presentation" :class="{ 'is-active' : showTesters }">
+            <a role="tab"
+               id="testers-tab"
+               aria-controls="testers-panel"
+               :aria-selected="showTesters ? 'true' : 'false'"
+               :tabindex="showTesters ? 0 : -1"
+               @click="showTesters = true">Testsolvers</a>
           </li>
         </ul>
       </div>
     {% endif %}
     {# BEGIN PARTICIPANT LEADERBOARD #}
-    <div class="participants-leaderboard-container" x-show="!showTesters">
+    <div class="participants-leaderboard-container"
+         id="participants-panel"
+         role="tabpanel"
+         aria-labelledby="participants-tab"
+         :aria-hidden="showTesters ? 'true' : 'false'"
+         x-show="!showTesters">
       <p id="team-count" class="block mb-2">
         <b>Total number of teams: {{ teams_count }}</b>
       </p>
@@ -138,7 +155,13 @@
     {# END PARTICIPANT LEADERBOARD #}
     {# BEGIN PAST TESTER LEADERBOARD #}
     {% if hunt_state >= HuntState.LIVE %}
-      <div class="tester-leaderboard-container" x-show="showTesters" x-cloak>
+      <div class="tester-leaderboard-container"
+           id="testers-panel"
+           role="tabpanel"
+           aria-labelledby="testers-tab"
+           :aria-hidden="showTesters ? 'false' : 'true'"
+           x-show="showTesters"
+           x-cloak>
         <div class="block has-text-grey-dark is-flex">
           <span class="mr-2"><i class="bi bi-heart-fill"></i></span>
           <p>
