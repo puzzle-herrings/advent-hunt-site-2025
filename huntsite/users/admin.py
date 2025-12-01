@@ -1,7 +1,7 @@
 from allauth.account.admin import EmailAddressAdmin as AllAuthEmailAddressAdmin
 from allauth.account.models import EmailAddress
 from django.contrib import admin, messages
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count
 from django_admin_action_forms import action_with_form
 from django_no_queryset_admin_actions import NoQuerySetAdminActionsMixin
 
