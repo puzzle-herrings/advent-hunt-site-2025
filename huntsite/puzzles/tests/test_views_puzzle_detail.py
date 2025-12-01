@@ -468,6 +468,23 @@ def test_puzzle_detail_no_secret_answer_in_source(client):
     assert "firstsecretanswer" not in response.content.decode()
 
 
+def test_puzzle_detail_no_secret_in_source(client):
+    """Puzzle detail should not include 'secret' in HTML source if secrets are not discovered."""
+    user = UserFactory()
+    client.force_login(user)
+
+    puzzle = FeederPuzzleFactory(
+        title="This is a Puzzle",
+        answer="FIRST ANSWER",
+        secret_answer="FIRST SECRET ANSWER",
+        available_at=timezone.now() - timezone.timedelta(days=1),
+    )
+
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    assert "secret" not in response.content.decode().lower()
+
+
 def test_puzzle_detail_meta_note_displayed(client, settings):
     user = UserFactory()
     client.force_login(user)
