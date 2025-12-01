@@ -46,6 +46,8 @@ def team_detail(request, pk: int):
         context["has_tested_supermeta"] = puzzle_models.Testsolve.objects.filter(
             user=team, puzzle__puzzle_type=puzzle_models.PuzzleType.SUPERMETA
         ).exists()
+        puzzle_count = puzzle_models.Puzzle.objects.all().count()
+        context["tested_all_puzzles"] = testsolves.count() >= puzzle_count
 
     context |= {
         "team": team,
