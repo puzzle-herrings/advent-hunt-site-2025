@@ -39,7 +39,11 @@
   {% if team.was_tester %}
     <div class="block is-italic is-flex">
       <span class="mr-2"><i class="bi bi-heart-fill"></i></span>
-      <p>This team helped testsolve part of the hunt. Thank you!</p>
+      {% if tested_all_puzzles %}
+        <p>This team helped testsolve the entire hunt! Thank you!</p>
+      {% else %}
+        <p>This team helped testsolve part of the hunt. Thank you!</p>
+      {% endif %}
     </div>
   {% endif %}
   {% if team.profile.members %}
