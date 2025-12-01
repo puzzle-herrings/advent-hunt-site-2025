@@ -83,6 +83,11 @@ def team_detail(request, pk: int):
             | Q(puzzle_id__in=self_secret_solves)
         )
 
+    ## Check if solves need to be filtered for a past tester
+    if team.was_tester and not request.user == team and request.hunt_state <= HuntState.LIVE:
+        should_hide = testsolves.filter(hide_solve=True).values_list("puzzle_id", flat=True)
+        solves = solves.exclude(puzzle_id__in=should_hide)
+
     context["solves"] = solves.order_by("-created_at")
     return TemplateResponse(request, "team_detail.html", context)
 
