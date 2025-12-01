@@ -268,7 +268,7 @@ def test_team_detail_past_tester(settings):
 
 def test_team_detail_past_tester_full_hunt(client, settings):
     """Test that past tester profile has appropriate message if testsolved all puzzles."""
-    paster_tester = UserFactory(team_name="Past Tester", was_tester=True)
+    past_tester = UserFactory(team_name="Past Tester", was_tester=True)
     full_past_tester = UserFactory(team_name="Past Full Tester", was_tester=True)
 
     feeders = [FeederPuzzleFactory() for _ in range(3)]
@@ -278,7 +278,7 @@ def test_team_detail_past_tester_full_hunt(client, settings):
     all_puzzles = feeders + metas + [secret_meta, supermeta]
 
     # Past tester solved one feeder
-    TestsolveFactory(puzzle=feeders[0], user=paster_tester)
+    TestsolveFactory(puzzle=feeders[0], user=past_tester)
 
     # Full past tester testsolved all puzzles
     for puzzle in all_puzzles:
@@ -288,7 +288,7 @@ def test_team_detail_past_tester_full_hunt(client, settings):
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
 
     # Regular past tester
-    response = client.get(reverse("team_detail", args=[paster_tester.pk]))
+    response = client.get(reverse("team_detail", args=[past_tester.pk]))
     assert response.status_code == 200
     assert "helped testsolve part of the hunt" in response.content.decode()
     assert "helped testsolve the entire hunt" not in response.content.decode()
