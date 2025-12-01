@@ -135,10 +135,11 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         return "☑️" if obj.has_clipboard_data else ""
 
     @admin.display(description="PDF Filename")
+    @mark_safe
     def pdf_filename(self, obj):
         # Parse obj.pdf_url to get path
         path = PurePosixPath(urlsplit(obj.pdf_url).path)
-        return path.name
+        return f'<span style="white-space: nowrap;">{path.name}</span>'
 
     def get_fieldsets(self, request, obj=None):
         fs = [(None, {"fields": ("page",) + models.Puzzle._BASE_FIELDS})]
