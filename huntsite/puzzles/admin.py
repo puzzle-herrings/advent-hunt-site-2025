@@ -1,3 +1,6 @@
+from pathlib import PurePosixPath
+from urllib.parse import urlsplit
+
 from django.contrib import admin
 from django.db.models import Count, Exists, OuterRef
 from django.utils.safestring import mark_safe
@@ -63,6 +66,7 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         "errata_count",
         "guess_limit_count",
         "guess_limit_hours",
+        "pdf_filename",
     )
     list_display_links = ("title_nobreak",)
     ordering = ("order_by",)
@@ -129,6 +133,12 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     @mark_safe
     def has_clipboard_data(self, obj):
         return "☑️" if obj.has_clipboard_data else ""
+
+    @admin.display(description="PDF Filename")
+    def pdf_filename(self, obj):
+        # Parse obj.pdf_url to get path
+        path = PurePosixPath(urlsplit(obj.pdf_url).path)
+        return path.name
 
     def get_fieldsets(self, request, obj=None):
         fs = [(None, {"fields": ("page",) + models.Puzzle._BASE_FIELDS})]
