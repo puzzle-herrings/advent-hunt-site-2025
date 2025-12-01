@@ -266,6 +266,16 @@ def test_team_detail_past_tester(settings):
         assert past_tester.team_name in response.content.decode()
 
 
+def test_team_detail_view_no_solves(client):
+    """Viewing a team profile with no solves should show appropriate message."""
+    team = UserFactory(team_name="Team Empty")
+
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(class_="solves-section")
+
+
 def test_team_detail_view_secret_solves(client):
     """Viewing a team profile should only show secret solves if viewer is allowed to see them."""
     puzzle1 = FeederPuzzleFactory(answer="ANSWER A", secret_answer="SECRET ANSWER")
@@ -602,3 +612,68 @@ def test_team_detail_view_solve_time(settings):
         solve_table = soup.find("table", class_="solves")
         assert "Solve Time" in solve_table.find("thead").text
         assert solve_table.find("td", class_="solve-time")
+
+
+def test_team_detail_past_tester_hide_solves(settings):
+    """Testsolves marked with hide_solve should not be shown on team detail views."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    anon_client = Client()
+    past_tester = UserFactory(team_name="Past Tester", was_tester=True)
+    tester_client = Client()
+    tester_client.force_login(past_tester)
+
+    puzzle1 = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=2))
+    puzzle2 = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+
+    for puzzle in (puzzle1, puzzle2):
+        guess_submit(puzzle=puzzle, user=past_tester, guess_text=puzzle.answer)
+
+    # Create testsolves, one with hide_solve=True
+    TestsolveFactory(puzzle=puzzle1, user=past_tester, hide_solve=True)
+    testsolve2 = TestsolveFactory(puzzle=puzzle2, user=past_tester, hide_solve=True)
+
+    # Anonymous user should not see any solves
+    response = anon_client.get(reverse("team_detail", args=[past_tester.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find("table", class_="solves")
+
+    # Now set testsolve2 to not hide
+    testsolve2.hide_solve = False
+    testsolve2.save()
+
+    # Anonymous should see puzzle 2 but not puzzle 1
+    response = anon_client.get(reverse("team_detail", args=[past_tester.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 1
+    assert puzzle2.title in solve_table_body.text
+    assert puzzle1.title not in solve_table_body.text
+
+    # Past tester viewing self should see both puzzles
+    response = tester_client.get(reverse("team_detail", args=[past_tester.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    solve_table_body = soup.find("table", class_="solves").find("tbody")
+    rows = solve_table_body.find_all("tr")
+    assert len(rows) == 2
+    assert puzzle1.title in solve_table_body.text
+    assert puzzle2.title in solve_table_body.text
+
+    # Now hunt is ended, anonymous should see both puzzles
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    for client in (anon_client, tester_client):
+        response = client.get(reverse("team_detail", args=[past_tester.pk]))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        solve_table_body = soup.find("table", class_="solves").find("tbody")
+        rows = solve_table_body.find_all("tr")
+        assert len(rows) == 2
+        assert puzzle1.title in solve_table_body.text
+        assert puzzle2.title in solve_table_body.text

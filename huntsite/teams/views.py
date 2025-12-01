@@ -38,6 +38,8 @@ def team_detail(request, pk: int):
         else:
             raise
 
+    is_self = request.user == team
+
     if team.was_tester:
         testsolves = puzzle_models.Testsolve.objects.filter(user=team).all()
         context["testsolved_puzzle_ids"] = set(testsolves.values_list("puzzle_id", flat=True))
@@ -47,7 +49,7 @@ def team_detail(request, pk: int):
 
     context |= {
         "team": team,
-        "is_self": request.user == team,
+        "is_self": is_self,
     }
 
     solves = puzzle_models.Solve.objects.filter(user=team).prefetch_related(
@@ -82,6 +84,11 @@ def team_detail(request, pk: int):
             (Q(is_secret=False) & ~Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META))
             | Q(puzzle_id__in=self_secret_solves)
         )
+
+    ## Check if solves need to be filtered for a past tester
+    if team.was_tester and not is_self and request.hunt_state <= HuntState.LIVE:
+        should_hide = testsolves.filter(hide_solve=True).values_list("puzzle_id", flat=True)
+        solves = solves.exclude(puzzle_id__in=should_hide)
 
     context["solves"] = solves.order_by("-created_at")
     return TemplateResponse(request, "team_detail.html", context)

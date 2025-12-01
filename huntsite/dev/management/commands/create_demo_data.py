@@ -198,11 +198,15 @@ class Command(BaseCommand):
                 for puzzle in puzzles:
                     if user == past_testers[0]:
                         # First past tester tested all puzzles
-                        puzzle_factories.TestsolveFactory(puzzle=puzzle, user=user)
+                        puzzle_factories.TestsolveFactory(
+                            puzzle=puzzle, user=user, hide_solve=True
+                        )
                     elif random.random() < TESTSOLVE_PROP:
                         puzzle_factories.TestsolveFactory(puzzle=puzzle, user=user)
             for puzzle in metas + [secret_meta, supermeta]:
-                puzzle_factories.TestsolveFactory(puzzle=puzzle, user=past_testers[0])
+                puzzle_factories.TestsolveFactory(
+                    puzzle=puzzle, user=past_testers[0], hide_solve=True
+                )
 
             # First past tester solved all puzzles
             for puzzle in puzzles + metas + [secret_meta, supermeta]:

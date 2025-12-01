@@ -635,6 +635,14 @@ class Testsolve(models.Model):
     )
     puzzle = models.ForeignKey(Puzzle, on_delete=models.CASCADE)
 
+    hide_solve = models.BooleanField(
+        default=False,
+        help_text=(
+            "If true, a solve for this puzzle will not be shown on the team detail page "
+            "during the live hunt."
+        ),
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
