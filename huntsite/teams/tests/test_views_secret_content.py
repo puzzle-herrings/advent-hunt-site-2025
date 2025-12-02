@@ -2,6 +2,7 @@ from string import ascii_uppercase
 
 from bs4 import BeautifulSoup
 from django.urls import reverse
+from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import (
@@ -183,7 +184,8 @@ def test_secret_content_view_puzzle_list_filtering(client):
 
 
 def test_secret_content_view_leaderboard_puzzle_filtering(client):
-    """Test that the secret leaderboard shows columns that should be visible to a user."""
+    """Test that the secret leaderboard shows the right columns that should be visible to a
+    user."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team_tryhard = UserFactory(team_name="Team Tryhard")
@@ -409,8 +411,13 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     assert "Team Deactivated" not in leaderboard.text
 
 
-def test_secret_content_view_nonparticipant_sees_themselves(client):
+def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
     """Non-participant users should see themselves on leaderboard."""
+
+    # Hunt ended so that ranks show up
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
