@@ -85,10 +85,12 @@ def test_puzzle_queryset_with_user_solves_secret_answer():
 
 def test_puzzle_manager_with_solve_stats():
     users = [UserFactory() for _ in range(5)]
+    tester = UserFactory(is_tester=True)  # Should not count toward solves
 
     puzzle1 = FeederPuzzleFactory()
     for user in users[0:3]:
         guess_submit(puzzle1, user, puzzle1.answer)
+    guess_submit(puzzle1, tester, puzzle1.answer)
 
     result = Puzzle.objects.with_solve_stats().get(pk=puzzle1.pk)
     assert result.num_solves == 3
@@ -100,6 +102,8 @@ def test_puzzle_manager_with_solve_stats():
         guess_submit(puzzle2, user, puzzle2.answer)
     for user in users[1:4]:  # three users, one overlap
         guess_submit(puzzle2, user, puzzle2.secret_answer)
+    guess_submit(puzzle2, tester, puzzle2.answer)
+    guess_submit(puzzle2, tester, puzzle2.secret_answer)
 
     result = Puzzle.objects.with_solve_stats().get(pk=puzzle2.pk)
     assert result.num_solves == 2
