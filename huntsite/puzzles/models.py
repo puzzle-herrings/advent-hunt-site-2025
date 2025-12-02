@@ -106,22 +106,40 @@ class PuzzleQuerySet(models.QuerySet):
     def with_attributions_entry(self):
         return self.select_related("attributions_entry")
 
-    def with_solve_stats(self, annotate_name="num_solves", is_secret=False):
-        solves_count = (
-            Solve.objects.filter(puzzle=models.OuterRef("pk"))
-            .filter(
-                user__is_active=True,
-                user__is_staff=False,
-                user__is_tester=False,
-                user__is_organizer=False,
-            )
-            .filter(is_secret=is_secret)
-            .values("puzzle")
-            .annotate(c=Count("*"))
-            .values("c")
+    def with_solve_stats(self):
+        """Annotate puzzles with solve statistics for participants.
+
+        Adds three annotations:
+        - num_solves: Count of non-secret solves
+        - num_secret_solves: Count of secret solves
+        - num_any_solves: Count of distinct users with any solve (secret or regular)
+
+        All counts filter to only include participants (is_participant=True).
+        """
+        return self.annotate(
+            # Regular solves
+            num_solves=Count(
+                "solve",
+                filter=Q(
+                    solve__is_secret=False,
+                    solve__user__is_participant=True,
+                ),
+            ),
+            # Secret solves
+            num_secret_solves=Count(
+                "solve",
+                filter=Q(
+                    solve__is_secret=True,
+                    solve__user__is_participant=True,
+                ),
+            ),
+            # Distinct users with at least one solve (secret or regular)
+            num_any_solves=Count(
+                "solve__user",
+                filter=Q(solve__user__is_participant=True),
+                distinct=True,
+            ),
         )
-        annotation = {annotate_name: Coalesce(Subquery(solves_count), Value(0))}
-        return self.annotate(**annotation)
 
     def with_guess_stats(
         self,
@@ -129,10 +147,7 @@ class PuzzleQuerySet(models.QuerySet):
         filter_evaluations: Container["GuessEvaluation"] | None = None,
     ):
         guesses = Guess.objects.filter(puzzle=models.OuterRef("pk")).filter(
-            user__is_active=True,
-            user__is_staff=False,
-            user__is_tester=False,
-            user__is_organizer=False,
+            user__is_participant=True
         )
         if filter_evaluations is not None:
             guesses = guesses.filter(evaluation__in=filter_evaluations)
@@ -282,6 +297,14 @@ class Puzzle(models.Model):
             return "✪"
         else:
             raise ValueError(f"Unknown puzzle type: {self.puzzle_type}")
+
+    @property
+    def symbol_text(self):
+        if self.puzzle_type == PuzzleType.FEEDER:
+            return str(self.calendar_day)
+        else:
+            # Get initials of title
+            return "".join(word[0] for word in self.title.split() if word)
 
     @property
     def is_hints_available(self):

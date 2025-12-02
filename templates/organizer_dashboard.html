@@ -16,6 +16,18 @@
   <script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"
           integrity="sha384-cDXquhvkdBprgcpTQsrhfhxXRN4wfwmWauQ3wR5ZTyYtGrET2jd68wvJ1LlDqlQG"
           crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vega/6.2.0/vega.min.js"
+          integrity="sha512-a0MvScZu4OlG2uIQtDYugg4GWVyk2YDEKoWt9kAHlW3hiNuwYoZmVz6D7ksouUKBIUiLYfdMc8f/taYk9hbCbA=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vega-lite/6.4.1/vega-lite.min.js"
+          integrity="sha512-YR+HhmTzn3uI6txUYLROIPAr1yuQVjJ2djyDfq+ZWMwe4LgEXyiPPYn9LlQE9P2DwZSlwkO2NBOigBQBr7mk7g=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vega-embed/7.0.2/vega-embed.min.js"
+          integrity="sha512-sN01iN/FB7CxcwWiE+BZUadk7T04QGhOJit1KBWJChZkdjvyxsS5tntVrMikgSYBIgvH+WH2ssKswk2e+aSQnQ=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
 {% endblock header_extra %}
 {% block content %}
   <h1 class="title is-1 block">Secret Hunt Organizer Dashboard 🤫</h1>
@@ -106,4 +118,231 @@
       {% endfor %}
     </tbody>
   </table>
+  <h2 class="title is-2 block">Visualizations 📊</h2>
+  <h3 class="title is-3 block">Solves</h3>
+  <div class="block is-flex">
+    <div id="solves-vis"></div>
+    <div id="guess-accuracy-vis"></div>
+  </div>
+  <p class="block has-text-grey-dark">Guess Accuracy = Solves / (Solves + Incorrect Guesses)</p>
+  <h3 class="title is-3 block">Secret Solves</h3>
+  <div class="block is-flex is-align-items-end">
+    <div id="secret-solves-vis"></div>
+    <div id="secret-conversion-vis"></div>
+  </div>
+  <p class="block has-text-grey-dark">Secret Conversion Rate = Secret Solves / Distinct Teams with any Solve</p>
+  <script type="text/javascript">
+    const chartConfig = {
+      axis: {
+        labelFontSize: 14,
+        titleFontSize: 16,
+      },
+      legend: {
+        labelFontSize: 14,
+        titleFontSize: 16,
+      },
+      header: {
+        labelFontSize: 14,
+        titleFontSize: 18,
+      },
+    };
+
+    var solvesSpec = {
+      $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+      title: 'Solves',
+      description: 'Bar chart of number of solves per puzzle.',
+      data: { values: {{ solves_chart_data|safe }} },
+      mark: { type: 'bar' },
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
+        },
+      ],
+      encoding: {
+        y: {
+          field: 'puzzle',
+          type: 'ordinal',
+          title: 'Puzzle',
+          sort: { field: 'order_by' },
+        },
+        x: {
+          field: 'num_solves',
+          type: 'quantitative',
+          title: 'Solves Count',
+          axis: { labelFlush: false },
+        },
+        tooltip: [
+          { field: 'puzzle_title', type: 'nominal', title: 'Puzzle' },
+          { field: 'num_solves', type: 'quantitative', title: 'Solves Count' },
+        ],
+        color: {
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
+          value: '#4c78a8',
+        },
+      },
+      config: chartConfig,
+    };
+    vegaEmbed('#solves-vis', solvesSpec);
+
+    var guessAccuracySpec = {
+      $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+      title: 'Guess Accuracy Rate',
+      description: 'Bar chart of guess accuracy rate per puzzle.',
+      data: { values: {{ guess_accuracy_chart_data|safe }} },
+      mark: { type: 'bar' },
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
+        },
+      ],
+      encoding: {
+        y: {
+          field: 'puzzle',
+          type: 'ordinal',
+          title: 'Puzzle',
+          sort: { field: 'order_by' },
+        },
+        x: {
+          field: 'guess_accuracy',
+          type: 'quantitative',
+          title: 'Guess Accuracy',
+          scale: { domain: [0, 1] },
+          axis: {
+            labelFlush: false,
+            format: '.0%',
+          },
+        },
+        tooltip: [
+          { field: 'puzzle_title', type: 'nominal', title: 'Puzzle' },
+          {
+            field: 'guess_accuracy',
+            type: 'quantitative',
+            title: 'Guess Accuracy',
+            format: '.1%',
+          },
+        ],
+        color: {
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
+          value: '#4c78a8',
+        },
+      },
+      config: chartConfig,
+    };
+    vegaEmbed('#guess-accuracy-vis', guessAccuracySpec);
+
+    var secretSolvesSpec = {
+      $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+      title: 'Secret Solves',
+      description: 'Bar chart of number of secret solves per puzzle.',
+      data: { values: {{ secret_solves_chart_data|safe }} },
+      mark: { type: 'bar' },
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
+        },
+      ],
+      encoding: {
+        y: {
+          field: 'puzzle',
+          type: 'ordinal',
+          title: 'Puzzle',
+          sort: { field: 'order_by' },
+        },
+        x: {
+          field: 'num_secret_solves',
+          title: 'Secret Solves Count',
+          type: 'quantitative',
+          axis: { labelFlush: false },
+        },
+        tooltip: [
+          { field: 'puzzle_title', type: 'nominal', title: 'Puzzle' },
+          {
+            field: 'num_secret_solves',
+            type: 'quantitative',
+            title: 'Secret Solves Count',
+          },
+        ],
+        color: {
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
+          value: '#4c78a8',
+        },
+      },
+      config: chartConfig,
+    };
+    vegaEmbed('#secret-solves-vis', secretSolvesSpec);
+
+    var secretConversionSpec = {
+      $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+      title: 'Secret Conversion Rate',
+      description: 'Bar chart of secret conversion rate per puzzle.',
+      data: { values: {{ secret_conversion_chart_data|safe }} },
+      mark: { type: 'bar' },
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
+        },
+      ],
+      encoding: {
+        y: {
+          field: 'puzzle',
+          type: 'ordinal',
+          title: 'Puzzle',
+          sort: { field: 'order_by' },
+        },
+        x: {
+          field: 'secret_conversion_rate',
+          title: 'Secret Conversion Rate',
+          type: 'quantitative',
+          scale: { domain: [0, 1] },
+          axis: {
+            labelFlush: false,
+            format: '.0%',
+          },
+        },
+        tooltip: [
+          { field: 'puzzle_title', type: 'nominal', title: 'Puzzle' },
+          {
+            field: 'secret_conversion_rate',
+            type: 'quantitative',
+            title: 'Secret Conversion Rate',
+            format: '.1%',
+          },
+        ],
+        color: {
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
+          value: '#4c78a8',
+        },
+      },
+      config: chartConfig,
+    };
+    vegaEmbed('#secret-conversion-vis', secretConversionSpec);
+  </script>
 {% endblock content %}
