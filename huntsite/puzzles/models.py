@@ -107,8 +107,17 @@ class PuzzleQuerySet(models.QuerySet):
         return self.select_related("attributions_entry")
 
     def with_solve_stats(self):
+        """Annotate puzzles with solve statistics for participants.
+
+        Adds three annotations:
+        - num_solves: Count of non-secret solves
+        - num_secret_solves: Count of secret solves
+        - num_any_solves: Count of distinct users with any solve (secret or regular)
+
+        All counts filter to only include participants (is_participant=True).
+        """
         return self.annotate(
-            # Non-secret solves
+            # Regular solves
             num_solves=Count(
                 "solve",
                 filter=Q(
