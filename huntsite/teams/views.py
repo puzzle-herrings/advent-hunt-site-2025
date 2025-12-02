@@ -137,9 +137,9 @@ def _calculate_ranks(
 class PastTesterLeaderboardEntry(NamedTuple):
     team: PastTester
     solved_ids: list[int]
-    meta_solve_count: int
     testsolved_ids: list[int]
-    tested_meta_count: int
+    meta_solve_count: int = 0
+    tested_meta_count: int = 0
     tested_supermeta: bool = False
 
 
@@ -457,6 +457,46 @@ def secret_content(request):
     ## Story content ##
     story_content = StoryContent.get_solo()
 
+    ## Past Tester leaderboard
+    past_tester_solves = (
+        puzzle_models.Solve.objects.filter(user__was_tester=True)
+        .filter(
+            # Is secret answer solve
+            Q(is_secret=True)
+            # OR is solve for the secret meta
+            | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+        )
+        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+    )
+    past_testers = (
+        PastTester.objects.filter(solves__in=past_tester_solves).distinct().with_puzzle_state()
+    )
+    past_tester_testsolves = puzzle_models.Testsolve.objects.annotate(
+        puzzle_type=F("puzzle__puzzle_type")
+    ).all()
+    # Collect solve data
+    past_tester_solves_by_team = defaultdict(list)
+    for solve in past_tester_solves:
+        past_tester_solves_by_team[solve.user_id].append(solve.puzzle_id)
+    past_tester_testsolves_by_team = defaultdict(list)
+    past_tester_tested_supermeta_by_team = defaultdict(bool)
+    for testsolve in past_tester_testsolves:
+        past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
+        if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            past_tester_tested_supermeta_by_team[testsolve.user_id] = True
+    past_tester_leaderboard_data = sorted(
+        (
+            PastTesterLeaderboardEntry(
+                team=team,
+                solved_ids=past_tester_solves_by_team[team.id],
+                testsolved_ids=past_tester_testsolves_by_team[team.id],
+                tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
+            )
+            for team in past_testers
+        ),
+        key=lambda entry: entry.team.team_name,
+    )
+
     context = {
         "story_content": story_content,
         "puzzles": puzzles,
@@ -464,6 +504,7 @@ def secret_content(request):
         "PuzzleEntryVisibility": PuzzleEntryVisibility,
         "secret_meta_puzzle": secret_meta_puzzle,
         "leaderboard_data": leaderboard_data,
+        "past_tester_leaderboard_data": past_tester_leaderboard_data,
         "user_solves": solves_by_team.get(request.user.id, []),
         "has_solved_secret_meta": secret_meta_solves_by_team.get(request.user.id, False),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
