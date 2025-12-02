@@ -1,5 +1,6 @@
 import datetime
 import enum
+from typing import Container
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -125,7 +126,7 @@ class PuzzleQuerySet(models.QuerySet):
     def with_guess_stats(
         self,
         annotate_name="num_guesses",
-        filter_evaluations: list["GuessEvaluation"] | None = None,
+        filter_evaluations: Container["GuessEvaluation"] | None = None,
     ):
         guesses = Guess.objects.filter(puzzle=models.OuterRef("pk")).filter(
             user__is_active=True,
