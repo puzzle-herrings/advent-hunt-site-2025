@@ -153,15 +153,18 @@
       description: 'Bar chart of number of solves per puzzle.',
       data: { values: {{ solves_chart_data|safe }} },
       mark: { type: 'bar' },
-      selection: {
-        hover: {
-          type: 'single',
-          fields: ['puzzle'],
-          on: 'pointerover',
-          clear: 'pointerout',
-          empty: 'none',
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
         },
-      },
+      ],
       encoding: {
         y: {
           field: 'puzzle',
@@ -180,7 +183,7 @@
           { field: 'num_solves', type: 'quantitative', title: 'Solves Count' },
         ],
         color: {
-          condition: { selection: 'hover', value: '#f4a261' },
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
           value: '#4c78a8',
         },
       },
@@ -194,15 +197,18 @@
       description: 'Bar chart of guess accuracy rate per puzzle.',
       data: { values: {{ guess_accuracy_chart_data|safe }} },
       mark: { type: 'bar' },
-      selection: {
-        hover: {
-          type: 'single',
-          fields: ['puzzle'],
-          on: 'pointerover',
-          clear: 'pointerout',
-          empty: 'none',
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
         },
-      },
+      ],
       encoding: {
         y: {
           field: 'puzzle',
@@ -230,7 +236,7 @@
           },
         ],
         color: {
-          condition: { selection: 'hover', value: '#f4a261' },
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
           value: '#4c78a8',
         },
       },
@@ -244,15 +250,18 @@
       description: 'Bar chart of number of secret solves per puzzle.',
       data: { values: {{ secret_solves_chart_data|safe }} },
       mark: { type: 'bar' },
-      selection: {
-        hover: {
-          type: 'single',
-          fields: ['puzzle'],
-          on: 'pointerover',
-          clear: 'pointerout',
-          empty: 'none',
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
         },
-      },
+      ],
       encoding: {
         y: {
           field: 'puzzle',
@@ -275,7 +284,7 @@
           },
         ],
         color: {
-          condition: { selection: 'hover', value: '#f4a261' },
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
           value: '#4c78a8',
         },
       },
@@ -289,15 +298,18 @@
       description: 'Bar chart of secret conversion rate per puzzle.',
       data: { values: {{ secret_conversion_chart_data|safe }} },
       mark: { type: 'bar' },
-      selection: {
-        hover: {
-          type: 'single',
-          fields: ['puzzle'],
-          on: 'pointerover',
-          clear: 'pointerout',
-          empty: 'none',
+      params: [
+        {
+          name: 'hover',
+          select: {
+            type: 'point',
+            fields: ['puzzle'],
+            on: 'pointerover',
+            clear: 'pointerout',
+            empty: 'none',
+          },
         },
-      },
+      ],
       encoding: {
         y: {
           field: 'puzzle',
@@ -325,7 +337,7 @@
           },
         ],
         color: {
-          condition: { selection: 'hover', value: '#f4a261' },
+          condition: { param: 'hover', empty: false, value: '#f4a261' },
           value: '#4c78a8',
         },
       },
