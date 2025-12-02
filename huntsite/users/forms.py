@@ -19,7 +19,7 @@ class SignupForm(AllAuthSignupForm):
             "(Private) We will only ever use your email to contact you for "
             "purposes related directly to the hunt."
         )
-        self.fields["username"].help_text = "(Private) Used only for logging in."
+        self.fields["username"].help_text = "(Private) Used for logging in. Write this down!"
         self.fields["team_name"] = models.User.team_name.field.formfield(
             validators=[models.validate_team_name]
         )

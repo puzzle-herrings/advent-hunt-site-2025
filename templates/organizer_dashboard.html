@@ -68,7 +68,8 @@
         <th>Day</th>
         <th>Puzzle</th>
         <th>Solves</th>
-        <th>Guesses</th>
+        <th>Secret Solves</th>
+        <th>Incorrect Guesses</th>
       </tr>
     </thead>
     <tbody>
@@ -80,8 +81,21 @@
               {{ puzzle.title }}
               {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}</strong>{% endif %}
           </td>
-          <td>{{ puzzle.num_solves }}</td>
-          <td>{{ puzzle.num_guesses }}</td>
+          <td class="has-text-centered">
+            <span class="number">{{ puzzle.num_solves }}</span>
+          </td>
+          {% if puzzle.secret_answer %}
+            <td class="has-text-centered">
+              <span class="number">{{ puzzle.num_secret_solves }}</span>
+            </td>
+          {% else %}
+            <td class="has-text-centered">
+              <span class="number">-</span>
+            </td>
+          {% endif %}
+          <td class="has-text-centered">
+            <span class="number">{{ puzzle.num_incorrect_guesses }}</span>
+          </td>
         </tr>
       {% endfor %}
     </tbody>

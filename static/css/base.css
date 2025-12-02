@@ -422,6 +422,13 @@ span.achievement {
     text-shadow: 0px 0px 4px var(--gunmetal);
 }
 
+/* Table alignment for numbers */
+td .number {
+    display: inline-block;
+    text-align: right;
+    min-width: 5ch;
+}
+
 /* Alpine.js x-cloak support */
 [x-cloak] { display: none !important; }
 

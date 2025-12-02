@@ -461,3 +461,25 @@ def test_puzzle_list_answers_not_present(client, settings):
     assert "supermetaanswer" not in response.content.decode()
     assert "SECRETMETAANSWER" not in response.content.decode()
     assert "secretmetaanswer" not in response.content.decode()
+
+
+def test_puzzle_list_no_secret_in_source(client, settings):
+    """Test that 'secret' is not present in puzzle list view HTML if secrets are not discovered."""
+    for i in range(5):
+        FeederPuzzleFactory(
+            title=f"Feeder Puzzle {i + 1}",
+            available_at=timezone.now() - timezone.timedelta(days=1 + i),
+        )
+    for i in range(4):
+        MetaPuzzleFactory(meta_index=i + 1)
+    SecretMetaPuzzleFactory(title="The Secret Meta")
+    SuperMetaPuzzleFactory(title="The Supermeta")
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    assert "secret" not in response.content.decode().lower()
