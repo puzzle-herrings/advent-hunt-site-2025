@@ -380,6 +380,7 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
     tester = UserFactory(team_name="Team Test", is_tester=True)
+    was_tester = UserFactory(team_name="Team WasTester", was_tester=True)
     supertester = UserFactory(team_name="Team Supertester", is_superuser=True)
     organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
     admin = UserFactory(team_name="Team Admin", is_staff=True)
@@ -391,7 +392,17 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     SecretMetaPuzzleFactory()
     SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
 
-    for user in (team1, team2, team3, tester, supertester, organizer, admin, deactivated):
+    for user in (
+        team1,
+        team2,
+        team3,
+        tester,
+        was_tester,
+        supertester,
+        organizer,
+        admin,
+        deactivated,
+    ):
         # Teach team solves a feeder secret answer
         guess_submit(puzzle=feeders[0], user=user, guess_text=feeders[0].secret_answer)
 
@@ -405,6 +416,7 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     assert "Team 2" in leaderboard.text
     assert "Team 3" in leaderboard.text
     assert "Team Test" not in leaderboard.text
+    assert "Team WasTester" not in leaderboard.text
     assert "Team Supertester" not in leaderboard.text
     assert "Team Organizer" not in leaderboard.text
     assert "Team Admin" not in leaderboard.text
