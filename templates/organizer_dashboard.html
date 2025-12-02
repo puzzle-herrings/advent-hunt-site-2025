@@ -45,7 +45,10 @@
         { title: 'Team', data: "team" },
         { title: 'Puzzle', data: "puzzle" },
         { title: 'Type', data: "is_secret", render: function(data, type, row) {
-            return data ? '🔍' : '✅';
+            if (type === 'display' || type === 'filter') {
+              return data ? '🔍' : '✅';
+            }
+            return data;
           }, className: "has-text-centered" },
         { title: 'Time', data: "timestamp", render: render_in_local_time, searchable: false },
       ],
