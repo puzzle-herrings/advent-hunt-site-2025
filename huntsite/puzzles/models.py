@@ -566,6 +566,7 @@ class Solve(models.Model):
         return {
             "team": self.user.team_name,
             "puzzle": self.puzzle.title,
+            "is_secret": self.is_secret,
             "timestamp": self.created_at.isoformat(),
         }
 
