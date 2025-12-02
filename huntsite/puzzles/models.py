@@ -105,7 +105,7 @@ class PuzzleQuerySet(models.QuerySet):
     def with_attributions_entry(self):
         return self.select_related("attributions_entry")
 
-    def with_solve_stats(self):
+    def with_solve_stats(self, annotate_name="num_solves", is_secret=False):
         solves_count = (
             Solve.objects.filter(puzzle=models.OuterRef("pk"))
             .filter(
@@ -114,11 +114,13 @@ class PuzzleQuerySet(models.QuerySet):
                 user__is_tester=False,
                 user__is_organizer=False,
             )
+            .filter(is_secret=is_secret)
             .values("puzzle")
             .annotate(c=Count("*"))
             .values("c")
         )
-        return self.annotate(num_solves=Coalesce(Subquery(solves_count), Value(0)))
+        annotation = {annotate_name: Coalesce(Subquery(solves_count), Value(0))}
+        return self.annotate(**annotation)
 
     def with_guess_stats(
         self,
