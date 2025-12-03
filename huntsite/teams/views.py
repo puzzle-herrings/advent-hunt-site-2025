@@ -139,9 +139,9 @@ class PastTesterLeaderboardEntry(NamedTuple):
     team: PastTester
     solved_ids: list[int]
     testsolved_ids: list[int]
-    meta_solve_count: int = 0
-    tested_meta_count: int = 0
-    tested_supermeta: bool = False
+    meta_solve_count: int
+    tested_meta_count: int
+    tested_supermeta: bool
 
 
 @require_safe
@@ -308,6 +308,20 @@ class PuzzleEntryVisibility(StrEnum):
         return True
 
 
+class SecretLeaderboardEntry(NamedTuple):
+    team: User
+    solved_ids: list[int]
+    key: Any
+    rank: int | None
+
+
+class PastTesterSecretLeaderboardEntry(NamedTuple):
+    team: PastTester
+    solved_ids: list[int]
+    testsolved_ids: list[int]
+    tested_supermeta: bool
+
+
 @require_safe
 def secret_content(request):
     """View to display the secret content page."""
@@ -420,7 +434,7 @@ def secret_content(request):
 
     leaderboard_data = sorted(
         (
-            LeaderboardEntry(
+            SecretLeaderboardEntry(
                 team=team,
                 solved_ids=solves_by_team[team.id],
                 key=ranks_data[team.id].key,
@@ -511,7 +525,7 @@ def secret_content(request):
             past_tester_tested_supermeta_by_team[testsolve.user_id] = True
     past_tester_leaderboard_data = sorted(
         (
-            PastTesterLeaderboardEntry(
+            PastTesterSecretLeaderboardEntry(
                 team=team,
                 solved_ids=past_tester_solves_by_team[team.id],
                 testsolved_ids=past_tester_testsolves_by_team[team.id],
