@@ -771,7 +771,10 @@ def test_secret_content_view_past_tester_leaderboard_testsolves(client):
     # Past tester 2 testsolved everything
     for puzzle in feeders + [secret_meta, supermeta]:
         TestsolveFactory(puzzle=puzzle, user=past_tester2)
+    for puzzle in feeders:
         guess_submit(puzzle=puzzle, user=past_tester2, guess_text=puzzle.secret_answer)
+    guess_submit(puzzle=secret_meta, user=past_tester2, guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=past_tester2, guess_text=supermeta.secret_answer)
 
     # Team solves all feeders first, unlocks secret meta
     for puzzle in feeders:
