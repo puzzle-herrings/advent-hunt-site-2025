@@ -164,11 +164,13 @@ def puzzle_detail_serverside(request, slug: str):
             context["guess_result"] = guess_result
             context["evaluation_message"] = guess_result.message
             context["guesses_available_count"] = guess_result.guesses_available_count
+
             should_reset_form = guess_result.evaluation not in {
                 puzzle_services.ALREADY_SUBMITTED,
                 puzzle_services.RATE_LIMIT_EXCEEDED,
                 puzzle_services.NOT_READY,
             }
+
             # If puzzle is a meta or secret meta, show post_story_content on solve
             if guess_result.evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
                 PuzzleType.META,
