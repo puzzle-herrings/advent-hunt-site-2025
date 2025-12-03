@@ -123,9 +123,44 @@ def puzzle_detail_serverside(request, slug: str):
         # Submission to answer checker
         context = {"puzzle": puzzle}
         form = GuessForm(request.POST, slug=slug)
+        success = False
         if form.is_valid():
-            guess_text = form.cleaned_data["guess"]
-            guess_result = puzzle_services.guess_submit(puzzle, request.user, guess_text)
+            try:
+                guess_text = form.cleaned_data["guess"]
+                guess_result = puzzle_services.guess_submit(puzzle, request.user, guess_text)
+                success = True
+            except Exception:
+                payload = dict(request.POST.copy())
+                if "csrfmiddlewaretoken" in payload:
+                    del payload["csrfmiddlewaretoken"]
+                logger.exception(
+                    f"Team '{request.user.team_name}' ({request.user.username}) encountered "
+                    f"an error submitting guess for puzzle {puzzle}.",
+                    event="guess_submit_exception",
+                    user=request.user,
+                    puzzle=puzzle,
+                    puzzle_key=puzzle.natural_key,
+                    puzzle_type=puzzle.puzzle_type,
+                    guess_text=form.cleaned_data.get("guess"),
+                    payload=payload,
+                )
+        else:
+            payload = dict(request.POST.copy())
+            if "csrfmiddlewaretoken" in payload:
+                del payload["csrfmiddlewaretoken"]
+            logger.error(
+                f"Team '{request.user.team_name}' ({request.user.username}) submitted "
+                f"invalid guess for puzzle {puzzle}.",
+                event="guess_invalid",
+                user=request.user,
+                puzzle=puzzle,
+                puzzle_key=puzzle.natural_key,
+                puzzle_type=puzzle.puzzle_type,
+                form_errors=form.errors,
+                payload=payload,
+            )
+
+        if success:
             context["guess_result"] = guess_result
             context["evaluation_message"] = guess_result.message
             context["guesses_available_count"] = guess_result.guesses_available_count
@@ -161,20 +196,6 @@ def puzzle_detail_serverside(request, slug: str):
                         event="secret_meta_missing",
                     )
         else:
-            payload = dict(request.POST.copy())
-            if "csrfmiddlewaretoken" in payload:
-                del payload["csrfmiddlewaretoken"]
-            logger.error(
-                f"Team '{request.user.team_name}' ({request.user.username}) submitted "
-                f"invalid guess for puzzle {puzzle}.",
-                event="guess_invalid",
-                user=request.user,
-                puzzle=puzzle,
-                puzzle_key=puzzle.natural_key,
-                puzzle_type=puzzle.puzzle_type,
-                form_errors=form.errors,
-                payload=payload,
-            )
             context["evaluation_message"] = (
                 "Sorry, something went wrong with the answer checker! "
                 "Hunt organizers have been notified."

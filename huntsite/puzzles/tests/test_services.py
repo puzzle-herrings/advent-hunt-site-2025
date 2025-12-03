@@ -370,6 +370,42 @@ def test_guess_submit_notify_discord(settings, monkeypatch):
     assert mock_post_message_to_discord.called
 
 
+def test_guess_submit_guesses_available_count_displayed():
+    """The guesses_available_count should be correctly displayed in the guess_submit result."""
+    puzzle = FeederPuzzleFactory(
+        answer="CORRECT ANSWER",
+        secret_answer="SECRET ANSWER",
+        intermediate_answers=["KEEP GOING"],
+        guess_limit_count=2,
+        guess_limit_hours=1,
+    )
+    user = UserFactory()
+
+    result = guess_submit(puzzle, user, "WRONG ANSWER")
+    assert result.evaluation == GuessEvaluation.INCORRECT
+    assert result.guesses_available_count == 1
+
+    result = guess_submit(puzzle, user, "KEEP GOING")
+    assert result.evaluation == GuessEvaluation.INTERMEDIATE
+    assert result.guesses_available_count == 1
+
+    result = guess_submit(puzzle, user, "CORRECT ANSWER")
+    assert result.evaluation == GuessEvaluation.CORRECT
+    assert result.guesses_available_count == 1
+
+    result = guess_submit(puzzle, user, "SECRET ANSWER")
+    assert result.evaluation == GuessEvaluation.SECRET
+    assert result.guesses_available_count == 1
+
+    result = guess_submit(puzzle, user, "ANOTHER WRONG ANSWER")
+    assert result.evaluation == GuessEvaluation.INCORRECT
+    assert result.guesses_available_count == 0
+
+    result = guess_submit(puzzle, user, "YET ANOTHER WRONG ANSWER")
+    assert result.evaluation == RATE_LIMIT_EXCEEDED
+    assert result.guesses_available_count == 0
+
+
 def test_unlock_supermeta():
     team = UserFactory()
 

@@ -213,7 +213,7 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
         guess_result = GuessResult(
             evaluation=evaluation,
             message=message,
-            guesses_available_count=guesses_available_count - 1,
+            guesses_available_count=guesses_available_count,
         )
 
         ## PROCESS POST-GUESS ACTIONS
@@ -285,6 +285,8 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             # Check for secret meta unlock
             if state.secret_solve_count >= SECRET_META_UNLOCK_SOLVE_COUNT:
                 _, guess_result.unlocked_secret_meta = secret_meta_unlock(user)
+        elif evaluation == GuessEvaluation.INCORRECT:
+            guess_result.guesses_available_count -= 1
 
         return guess_result
 

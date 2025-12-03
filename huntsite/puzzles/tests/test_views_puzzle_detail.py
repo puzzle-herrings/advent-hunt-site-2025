@@ -1477,6 +1477,35 @@ def test_puzzle_guess_submit_solved_supermeta(client, settings):
     assert not soup.find(id="supermeta-solved-message")
 
 
+def test_puzzle_guess_submit_exception(client, monkeypatch):
+    """Test that an exception during guess submission is handled gracefully."""
+    puzzle = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        answer="FELIZ NAVIDAD",
+    )
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Patch the guess evaluation function to raise an exception
+    def _raise_exception(*args, **kwargs):
+        raise ValueError("Simulated exception during guess evaluation")
+
+    monkeypatch.setattr(
+        "huntsite.puzzles.views.puzzle_services.guess_submit",
+        _raise_exception,
+    )
+
+    # Submit a guess, should handle exception gracefully
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "I AM GUESSING"})
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    eval_message = soup.find(id="evaluation-message")
+    assert "Sorry, something went wrong with the answer checker!" in eval_message.text
+    # No guess should be recorded
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 0
+
+
 def test_puzzle_answer_checker_hunt_state(settings):
     """Serverside answer checker while hunt is live, clientside answer checker while hunt is
     ended."""
