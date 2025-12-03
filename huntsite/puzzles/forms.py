@@ -3,6 +3,8 @@ from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Field, Layout
 from django import forms
 
+from huntsite.puzzles.services import EMPTY, GUESS_RESPONSE_DEFAULT_MESSAGES
+
 
 class GuessForm(forms.Form):
     guess = forms.CharField(
@@ -10,6 +12,9 @@ class GuessForm(forms.Form):
         help_text="",
         max_length=128,
         widget=forms.TextInput(attrs={"class": "input"}),
+        error_messages={
+            "required": GUESS_RESPONSE_DEFAULT_MESSAGES[EMPTY],
+        },
     )
 
     def __init__(self, *args, slug: str, **kwargs):

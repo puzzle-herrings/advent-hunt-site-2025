@@ -1193,6 +1193,25 @@ def test_puzzle_guess_submit_rate_limit_exceeded(client):
     assert "You have exceeded your guess limit" in eval_message.text
 
 
+def test_puzzle_guess_submit_invalid_form(client):
+    puzzle = FeederPuzzleFactory(
+        available_at=timezone.now() - timezone.timedelta(days=1),
+        answer="FELIZ NAVIDAD",
+    )
+
+    user = UserFactory()
+    client.force_login(user)
+
+    response = client.post(puzzle.get_absolute_url(), data={"guess": ""})
+    assert response.status_code == 200
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 0
+    assertTemplateNotUsed(response, "puzzle_detail.html")
+    soup = BeautifulSoup(response.content, "html.parser")
+    eval_message = soup.find(id="evaluation-message")
+    assert eval_message is not None
+    assert "Guesses should not be empty." in eval_message.text
+
+
 def test_puzzle_guess_submit_intermediate_answer(client):
     puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1),

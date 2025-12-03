@@ -119,12 +119,16 @@ def puzzle_detail_serverside(request, slug: str):
 
     elif request.method == "POST":
         puzzle = get_object_or_404(queryset, slug=slug)
+        form = GuessForm(request.POST, slug=slug)
+        context = {
+            "puzzle": puzzle,
+            "form": form,
+        }
 
         # Submission to answer checker
-        context = {"puzzle": puzzle}
-        form = GuessForm(request.POST, slug=slug)
         success = False
-        if form.is_valid():
+        form_is_valid = form.is_valid()
+        if form_is_valid:
             try:
                 guess_text = form.cleaned_data["guess"]
                 guess_result = puzzle_services.guess_submit(puzzle, request.user, guess_text)
@@ -160,6 +164,8 @@ def puzzle_detail_serverside(request, slug: str):
                 payload=payload,
             )
 
+        should_reset_form = False
+
         if success:
             context["guess_result"] = guess_result
             context["evaluation_message"] = guess_result.message
@@ -169,6 +175,8 @@ def puzzle_detail_serverside(request, slug: str):
                 puzzle_services.ALREADY_SUBMITTED,
                 puzzle_services.RATE_LIMIT_EXCEEDED,
                 puzzle_services.NOT_READY,
+                puzzle_services.EMPTY,
+                puzzle_services.NORMALIZED_IS_EMPTY,
             }
 
             # If puzzle is a meta or secret meta, show post_story_content on solve
@@ -195,6 +203,21 @@ def puzzle_detail_serverside(request, slug: str):
                         "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
                         event="secret_meta_missing",
                     )
+        elif not form_is_valid:
+            guess_field_errors = form.errors.get("guess")
+            non_field_errors = form.non_field_errors()
+            context["evaluation_message"] = (
+                guess_field_errors[0]
+                if guess_field_errors
+                else (
+                    non_field_errors[0]
+                    if non_field_errors
+                    else "Please fix the highlighted issues with your guess and try again."
+                )
+            )
+            context["guesses_available_count"] = puzzle_services.guess_get_available_count(
+                puzzle, request.user
+            )
         else:
             context["evaluation_message"] = (
                 "Sorry, something went wrong with the answer checker! "
@@ -203,7 +226,6 @@ def puzzle_detail_serverside(request, slug: str):
             context["guesses_available_count"] = puzzle_services.guess_get_available_count(
                 puzzle, request.user
             )
-            should_reset_form = False
 
         context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
 
