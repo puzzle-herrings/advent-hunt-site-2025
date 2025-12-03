@@ -119,13 +119,10 @@ def puzzle_detail_serverside(request, slug: str):
 
     elif request.method == "POST":
         puzzle = get_object_or_404(queryset, slug=slug)
-        form = GuessForm(request.POST, slug=slug)
-        context = {
-            "puzzle": puzzle,
-            "form": form,
-        }
 
         # Submission to answer checker
+        context = {"puzzle": puzzle}
+        form = GuessForm(request.POST, slug=slug)
         success = False
         form_is_valid = form.is_valid()
         if form_is_valid:
