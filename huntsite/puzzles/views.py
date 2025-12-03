@@ -198,10 +198,10 @@ def puzzle_detail_serverside(request, slug: str):
                 "Sorry, something went wrong with the answer checker! "
                 "Hunt organizers have been notified."
             )
-            should_reset_form = False
             context["guesses_available_count"] = puzzle_services.guess_get_available_count(
                 puzzle, request.user
             )
+            should_reset_form = False
 
         context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
 
