@@ -345,6 +345,16 @@ samp {
     }
 }
 
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
 footer.footer {
     --bulma-footer-background-color: var(--sky-blue);
     --bulma-footer-padding: 3rem 1.5rem 1rem
