@@ -104,17 +104,19 @@
         Advent Hunt needs JavaScript for navigation and puzzle answer submissions. Please enable it for the full experience.
       </div>
     </noscript>
-    {% block body %}
-      <section class="section">
-        <div class="container">
-          {% include "partials/announcement_message.html" %}
-          {% include "partials/messages.html" %}
-          {% include "partials/puzzle_state_notifications.html" %}
-          {% block content %}
-          {% endblock content %}
-        </div>
-      </section>
-    {% endblock body %}
+    <main role="main">
+      {% block body %}
+        <section class="section">
+          <div class="container">
+            {% include "partials/announcement_message.html" %}
+            {% include "partials/messages.html" %}
+            {% include "partials/puzzle_state_notifications.html" %}
+            {% block content %}
+            {% endblock content %}
+          </div>
+        </section>
+      {% endblock body %}
+    </main>
     <form id="logout-form"
           method="post"
           action="{% url 'account_logout' %}"
