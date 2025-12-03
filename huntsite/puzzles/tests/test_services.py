@@ -12,6 +12,8 @@ from huntsite.puzzles.factories import (
 from huntsite.puzzles.models import Guess, GuessEvaluation, Solve
 from huntsite.puzzles.services import (
     ALREADY_SUBMITTED,
+    EMPTY,
+    NORMALIZED_IS_EMPTY,
     NOT_READY,
     RATE_LIMIT_EXCEEDED,
     guess_get_available_count,
@@ -177,6 +179,84 @@ def test_guess_rate_limit(puzzle_factory):
     result = guess_submit(puzzle, user, "WHY AM I STILL GUESSING")
     assert result.evaluation == GuessEvaluation.INCORRECT
     assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 4
+
+
+@parametrize_puzzle_factories
+def test_guess_submit_empty(puzzle_factory):
+    """guess_submit should handle empty guesses appropriately."""
+    puzzle = puzzle_factory(
+        answer="SUPER CORRECT ANSWER", guess_limit_count=3, guess_limit_hours=1
+    )
+    user = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=puzzle, user=user).exists()
+
+    # Empty guess
+    result = guess_submit(puzzle, user, "")
+    assert result.evaluation == EMPTY
+    assert result.guesses_available_count == 3
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 0
+
+    # Guess with only whitespace
+    result = guess_submit(puzzle, user, "     ")
+    assert result.evaluation == EMPTY
+    assert result.guesses_available_count == 3
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 0
+
+    # Valid incorrect guess after empty guesses
+    result = guess_submit(puzzle, user, "WRONG ANSWER")
+    assert result.evaluation == GuessEvaluation.INCORRECT
+    assert result.guesses_available_count == 2
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 1
+
+    # Valid correct guess after empty guesses
+    result = guess_submit(puzzle, user, "SUPER CORRECT ANSWER")
+    assert result.evaluation == GuessEvaluation.CORRECT
+    assert result.guesses_available_count == 2
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
+
+
+@parametrize_puzzle_factories
+def test_guess_submit_only_nonalpha(puzzle_factory):
+    """guess_submit should handle guesses with only non-alphabetic characters appropriately."""
+    puzzle = puzzle_factory(
+        answer="SUPER CORRECT ANSWER", guess_limit_count=3, guess_limit_hours=1
+    )
+    user = UserFactory()
+
+    # No guesses should exist
+    assert not Guess.objects.filter(puzzle=puzzle, user=user).exists()
+
+    # Guess with only numbers
+    result = guess_submit(puzzle, user, "1234567890")
+    assert result.evaluation == NORMALIZED_IS_EMPTY
+    assert result.guesses_available_count == 3
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 0
+
+    # Guess with only special characters
+    result = guess_submit(puzzle, user, "!@#$%^&*()")
+    assert result.evaluation == NORMALIZED_IS_EMPTY
+    assert result.guesses_available_count == 3
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 0
+
+    # Guess with mixed non-alphabetic characters
+    result = guess_submit(puzzle, user, "123!@# $$$")
+    assert result.evaluation == NORMALIZED_IS_EMPTY
+    assert result.guesses_available_count == 3
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 0
+
+    # Valid incorrect guess with mixed non-alphabetic and alphabetic
+    result = guess_submit(puzzle, user, "WRONG ANSWER!!! 123")
+    assert result.evaluation == GuessEvaluation.INCORRECT
+    assert result.guesses_available_count == 2
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 1
+
+    # Valid correct guess after non-alphabetic guesses
+    result = guess_submit(puzzle, user, "SUPER CORRECT ANSWER")
+    assert result.evaluation == GuessEvaluation.CORRECT
+    assert result.guesses_available_count == 2
+    assert Guess.objects.filter(puzzle=puzzle, user=user).count() == 2
 
 
 @parametrize_puzzle_factories
