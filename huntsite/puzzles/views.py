@@ -123,47 +123,16 @@ def puzzle_detail_serverside(request, slug: str):
         # Submission to answer checker
         context = {"puzzle": puzzle}
         form = GuessForm(request.POST, slug=slug)
+        success = False
         if form.is_valid():
             try:
                 guess_text = form.cleaned_data["guess"]
                 guess_result = puzzle_services.guess_submit(puzzle, request.user, guess_text)
-                context["guess_result"] = guess_result
-                context["evaluation_message"] = guess_result.message
-                context["guesses_available_count"] = guess_result.guesses_available_count
-
-                should_reset_form = guess_result.evaluation not in {
-                    puzzle_services.ALREADY_SUBMITTED,
-                    puzzle_services.RATE_LIMIT_EXCEEDED,
-                    puzzle_services.NOT_READY,
-                }
-
-                # If puzzle is a meta or secret meta, show post_story_content on solve
-                if guess_result.evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
-                    PuzzleType.META,
-                    PuzzleType.SECRET_META,
-                ):
-                    context["post_story_content"] = puzzle.render_post_story_content()
-                # If unlocked supermeta, add a message with link to supermeta
-                if guess_result.unlocked_supermeta:
-                    try:
-                        context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
-                    except Puzzle.DoesNotExist:
-                        logger.exception(
-                            "Supermeta puzzle unlock reported, but no supermeta puzzle exists.",
-                            event="supermeta_missing",
-                        )
-                # If unlocked secret meta, add a message with link to secret meta
-                if guess_result.unlocked_secret_meta:
-                    try:
-                        context["secret_meta"] = Puzzle.objects.get(
-                            puzzle_type=PuzzleType.SECRET_META
-                        )
-                    except Puzzle.DoesNotExist:
-                        logger.exception(
-                            "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
-                            event="secret_meta_missing",
-                        )
+                success = True
             except Exception:
+                payload = dict(request.POST.copy())
+                if "csrfmiddlewaretoken" in payload:
+                    del payload["csrfmiddlewaretoken"]
                 logger.exception(
                     f"Team '{request.user.team_name}' ({request.user.username}) encountered "
                     f"an error submitting guess for puzzle {puzzle}.",
@@ -173,15 +142,8 @@ def puzzle_detail_serverside(request, slug: str):
                     puzzle_key=puzzle.natural_key,
                     puzzle_type=puzzle.puzzle_type,
                     guess_text=form.cleaned_data.get("guess"),
+                    payload=payload,
                 )
-                context["evaluation_message"] = (
-                    "Sorry, something went wrong with the answer checker! "
-                    "Hunt organizers have been notified."
-                )
-                context["guesses_available_count"] = puzzle_services.guess_get_available_count(
-                    puzzle, request.user
-                )
-                should_reset_form = False
         else:
             payload = dict(request.POST.copy())
             if "csrfmiddlewaretoken" in payload:
@@ -197,14 +159,49 @@ def puzzle_detail_serverside(request, slug: str):
                 form_errors=form.errors,
                 payload=payload,
             )
+
+        if success:
+            context["guess_result"] = guess_result
+            context["evaluation_message"] = guess_result.message
+            should_reset_form = guess_result.evaluation not in {
+                puzzle_services.ALREADY_SUBMITTED,
+                puzzle_services.RATE_LIMIT_EXCEEDED,
+                puzzle_services.NOT_READY,
+            }
+            context["guesses_available_count"] = guess_result.guesses_available_count
+            # If puzzle is a meta or secret meta, show post_story_content on solve
+            if guess_result.evaluation == GuessEvaluation.CORRECT and puzzle.puzzle_type in (
+                PuzzleType.META,
+                PuzzleType.SECRET_META,
+            ):
+                context["post_story_content"] = puzzle.render_post_story_content()
+            # If unlocked supermeta, add a message with link to supermeta
+            if guess_result.unlocked_supermeta:
+                try:
+                    context["supermeta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SUPERMETA)
+                except Puzzle.DoesNotExist:
+                    logger.exception(
+                        "Supermeta puzzle unlock reported, but no supermeta puzzle exists.",
+                        event="supermeta_missing",
+                    )
+            # If unlocked secret meta, add a message with link to secret meta
+            if guess_result.unlocked_secret_meta:
+                try:
+                    context["secret_meta"] = Puzzle.objects.get(puzzle_type=PuzzleType.SECRET_META)
+                except Puzzle.DoesNotExist:
+                    logger.exception(
+                        "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
+                        event="secret_meta_missing",
+                    )
+        else:
             context["evaluation_message"] = (
                 "Sorry, something went wrong with the answer checker! "
                 "Hunt organizers have been notified."
             )
+            should_reset_form = False
             context["guesses_available_count"] = puzzle_services.guess_get_available_count(
                 puzzle, request.user
             )
-            should_reset_form = False
 
         context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
 
