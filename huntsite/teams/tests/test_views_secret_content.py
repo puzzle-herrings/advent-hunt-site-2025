@@ -2,12 +2,14 @@ from string import ascii_uppercase
 
 from bs4 import BeautifulSoup
 from django.urls import reverse
+from django.utils import timezone
 import pytest
 
 from huntsite.puzzles.factories import (
     FeederPuzzleFactory,
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
+    TestsolveFactory,
 )
 from huntsite.puzzles.services import guess_submit, secrets_mark_discovered, supermeta_unlock
 from huntsite.users.factories import UserFactory
@@ -183,7 +185,8 @@ def test_secret_content_view_puzzle_list_filtering(client):
 
 
 def test_secret_content_view_leaderboard_puzzle_filtering(client):
-    """Test that the secret leaderboard shows columns that should be visible to a user."""
+    """Test that the secret leaderboard shows the right columns that should be visible to a
+    user."""
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team_tryhard = UserFactory(team_name="Team Tryhard")
@@ -199,6 +202,34 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
         )
     secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
     supermeta = SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+
+    def _assert_columns_match_helper(
+        header_cells: list,
+        leaderboard_table: BeautifulSoup,
+        tester_leaderboard_table: BeautifulSoup,
+    ):
+        """Helper to assert that the columns in the header match those in the body."""
+        body_rows = leaderboard_table.find("tbody").find_all("tr")
+        for row in body_rows:
+            cells = row.find_all("td", attrs={"data-col-vis": True})
+            assert [cell["data-col-vis"] for cell in cells] == [
+                cell["data-col-vis"] for cell in header_cells
+            ]
+        # Tester leaderboard should show the same columns
+        tester_table = tester_leaderboard_table
+        tester_header_cells = tester_table.find("thead").find_all(
+            "th", attrs={"data-col-vis": True}
+        )
+        assert [cell["data-col-vis"] for cell in header_cells] == [
+            cell["data-col-vis"] for cell in tester_header_cells
+        ]
+        # Tester body should also match
+        tester_body_rows = tester_table.find("tbody").find_all("tr")
+        for row in tester_body_rows:
+            cells = row.find_all("td", attrs={"data-col-vis": True})
+            assert [cell["data-col-vis"] for cell in cells] == [
+                cell["data-col-vis"] for cell in header_cells
+            ]
 
     # Team Tryhard has solved everything
     for puzzle in feeders:
@@ -218,6 +249,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
         assert header_cells[i]["data-col-vis"] == puzzle.natural_key_slug
     assert header_cells[-2]["data-col-vis"] == secret_meta.natural_key_slug
     assert header_cells[-1]["data-col-vis"] == supermeta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 has only solved first secret puzzle (1)
     guess_submit(puzzle=feeders[0], user=team1, guess_text=feeders[0].secret_answer)
@@ -232,6 +269,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert len(header_cells) == 2
     assert header_cells[0]["data-col-vis"] == feeders[0].natural_key_slug
     assert header_cells[1]["data-col-vis"] == "unknown"
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 now solves last feeder (2)
     guess_submit(puzzle=feeders[-1], user=team1, guess_text=feeders[-1].secret_answer)
@@ -246,6 +289,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     for i in range(1, 6):
         assert header_cells[i]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 now solves the third feeder (3)
     # This also unlocks the secret meta
@@ -265,6 +314,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[5]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
     assert header_cells[7]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 now solves the second feeder (4)
     guess_submit(puzzle=feeders[1], user=team1, guess_text=feeders[1].secret_answer)
@@ -283,6 +338,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[5]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
     assert header_cells[7]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 2 solved the second feeder (1)
     guess_submit(puzzle=feeders[1], user=team2, guess_text=feeders[1].secret_answer)
@@ -297,6 +358,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == "unknown"
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Now Team 2 solves fourth feeder (2)
     guess_submit(puzzle=feeders[3], user=team2, guess_text=feeders[3].secret_answer)
@@ -312,6 +379,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[2]["data-col-vis"] == "hinted"
     assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "unknown"
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Now Team 2 solves the third feeder (3)
     # This also unlocks the secret meta
@@ -329,6 +402,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "unknown"
     assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
     # Secret meta cells should be all question marks
     secret_meta_cells = table.find_all("td", attrs={"data-col-vis": secret_meta.natural_key_slug})
     for cell in secret_meta_cells:
@@ -349,6 +428,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "unknown"
     assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
     # Secret meta cells should now show solves
     secret_meta_cells = table.find_all("td", attrs={"data-col-vis": secret_meta.natural_key_slug})
     for cell in secret_meta_cells:
@@ -370,6 +455,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[4]["data-col-vis"] == "unknown"
     assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
     assert header_cells[6]["data-col-vis"] == supermeta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
 
 def test_secret_content_view_leaderboard_correct_teams(client):
@@ -378,6 +469,7 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
     tester = UserFactory(team_name="Team Test", is_tester=True)
+    was_tester = UserFactory(team_name="Team WasTester", was_tester=True)
     supertester = UserFactory(team_name="Team Supertester", is_superuser=True)
     organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
     admin = UserFactory(team_name="Team Admin", is_staff=True)
@@ -389,7 +481,17 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     SecretMetaPuzzleFactory()
     SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
 
-    for user in (team1, team2, team3, tester, supertester, organizer, admin, deactivated):
+    for user in (
+        team1,
+        team2,
+        team3,
+        tester,
+        was_tester,
+        supertester,
+        organizer,
+        admin,
+        deactivated,
+    ):
         # Teach team solves a feeder secret answer
         guess_submit(puzzle=feeders[0], user=user, guess_text=feeders[0].secret_answer)
 
@@ -403,14 +505,141 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     assert "Team 2" in leaderboard.text
     assert "Team 3" in leaderboard.text
     assert "Team Test" not in leaderboard.text
+    assert "Team WasTester" not in leaderboard.text
     assert "Team Supertester" not in leaderboard.text
     assert "Team Organizer" not in leaderboard.text
     assert "Team Admin" not in leaderboard.text
     assert "Team Deactivated" not in leaderboard.text
 
 
-def test_secret_content_view_nonparticipant_sees_themselves(client):
+def test_secret_content_view_leaderboard_ranking(client, settings):
+    """Ranking should be hidden or visible appropriately."""
+    teams = [UserFactory(team_name=f"Team {i + 1}") for i in range(3)]
+    feeders = [
+        FeederPuzzleFactory(
+            secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}",
+            available_at=timezone.now() + timezone.timedelta(days=i),
+        )
+        for i in range(7)
+    ]
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    for team in teams:
+        # Team solves first 3 feeders
+        for i in range(3):
+            guess_submit(puzzle=feeders[i], user=team, guess_text=feeders[i].secret_answer)
+
+    # Should not see ranks yet
+    client.force_login(teams[0])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" in ranking_explainer.text
+    assert "finale" not in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() == "?"
+
+    # Team 1 solves all feeders, secret meta, supermeta secret, can see ranks
+    for puzzle in feeders:
+        guess_submit(puzzle=puzzle, user=teams[0], guess_text=puzzle.secret_answer)
+    guess_submit(puzzle=secret_meta, user=teams[0], guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=teams[0], guess_text=supermeta.secret_answer)
+
+    client.force_login(teams[0])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" not in ranking_explainer.text
+    assert "finale" in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() in ("1", "2", "3")
+
+    # Team 2 solves solves supermeta secret but still can't see ranks
+    guess_submit(puzzle=secret_meta, user=teams[1], guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=teams[1], guess_text=supermeta.secret_answer)
+
+    client.force_login(teams[1])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" in ranking_explainer.text
+    assert "finale" not in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() == "?"
+
+    # Now feeders are all available more than 1 day ago, Team 2 can see ranks
+    for feeder in feeders:
+        feeder.available_at = (
+            timezone.now() - timezone.timedelta(days=1) - timezone.timedelta(seconds=1)
+        )
+        feeder.save()
+
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" not in ranking_explainer.text
+    assert "finale" in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() in ("1", "2", "3")
+
+    # Team 3 still can't see ranks
+    client.force_login(teams[2])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" in ranking_explainer.text
+    assert "finale" not in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() == "?"
+
+    # Now hunt is ended, Team 3 can see ranks
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" not in ranking_explainer.text
+    assert "finale" in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() in ("1", "2", "3")
+
+
+def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
     """Non-participant users should see themselves on leaderboard."""
+
+    # Hunt ended so that ranks show up
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
@@ -487,3 +716,159 @@ def team_secret_content_view_leaderboard_highlight_own_team(client):
             else:
                 assert "<b>" not in str(row)
                 assert "This is you!" not in str(row)
+
+
+def test_secret_content_view_past_tester_leaderboard(client):
+    """Tester leaderboard appears and has the correct teams."""
+    regular_team = UserFactory(team_name="Team Regular")
+    past_tester1 = UserFactory(team_name="Team PastTester", was_tester=True)
+    past_tester2 = UserFactory(team_name="Team PastTester2", was_tester=True)
+    tester = UserFactory(team_name="Team Tester", is_tester=True)
+
+    feeders = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(3)
+    ]
+    SecretMetaPuzzleFactory()
+    SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    for team in (regular_team, past_tester1, past_tester2, tester):
+        # Each team solves a feeder secret answer
+        guess_submit(puzzle=feeders[0], user=team, guess_text=feeders[0].secret_answer)
+
+    client.force_login(regular_team)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    leaderboard = soup.find("table", id="tester-secret-leaderboard")
+    assert leaderboard
+    tbody = leaderboard.find("tbody")
+    rows = tbody.find_all("tr")
+    team_names = [row.find("td", class_="team-name").text.strip() for row in rows]
+    assert regular_team.team_name not in team_names
+    assert past_tester1.team_name in team_names
+    assert past_tester2.team_name in team_names
+    assert tester.team_name not in team_names
+
+
+def test_secret_content_view_past_tester_leaderboard_testsolves(client):
+    """Past tester leaderboard shows testsolves."""
+    team = UserFactory(team_name="Team Regular")
+    past_tester1 = UserFactory(team_name="Team PastTester", was_tester=True)
+    past_tester2 = UserFactory(team_name="Team PastTester2", was_tester=True)
+
+    feeders = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(5)
+    ]
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    for puzzle in [feeders[0], feeders[1]]:
+        guess_submit(puzzle=puzzle, user=past_tester1, guess_text=puzzle.secret_answer)
+
+    for puzzle in [feeders[0], feeders[2]]:
+        TestsolveFactory(puzzle=puzzle, user=past_tester1)
+
+    # Past tester 2 testsolved everything
+    for puzzle in feeders + [secret_meta, supermeta]:
+        TestsolveFactory(puzzle=puzzle, user=past_tester2)
+    for puzzle in feeders:
+        guess_submit(puzzle=puzzle, user=past_tester2, guess_text=puzzle.secret_answer)
+    guess_submit(puzzle=secret_meta, user=past_tester2, guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=past_tester2, guess_text=supermeta.secret_answer)
+
+    # Team solves all feeders first, unlocks secret meta
+    for puzzle in feeders:
+        guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.secret_answer)
+
+    client.force_login(team)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    leaderboard = soup.find("table", id="tester-secret-leaderboard")
+
+    def _simplify_cell_contents(cell):
+        out = cell.decode_contents().strip()
+        # Collapse multiple spaces/newlines to one space
+        out = " ".join(out.split())
+        return out
+
+    past_tester1_row = leaderboard.find("tr", attrs={"data-user-id": str(past_tester1.id)})
+    past_tester1_cells = past_tester1_row.find_all("td", attrs={"data-col-vis": True})
+    past_tester1_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester1_cells]
+    # Expect: testsolve, solve, testsolve, none, none, ?
+    assert len(past_tester1_cells) == 6
+    assert past_tester1_cell_contents == [
+        '<i class="bi bi-cloud"></i>',
+        '<i class="bi bi-search"></i>',
+        '<i class="bi bi-cloud"></i>',
+        "",
+        "",
+        '<span class="has-text-grey">?</span>',
+    ]
+
+    past_tester2_row = leaderboard.find("tr", attrs={"data-user-id": str(past_tester2.id)})
+    past_tester2_cells = past_tester2_row.find_all("td", attrs={"data-col-vis": True})
+    past_tester2_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester2_cells]
+    # Expect: testsolve * 5, ?
+    assert len(past_tester2_cells) == 6
+    assert past_tester2_cell_contents == ['<i class="bi bi-cloud"></i>'] * 5 + [
+        '<span class="has-text-grey">?</span>'
+    ]
+
+    # Now team solves secret meta
+    guess_submit(puzzle=secret_meta, user=team, guess_text=secret_meta.answer)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    leaderboard = soup.find("table", id="tester-secret-leaderboard")
+
+    past_tester1_row = leaderboard.find("tr", attrs={"data-user-id": str(past_tester1.id)})
+    past_tester1_cells = past_tester1_row.find_all("td", attrs={"data-col-vis": True})
+    past_tester1_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester1_cells]
+    # Expect: testsolve, solve, testsolve, none, none, none
+    assert len(past_tester1_cells) == 6
+    assert past_tester1_cell_contents == [
+        '<i class="bi bi-cloud"></i>',
+        '<i class="bi bi-search"></i>',
+        '<i class="bi bi-cloud"></i>',
+        "",
+        "",
+        "",
+    ]
+
+    past_tester2_row = leaderboard.find("tr", attrs={"data-user-id": str(past_tester2.id)})
+    past_tester2_cells = past_tester2_row.find_all("td", attrs={"data-col-vis": True})
+    past_tester2_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester2_cells]
+    # Expect: testsolve x 6
+    assert len(past_tester2_cells) == 6
+    assert past_tester2_cell_contents == ['<i class="bi bi-cloud"></i>'] * 6
+
+    # Now team solves supermeta secret
+    guess_submit(puzzle=supermeta, user=team, guess_text=supermeta.secret_answer)
+
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    leaderboard = soup.find("table", id="tester-secret-leaderboard")
+
+    past_tester1_row = leaderboard.find("tr", attrs={"data-user-id": str(past_tester1.id)})
+    past_tester1_cells = past_tester1_row.find_all("td", attrs={"data-col-vis": True})
+    past_tester1_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester1_cells]
+    # Expect: testsolve, solve, testsolve, none, none, none, none
+    assert len(past_tester1_cells) == 7
+    assert past_tester1_cell_contents == [
+        '<i class="bi bi-cloud"></i>',
+        '<i class="bi bi-search"></i>',
+        '<i class="bi bi-cloud"></i>',
+        "",
+        "",
+        "",
+        "",
+    ]
+
+    past_tester2_row = leaderboard.find("tr", attrs={"data-user-id": str(past_tester2.id)})
+    past_tester2_cells = past_tester2_row.find_all("td", attrs={"data-col-vis": True})
+    past_tester2_cell_contents = [_simplify_cell_contents(cell) for cell in past_tester2_cells]
+    # Expect: testsolve x 7
+    assert len(past_tester2_cells) == 7
+    assert past_tester2_cell_contents == ['<i class="bi bi-cloud"></i>'] * 7
