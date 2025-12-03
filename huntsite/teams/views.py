@@ -326,12 +326,17 @@ def secret_content(request):
     ).aggregate(Max("available_at"))["available_at__max"]
     should_reveal_ranks = (
         request.hunt_state >= HuntState.ENDED  # hunt ended
-        or request.user.puzzle_state.secret_solve_count >= 7  # solved all secret feeders
         or (
-            request.user.puzzle_state.has_supermeta_secret_solved
-            and final_feeder_available_at
-            and request.effective_now >= final_feeder_available_at + timezone.timedelta(days=1)
-        )  # solved supermeta secret and 1 day after final feeder
+            request.user.puzzle_state.has_supermeta_secret_solved  # solved supermeta secret
+            and (
+                request.user.puzzle_state.secret_solve_count >= 7  # solved all secret feeders
+                or (
+                    final_feeder_available_at
+                    and request.effective_now
+                    >= final_feeder_available_at + timezone.timedelta(days=1)
+                )  # 1 day after final feeder
+            )
+        )
     )
 
     ## Query data
@@ -403,7 +408,7 @@ def secret_content(request):
                 -feeder_solve_count_by_team[team.id],
             )
         else:
-            return 0  # All tied
+            return -1  # All tied
 
     ranks_data = _calculate_ranks(
         teams,

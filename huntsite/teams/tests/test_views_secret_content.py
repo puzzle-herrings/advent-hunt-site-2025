@@ -512,6 +512,127 @@ def test_secret_content_view_leaderboard_correct_teams(client):
     assert "Team Deactivated" not in leaderboard.text
 
 
+def test_secret_content_view_leaderboard_ranking(client, settings):
+    """Ranking should be hidden or visible appropriately."""
+    teams = [UserFactory(team_name=f"Team {i + 1}") for i in range(3)]
+    feeders = [
+        FeederPuzzleFactory(
+            secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}",
+            available_at=timezone.now() + timezone.timedelta(days=i),
+        )
+        for i in range(7)
+    ]
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    for team in teams:
+        # Team solves first 3 feeders
+        for i in range(3):
+            guess_submit(puzzle=feeders[i], user=team, guess_text=feeders[i].secret_answer)
+
+    # Should not see ranks yet
+    client.force_login(teams[0])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" in ranking_explainer.text
+    assert "finale" not in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() == "?"
+
+    # Team 1 solves all feeders, secret meta, supermeta secret, can see ranks
+    for puzzle in feeders:
+        guess_submit(puzzle=puzzle, user=teams[0], guess_text=puzzle.secret_answer)
+    guess_submit(puzzle=secret_meta, user=teams[0], guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=teams[0], guess_text=supermeta.secret_answer)
+
+    client.force_login(teams[0])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" not in ranking_explainer.text
+    assert "finale" in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() in ("1", "2", "3")
+
+    # Team 2 solves solves supermeta secret but still can't see ranks
+    guess_submit(puzzle=secret_meta, user=teams[1], guess_text=secret_meta.answer)
+    guess_submit(puzzle=supermeta, user=teams[1], guess_text=supermeta.secret_answer)
+
+    client.force_login(teams[1])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" in ranking_explainer.text
+    assert "finale" not in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() == "?"
+
+    # Now feeders are all available more than 1 day ago, Team 2 can see ranks
+    for feeder in feeders:
+        feeder.available_at = (
+            timezone.now() - timezone.timedelta(days=1) - timezone.timedelta(seconds=1)
+        )
+        feeder.save()
+
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" not in ranking_explainer.text
+    assert "finale" in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() in ("1", "2", "3")
+
+    # Team 3 still can't see ranks
+    client.force_login(teams[2])
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" in ranking_explainer.text
+    assert "finale" not in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() == "?"
+
+    # Now hunt is ended, Team 3 can see ranks
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    soup = BeautifulSoup(response.content, "html.parser")
+    ranking_explainer = soup.find("p", class_="ranking-explainer")
+    assert "???" not in ranking_explainer.text
+    assert "finale" in ranking_explainer.text
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    rows = leaderboard.find("tbody").find_all("tr")
+    for row in rows:
+        assert row.find("td", class_="rank").text.strip() in ("1", "2", "3")
+
+
 def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
     """Non-participant users should see themselves on leaderboard."""
 
@@ -573,6 +694,28 @@ def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
         rank, team_name = rows[3].find_all("td")[:2]
         assert team_name.text.strip() == "Team 1"
         assert rank.text.strip() == "3"
+
+
+def team_secret_content_view_leaderboard_highlight_own_team(client):
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+    tester = UserFactory(team_name="Team Test", is_tester=True)
+
+    for team in (team1, team2, team3, tester):
+        client.force_login(team)
+        response = client.get(reverse("secret_content"))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        table = soup.find("table", id="secret-leaderboard")
+        rows = table.find("tbody").find_all("tr")
+        for row in rows:
+            if int(row["data-user-id"]) == team.id:
+                assert "<b>" in str(row)
+                assert "This is you!" in str(row)
+            else:
+                assert "<b>" not in str(row)
+                assert "This is you!" not in str(row)
 
 
 def test_secret_content_view_past_tester_leaderboard(client):
@@ -726,25 +869,3 @@ def test_secret_content_view_past_tester_leaderboard_testsolves(client):
     # Expect: testsolve x 7
     assert len(past_tester2_cells) == 7
     assert past_tester2_cell_contents == ['<i class="bi bi-cloud"></i>'] * 7
-
-
-def team_secret_content_view_leaderboard_highlight_own_team(client):
-    team1 = UserFactory(team_name="Team 1")
-    team2 = UserFactory(team_name="Team 2")
-    team3 = UserFactory(team_name="Team 3")
-    tester = UserFactory(team_name="Team Test", is_tester=True)
-
-    for team in (team1, team2, team3, tester):
-        client.force_login(team)
-        response = client.get(reverse("secret_content"))
-        assert response.status_code == 200
-        soup = BeautifulSoup(response.content, "html.parser")
-        table = soup.find("table", id="secret-leaderboard")
-        rows = table.find("tbody").find_all("tr")
-        for row in rows:
-            if int(row["data-user-id"]) == team.id:
-                assert "<b>" in str(row)
-                assert "This is you!" in str(row)
-            else:
-                assert "<b>" not in str(row)
-                assert "This is you!" not in str(row)
