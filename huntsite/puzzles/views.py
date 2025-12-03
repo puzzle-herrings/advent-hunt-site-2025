@@ -161,12 +161,18 @@ def puzzle_detail_serverside(request, slug: str):
                 payload=payload,
             )
 
+        # Start with generic error outputs and overwrite on success
         should_reset_form = False
+        evaluation_message = (
+            "Sorry, something went wrong with the answer checker! "
+            "Hunt organizers have been notified."
+        )
+        guesses_available_count: int | None = None
 
         if success:
             context["guess_result"] = guess_result
-            context["evaluation_message"] = guess_result.message
-            context["guesses_available_count"] = guess_result.guesses_available_count
+            evaluation_message = guess_result.message
+            guesses_available_count = guess_result.guesses_available_count
 
             should_reset_form = guess_result.evaluation not in {
                 puzzle_services.ALREADY_SUBMITTED,
@@ -200,29 +206,19 @@ def puzzle_detail_serverside(request, slug: str):
                         "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
                         event="secret_meta_missing",
                     )
-        elif not form_is_valid:
-            guess_field_errors = form.errors.get("guess")
-            non_field_errors = form.non_field_errors()
-            context["evaluation_message"] = (
-                guess_field_errors[0]
-                if guess_field_errors
-                else (
-                    non_field_errors[0]
-                    if non_field_errors
-                    else "Please fix the highlighted issues with your guess and try again."
-                )
-            )
-            context["guesses_available_count"] = puzzle_services.guess_get_available_count(
+        elif not form_is_valid and form.errors.get("guess"):
+            # This case happens if user submits a bunch of whitespace only
+            evaluation_message = puzzle_services.GUESS_RESPONSE_DEFAULT_MESSAGES[
+                puzzle_services.EMPTY
+            ]
+
+        if guesses_available_count is None:
+            guesses_available_count = puzzle_services.guess_get_available_count(
                 puzzle, request.user
             )
-        else:
-            context["evaluation_message"] = (
-                "Sorry, something went wrong with the answer checker! "
-                "Hunt organizers have been notified."
-            )
-            context["guesses_available_count"] = puzzle_services.guess_get_available_count(
-                puzzle, request.user
-            )
+
+        context["evaluation_message"] = evaluation_message
+        context["guesses_available_count"] = guesses_available_count
 
         context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
 
