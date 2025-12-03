@@ -202,6 +202,34 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
     supermeta = SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
 
+    def _assert_columns_match_helper(
+        header_cells: list,
+        leaderboard_table: BeautifulSoup,
+        tester_leaderboard_table: BeautifulSoup,
+    ):
+        """Helper to assert that the columns in the header match those in the body."""
+        body_rows = leaderboard_table.find("tbody").find_all("tr")
+        for row in body_rows:
+            cells = row.find_all("td", attrs={"data-col-vis": True})
+            assert [cell["data-col-vis"] for cell in cells] == [
+                cell["data-col-vis"] for cell in header_cells
+            ]
+        # Tester leaderboard should show the same columns
+        tester_table = tester_leaderboard_table
+        tester_header_cells = tester_table.find("thead").find_all(
+            "th", attrs={"data-col-vis": True}
+        )
+        assert [cell["data-col-vis"] for cell in header_cells] == [
+            cell["data-col-vis"] for cell in tester_header_cells
+        ]
+        # Tester body should also match
+        tester_body_rows = tester_table.find("tbody").find_all("tr")
+        for row in tester_body_rows:
+            cells = row.find_all("td", attrs={"data-col-vis": True})
+            assert [cell["data-col-vis"] for cell in cells] == [
+                cell["data-col-vis"] for cell in header_cells
+            ]
+
     # Team Tryhard has solved everything
     for puzzle in feeders:
         guess_submit(puzzle=puzzle, user=team_tryhard, guess_text=puzzle.secret_answer)
@@ -220,6 +248,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
         assert header_cells[i]["data-col-vis"] == puzzle.natural_key_slug
     assert header_cells[-2]["data-col-vis"] == secret_meta.natural_key_slug
     assert header_cells[-1]["data-col-vis"] == supermeta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 has only solved first secret puzzle (1)
     guess_submit(puzzle=feeders[0], user=team1, guess_text=feeders[0].secret_answer)
@@ -234,6 +268,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert len(header_cells) == 2
     assert header_cells[0]["data-col-vis"] == feeders[0].natural_key_slug
     assert header_cells[1]["data-col-vis"] == "unknown"
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 now solves last feeder (2)
     guess_submit(puzzle=feeders[-1], user=team1, guess_text=feeders[-1].secret_answer)
@@ -248,6 +288,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     for i in range(1, 6):
         assert header_cells[i]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 now solves the third feeder (3)
     # This also unlocks the secret meta
@@ -267,6 +313,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[5]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
     assert header_cells[7]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 1 now solves the second feeder (4)
     guess_submit(puzzle=feeders[1], user=team1, guess_text=feeders[1].secret_answer)
@@ -285,6 +337,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[5]["data-col-vis"] == "hinted"
     assert header_cells[6]["data-col-vis"] == feeders[6].natural_key_slug
     assert header_cells[7]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Team 2 solved the second feeder (1)
     guess_submit(puzzle=feeders[1], user=team2, guess_text=feeders[1].secret_answer)
@@ -299,6 +357,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[0]["data-col-vis"] == "hinted"
     assert header_cells[1]["data-col-vis"] == feeders[1].natural_key_slug
     assert header_cells[2]["data-col-vis"] == "unknown"
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Now Team 2 solves fourth feeder (2)
     guess_submit(puzzle=feeders[3], user=team2, guess_text=feeders[3].secret_answer)
@@ -314,6 +378,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[2]["data-col-vis"] == "hinted"
     assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "unknown"
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
     # Now Team 2 solves the third feeder (3)
     # This also unlocks the secret meta
@@ -331,6 +401,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "unknown"
     assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
     # Secret meta cells should be all question marks
     secret_meta_cells = table.find_all("td", attrs={"data-col-vis": secret_meta.natural_key_slug})
     for cell in secret_meta_cells:
@@ -351,6 +427,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[3]["data-col-vis"] == feeders[3].natural_key_slug
     assert header_cells[4]["data-col-vis"] == "unknown"
     assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
     # Secret meta cells should now show solves
     secret_meta_cells = table.find_all("td", attrs={"data-col-vis": secret_meta.natural_key_slug})
     for cell in secret_meta_cells:
@@ -372,6 +454,12 @@ def test_secret_content_view_leaderboard_puzzle_filtering(client):
     assert header_cells[4]["data-col-vis"] == "unknown"
     assert header_cells[5]["data-col-vis"] == secret_meta.natural_key_slug
     assert header_cells[6]["data-col-vis"] == supermeta.natural_key_slug
+    # Body rows and tester leaderboard should show the same columns
+    _assert_columns_match_helper(
+        header_cells,
+        leaderboard_table=table,
+        tester_leaderboard_table=soup.find("table", id="tester-secret-leaderboard"),
+    )
 
 
 def test_secret_content_view_leaderboard_correct_teams(client):
