@@ -720,7 +720,7 @@ def team_secret_content_view_leaderboard_highlight_own_team(client):
 
 def test_secret_content_view_past_tester_leaderboard(client):
     """Tester leaderboard appears and has the correct teams."""
-    team = UserFactory(team_name="Team Regular")
+    regular_team = UserFactory(team_name="Team Regular")
     past_tester1 = UserFactory(team_name="Team PastTester", was_tester=True)
     past_tester2 = UserFactory(team_name="Team PastTester2", was_tester=True)
     tester = UserFactory(team_name="Team Tester", is_tester=True)
@@ -731,11 +731,11 @@ def test_secret_content_view_past_tester_leaderboard(client):
     SecretMetaPuzzleFactory()
     SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
 
-    for team in (team, past_tester1, past_tester2, tester):
-        # Teach team solves a feeder secret answer
+    for team in (regular_team, past_tester1, past_tester2, tester):
+        # Each team solves a feeder secret answer
         guess_submit(puzzle=feeders[0], user=team, guess_text=feeders[0].secret_answer)
 
-    client.force_login(team)
+    client.force_login(regular_team)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
@@ -744,7 +744,7 @@ def test_secret_content_view_past_tester_leaderboard(client):
     tbody = leaderboard.find("tbody")
     rows = tbody.find_all("tr")
     team_names = [row.find("td", class_="team-name").text.strip() for row in rows]
-    assert team.team_name not in team_names
+    assert regular_team.team_name not in team_names
     assert past_tester1.team_name in team_names
     assert past_tester2.team_name in team_names
     assert tester.team_name not in team_names
