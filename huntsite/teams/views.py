@@ -332,8 +332,6 @@ def secret_content(request):
     if not has_discovered_secrets and not is_organizer(request.user):
         raise Http404
 
-    context = {}
-
     ## Should reveal ranks?
     final_feeder_available_at = puzzle_models.Puzzle.objects.filter(
         puzzle_type=puzzle_models.PuzzleType.FEEDER
