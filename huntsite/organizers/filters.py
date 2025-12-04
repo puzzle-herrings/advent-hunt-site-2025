@@ -16,6 +16,8 @@ class OrganizerSolveFilter(django_filters.FilterSet):
 
     SOLVE_TYPE_STRAIGHT = "straight"
     SOLVE_TYPE_SECRET = "secret"
+    PARTICIPANT = "participant"
+    NONPARTICIPANT = "nonparticipant"
 
     team = django_filters.CharFilter(
         label="Team name",
@@ -40,6 +42,16 @@ class OrganizerSolveFilter(django_filters.FilterSet):
         method="filter_solve_type",
         widget=forms.Select(),
     )
+    participant_type = django_filters.ChoiceFilter(
+        label="Team type",
+        choices=(
+            (PARTICIPANT, "Participant"),
+            (NONPARTICIPANT, "Nonparticipant"),
+        ),
+        method="filter_participant_type",
+        initial=PARTICIPANT,
+        widget=forms.Select(),
+    )
 
     class Meta:
         model = Solve
@@ -52,9 +64,19 @@ class OrganizerSolveFilter(django_filters.FilterSet):
             return queryset.filter(is_secret=False)
         return queryset
 
+    def filter_participant_type(self, queryset, name, value):
+        if value == self.PARTICIPANT:
+            return queryset.filter(user__is_participant=True)
+        if value == self.NONPARTICIPANT:
+            return queryset.filter(user__is_participant=False)
+        return queryset
+
 
 class OrganizerGuessFilter(django_filters.FilterSet):
     """Filter set for the organizer guesses table."""
+
+    PARTICIPANT = "participant"
+    NONPARTICIPANT = "nonparticipant"
 
     team = django_filters.CharFilter(
         label="Team name",
@@ -82,7 +104,24 @@ class OrganizerGuessFilter(django_filters.FilterSet):
         empty_label="All results",
         widget=forms.Select(),
     )
+    participant_type = django_filters.ChoiceFilter(
+        label="Team type",
+        choices=(
+            (PARTICIPANT, "Participant"),
+            (NONPARTICIPANT, "Nonparticipant"),
+        ),
+        method="filter_participant_type",
+        initial=PARTICIPANT,
+        widget=forms.Select(),
+    )
 
     class Meta:
         model = Guess
         fields = ["team", "puzzle", "guess_text", "evaluation"]
+
+    def filter_participant_type(self, queryset, name, value):
+        if value == self.PARTICIPANT:
+            return queryset.filter(user__is_participant=True)
+        if value == self.NONPARTICIPANT:
+            return queryset.filter(user__is_participant=False)
+        return queryset

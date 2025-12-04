@@ -53,6 +53,16 @@
         </div>
         <div class="column is-12-mobile is-6-tablet is-3-desktop">
           <div class="field">
+            <label class="label" for="{{ filter.form.participant_type.id_for_label }}">{{ filter.form.participant_type.label }}</label>
+            <div class="control">
+              <div class="select is-fullwidth">{{ filter.form.participant_type }}</div>
+            </div>
+            {% if filter.form.participant_type.help_text %}<p class="help">{{ filter.form.participant_type.help_text }}</p>{% endif %}
+            {% for error in filter.form.participant_type.errors %}<p class="help is-danger">{{ error }}</p>{% endfor %}
+          </div>
+        </div>
+        <div class="column is-12-mobile is-6-tablet is-3-desktop">
+          <div class="field">
             <label class="label" for="id_page_size">Rows per page</label>
             <div class="control">
               <div class="select is-fullwidth">

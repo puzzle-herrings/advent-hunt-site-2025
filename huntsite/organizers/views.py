@@ -1,5 +1,6 @@
 import json
 
+from django.http import QueryDict
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django_filters.views import FilterView
@@ -88,6 +89,8 @@ def organizer_dashboard_view(request):
 class OrganizerTableViewMixin:
     page_size_default = 20
     page_size_options = (20, 50, 100)
+    participant_filter_param = "participant_type"
+    participant_default_value = "participant"
 
     def get_page_size(self):
         try:
@@ -106,6 +109,32 @@ class OrganizerTableViewMixin:
         context["page_size"] = self.get_page_size()
         context["page_size_options"] = self.page_size_options
         return context
+
+    def get_filterset_kwargs(self, filterset_class):
+        kwargs = super().get_filterset_kwargs(filterset_class)
+        data = kwargs.get("data")
+        if not data or not data.get(self.participant_filter_param):
+            kwargs["data"] = self._ensure_participant_default(data)
+        return kwargs
+
+    def _ensure_participant_default(self, data):
+        if data is None:
+            qd = QueryDict("", mutable=True)
+        elif isinstance(data, QueryDict):
+            qd = data.copy()
+        else:
+            qd = QueryDict("", mutable=True)
+            if hasattr(data, "lists"):
+                for key, values in data.lists():
+                    qd.setlist(key, list(values))
+            else:
+                for key, value in data.items():
+                    if isinstance(value, (list, tuple)):
+                        qd.setlist(key, list(value))
+                    else:
+                        qd[key] = value
+        qd[self.participant_filter_param] = self.participant_default_value
+        return qd
 
 
 @method_decorator(organizer_required, name="dispatch")
