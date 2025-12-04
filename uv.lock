@@ -15,9 +15,12 @@ dependencies = [
     { name = "django-anymail" },
     { name = "django-cf-turnstile" },
     { name = "django-crispy-forms" },
+    { name = "django-filter" },
     { name = "django-no-queryset-admin-actions" },
     { name = "django-robots" },
     { name = "django-solo" },
+    { name = "django-tables2" },
+    { name = "django-tables2-bulma-template" },
     { name = "django-template-partials" },
     { name = "environs", extra = ["django"] },
     { name = "gunicorn" },
@@ -69,9 +72,12 @@ requires-dist = [
     { name = "django-anymail", extras = ["mailgun"] },
     { name = "django-cf-turnstile" },
     { name = "django-crispy-forms" },
+    { name = "django-filter" },
     { name = "django-no-queryset-admin-actions" },
     { name = "django-robots", specifier = ">=4.0.0" },
     { name = "django-solo" },
+    { name = "django-tables2" },
+    { name = "django-tables2-bulma-template" },
     { name = "django-template-partials" },
     { name = "environs", extras = ["django"] },
     { name = "gunicorn" },
@@ -522,6 +528,18 @@ wheels = [
 ]
 
 [[package]]
+name = "django-filter"
+version = "25.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2c/e4/465d2699cd388c0005fb8d6ae6709f239917c6d8790ac35719676fffdcf3/django_filter-25.2.tar.gz", hash = "sha256:760e984a931f4468d096f5541787efb8998c61217b73006163bf2f9523fe8f23", size = 143818, upload-time = "2025-10-05T09:51:31.521Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c1/40/6a02495c5658beb1f31eb09952d8aa12ef3c2a66342331ce3a35f7132439/django_filter-25.2-py3-none-any.whl", hash = "sha256:9c0f8609057309bba611062fe1b720b4a873652541192d232dd28970383633e3", size = 94145, upload-time = "2025-10-05T09:51:29.728Z" },
+]
+
+[[package]]
 name = "django-no-queryset-admin-actions"
 version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -552,6 +570,31 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/98/69/c550d3bf82c7b4e75295b2e13c41b8f15c8d63b9379ee7ce2f7b7615f919/django_solo-2.4.0.tar.gz", hash = "sha256:ec92dc00aec75034a3f93b3a85152e57c4b03d7987f8cfd0ea8a47cc6e3c2084", size = 13571, upload-time = "2024-10-19T13:09:09.971Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c3/3a/c5332bb9d3d58e2b6b7ed2a4c09ea2b0b1a8e3c5fe9d8169c0867922b6f4/django_solo-2.4.0-py3-none-any.whl", hash = "sha256:62e9c7d929620a61848515839833750ca142840051595cf5c8e617dcefc9e5cf", size = 16862, upload-time = "2024-10-19T13:09:08.465Z" },
+]
+
+[[package]]
+name = "django-tables2"
+version = "2.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/28/ab/3533314e818b04a9e1f04ae167845fec509f4e78ebaa6cf507d12eabcce3/django_tables2-2.8.0.tar.gz", hash = "sha256:0dea3401bb99a0164ba09e20d59a7d90856fdc05e5ae2da9a14d0fa14d99257c", size = 129204, upload-time = "2025-11-21T10:17:43.813Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/79/8b/047bb29359953b1c76f8886377845538144033d87da622c6b743f597a50b/django_tables2-2.8.0-py3-none-any.whl", hash = "sha256:860633b0f448216af73fca6005c7e38dc9b46931dc36c08a9281a71ee250b1ee", size = 95968, upload-time = "2025-11-21T10:17:42.363Z" },
+]
+
+[[package]]
+name = "django-tables2-bulma-template"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "django-tables2" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5e/8d/a76dc4127ef05bfef39007430f942758455c013d3d0619b5592509b6d5b6/django-tables2_bulma-template-0.2.0.tar.gz", hash = "sha256:9c0fb5d4ed284634a2d11d91440701b0259b8cf3d39ce1ea0743097866774908", size = 7073, upload-time = "2021-05-19T20:14:18.802Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c1/9b/c6e5d54c068539c8e743c9d94338f1ae5eecf6abd875f23b414f5ca4fbf9/django_tables2_bulma_template-0.2.0-py3-none-any.whl", hash = "sha256:f6cef5863fc712afa87a07dd8c1472f0d3eeec6c098435864a5dbf527bee10d3", size = 7558, upload-time = "2021-05-19T20:14:17.75Z" },
 ]
 
 [[package]]
