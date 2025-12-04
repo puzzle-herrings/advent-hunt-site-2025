@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 import datetime
 import enum
 from typing import Container
@@ -689,3 +690,11 @@ class Testsolve(models.Model):
         User = get_user_model()
         if not User.objects.filter(id=self.user_id, was_tester=True).exists():
             raise ValidationError("Testsolves can only be created for past testers.")
+
+
+@dataclass(frozen=True)
+class PuzzleStats:
+    num_solves: int
+    num_secret_solves: int
+    num_any_solves: int
+    num_incorrect_guesses: int
