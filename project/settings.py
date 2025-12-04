@@ -342,7 +342,7 @@ logger.info("Using 'default' cache backend: " + CACHES["default"]["BACKEND"])
 
 # Solo cache
 if env.bool("SOLO_CACHE_ENABLED", default=False):
-    SOLO_CACHE = "local"
+    SOLO_CACHE = "default"
 SOLO_CACHE_TIMEOUT = env.int("SOLO_CACHE_TIMEOUT", default=60 * 5)
 
 ## Sessions
