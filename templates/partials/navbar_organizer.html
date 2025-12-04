@@ -1,0 +1,67 @@
+{% load static %}
+<nav class="navbar is-primary"
+     role="navigation"
+     aria-label="main navigation"
+     x-data="{ open: false }"
+     x-on:keydown.escape.window="open = false">
+  <div class="container">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="{% url 'home' %}">
+        {% if hunt_state == HuntState.PREHUNT or user.is_finished %}
+          {% comment %} Prehunt Logo {% endcomment %}
+          <picture>
+            <source srcset="{% static 'icons/calendar-light-on-dark/calendar-light-on-dark-transparent.svg' %}"
+                    type="image/svg+xml">
+            <img src="{% static 'icons/calendar-light-on-dark/calendar-light-on-dark-transparent-32.png' %}"
+                 width="32"
+                 height="32"
+                 alt="Calendar" />
+          </picture>
+        {% else %}
+          {% comment %} Hunt Live Logo {% endcomment %}
+          <picture>
+            <source srcset="{% static 'icons/calendar-light-on-dark/calendar-light-on-dark-transparent.svg' %}"
+                    type="image/svg+xml">
+            <img src="{% static 'icons/calendar-light-on-dark/calendar-light-on-dark-transparent-32.png' %}"
+                 width="32"
+                 height="32"
+                 alt="Calendar" />
+          </picture>
+        {% endif %}
+        Advent Hunt ’25
+      </a>
+      <button type="button"
+              class="navbar-burger"
+              aria-label="menu"
+              aria-controls="navMenu"
+              :aria-expanded="open.toString()"
+              :class="{ 'is-active': open }"
+              x-on:click="open = !open">
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="navbar-menu"
+         id="navMenu"
+         :class="{ 'is-active': open }"
+         :aria-hidden="(!open).toString()">
+      <div class="navbar-start">
+        <a class="navbar-item" href="{% url 'home' %}">Home</a>
+        <a class="navbar-item" href="{% url 'puzzle_list' %}">Puzzles</a>
+        <a class="navbar-item" href="{% url 'team_list' %}">Teams</a>
+        <span class="navbar-item">|</span>
+        <a class="navbar-item" href="{% url 'organizer_dashboard' %}">Dashboard</a>
+        <a class="navbar-item" href="#">Solves</a>
+        <a class="navbar-item" href="#">Guesses</a>
+      </div>
+      <div class="navbar-end">
+        <a class="navbar-item" href="{% url 'team_detail' user.id %}">{{ user.team_name|truncatechars:36 }}</a>
+        <div class="navbar-item">
+          <button type="submit" form="logout-form">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
