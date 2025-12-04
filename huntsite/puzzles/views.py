@@ -206,7 +206,7 @@ def puzzle_detail_serverside(request, slug: str):
                         "Secret meta puzzle unlock reported, but no secret meta puzzle exists.",
                         event="secret_meta_missing",
                     )
-        elif not form_is_valid and form.errors.get("guess"):
+        elif not form_is_valid and form.has_error("guess", code="required"):
             # This case happens if user submits a bunch of whitespace only
             evaluation_message = puzzle_services.GUESS_RESPONSE_DEFAULT_MESSAGES[
                 puzzle_services.EMPTY
