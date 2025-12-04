@@ -67,7 +67,7 @@ class OrganizerGuessTable(tables.Table):
     puzzle = tables.Column(
         accessor="puzzle.title",
         verbose_name="Puzzle",
-        order_by=("puzzle__order_by") + GUESS_ORDER_TIEBREAK,
+        order_by=("puzzle__order_by",) + GUESS_ORDER_TIEBREAK,
     )
     text = tables.Column(verbose_name="Guess")
     evaluation = tables.Column(
@@ -107,5 +107,5 @@ EVALUATION_EMOJIS = {
     GuessEvaluation.CORRECT: "✅",
     GuessEvaluation.INTERMEDIATE: "☑️",
     GuessEvaluation.SECRET: "🔍",
-    GuessEvaluation.INCORRECT: "❌",
+    GuessEvaluation.INCORRECT: "✖️",
 }

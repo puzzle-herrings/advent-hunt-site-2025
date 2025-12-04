@@ -7,7 +7,7 @@ EVALUATION_LABELS = {
     GuessEvaluation.CORRECT: "✅ Correct",
     GuessEvaluation.INTERMEDIATE: "☑️ Intermediate",
     GuessEvaluation.SECRET: "🔍 Secret",
-    GuessEvaluation.INCORRECT: "❌ Incorrect",
+    GuessEvaluation.INCORRECT: "✖️ Incorrect",
 }
 
 
