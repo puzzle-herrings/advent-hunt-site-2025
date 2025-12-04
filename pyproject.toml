@@ -18,6 +18,7 @@ dependencies = [
   "django-robots>=4.0.0",
   "django-solo",
   "django_tables2",
+  "django-tables2-bulma-template",
   "django-template-partials",
   "environs[django]",
   "gunicorn",
