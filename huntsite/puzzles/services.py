@@ -32,6 +32,12 @@ NOT_READY = object()
 RATE_LIMIT_EXCEEDED = object()
 """Sentinel object to indicate that a guess rate limit has been exceeded."""
 
+EMPTY = object()
+"""Sentinel object to indicate that a guess is an empty string."""
+
+NORMALIZED_IS_EMPTY = object()
+"""Sentinel object to indicate that a normalized guess is an empty string."""
+
 
 def guess_list_for_puzzle_and_user(puzzle: Puzzle, user: User) -> Iterable[Guess]:
     """Function to return all guesses for a puzzle by a team."""
@@ -52,6 +58,11 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
         '<i class="bi bi-sign-stop-fill"></i> '
         "You are not yet ready to use this negotiation tactic. "
         "Go on a side quest first, and then try it again later."
+    ),
+    EMPTY: "Guesses should not be empty.",
+    NORMALIZED_IS_EMPTY: (
+        "Guesses should be alphabetic characters. "
+        "Non-alphabetic characters (numbers, punctuation) are ignored."
     ),
 }
 
@@ -123,7 +134,28 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 guesses_available_count=guesses_available_count,
             )
 
+        # Empty guess check
+        if not guess_text.strip():
+            logger.info("Guess is an empty string.", event="guess_is_empty")
+            return GuessResult(
+                evaluation=EMPTY,
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[EMPTY],
+                guesses_available_count=guesses_available_count,
+            )
+
         guess_text_normalized = normalize_answer(guess_text)
+
+        # All non-alpha guess check
+        if not guess_text_normalized:
+            logger.info(
+                "Normalized guess is an empty string.",
+                event="guess_normalized_is_empty",
+            )
+            return GuessResult(
+                evaluation=NORMALIZED_IS_EMPTY,
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[NORMALIZED_IS_EMPTY],
+                guesses_available_count=guesses_available_count,
+            )
 
         # Check if guess already exists
         if Guess.objects.filter(
