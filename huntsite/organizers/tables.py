@@ -16,12 +16,12 @@ GUESS_ORDER_TIEBREAK = ("-created_at", "-pk")
 
 class OrganizerSolveTable(tables.Table):
     team = tables.Column(
-        accessor="user.team_name",
+        accessor="user__team_name",
         verbose_name="Team",
         order_by=("user__team_name",) + SOLVE_ORDER_TIEBREAK,
     )
     puzzle = tables.Column(
-        accessor="puzzle.title",
+        accessor="puzzle__title",
         verbose_name="Puzzle",
         order_by=("puzzle__order_by",) + SOLVE_ORDER_TIEBREAK,
     )
@@ -60,12 +60,12 @@ class OrganizerSolveTable(tables.Table):
 
 class OrganizerGuessTable(tables.Table):
     team = tables.Column(
-        accessor="user.team_name",
+        accessor="user__team_name",
         verbose_name="Team",
         order_by=("user__team_name",) + GUESS_ORDER_TIEBREAK,
     )
     puzzle = tables.Column(
-        accessor="puzzle.title",
+        accessor="puzzle__title",
         verbose_name="Puzzle",
         order_by=("puzzle__order_by",) + GUESS_ORDER_TIEBREAK,
     )
