@@ -10,20 +10,25 @@ def _render_timestamp(value):
     return render_to_string("partials/timestamp.html", {"value": value, "show_seconds": True})
 
 
+SOLVE_ORDER_TIEBREAK = ("-created_at", "-pk")
+GUESS_ORDER_TIEBREAK = ("-created_at", "-pk")
+
+
 class OrganizerSolveTable(tables.Table):
     team = tables.Column(
         accessor="user.team_name",
         verbose_name="Team",
-        order_by=("user__team_name",),
+        order_by=("user__team_name",) + SOLVE_ORDER_TIEBREAK,
     )
     puzzle = tables.Column(
         accessor="puzzle.title",
         verbose_name="Puzzle",
-        order_by=("puzzle__order_by", "puzzle__title"),
+        order_by=("puzzle__order_by",) + SOLVE_ORDER_TIEBREAK,
     )
     solve_type = tables.Column(
         accessor="is_secret",
         verbose_name="Type",
+        order_by=("is_secret",) + SOLVE_ORDER_TIEBREAK,
         attrs={"td": {"class": "has-text-centered"}, "th": {"class": "has-text-centered"}},
     )
     created_at = tables.DateTimeColumn(verbose_name="Solve time")
@@ -32,7 +37,7 @@ class OrganizerSolveTable(tables.Table):
         model = Solve
         template_name = "django-tables2/bulma.html"
         fields = ("team", "puzzle", "solve_type", "created_at")
-        order_by = ("-created_at",)
+        order_by = SOLVE_ORDER_TIEBREAK
         attrs = {"class": "table is-striped is-fullwidth has-sticky-header"}
         empty_text = "No solves found."
 
@@ -57,22 +62,25 @@ class OrganizerGuessTable(tables.Table):
     team = tables.Column(
         accessor="user.team_name",
         verbose_name="Team",
-        order_by=("user__team_name",),
+        order_by=("user__team_name",) + GUESS_ORDER_TIEBREAK,
     )
     puzzle = tables.Column(
         accessor="puzzle.title",
         verbose_name="Puzzle",
-        order_by=("puzzle__order_by", "puzzle__title"),
+        order_by=("puzzle__order_by") + GUESS_ORDER_TIEBREAK,
     )
     text = tables.Column(verbose_name="Guess")
-    evaluation = tables.Column(verbose_name="Evaluation")
+    evaluation = tables.Column(
+        verbose_name="Evaluation",
+        order_by=("evaluation",) + GUESS_ORDER_TIEBREAK,
+    )
     created_at = tables.DateTimeColumn(verbose_name="Submitted at")
 
     class Meta:
         model = Guess
         template_name = "django-tables2/bulma.html"
         fields = ("team", "puzzle", "text", "evaluation", "created_at")
-        order_by = ("-created_at",)
+        order_by = GUESS_ORDER_TIEBREAK
         attrs = {"class": "table is-striped is-fullwidth has-sticky-header"}
         empty_text = "No guesses found."
 
