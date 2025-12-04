@@ -97,7 +97,7 @@ class OrganizerGuessTable(tables.Table):
     def render_evaluation(self, value, record):
         label = record.label or GuessEvaluation(record.evaluation).default_label
         emoji = EVALUATION_EMOJIS.get(record.evaluation, "")
-        return format_html("{} {}", emoji, label).strip()
+        return format_html("{} {}", emoji, label) if emoji else label
 
     def render_created_at(self, value):
         return _render_timestamp(value)
