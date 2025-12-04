@@ -2,6 +2,7 @@ from django import forms
 import django_filters
 
 from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, Solve
+from huntsite.puzzles.utils import normalize_answer
 
 EVALUATION_LABELS = {
     GuessEvaluation.CORRECT: "✅ Correct",
@@ -93,8 +94,7 @@ class OrganizerGuessFilter(django_filters.FilterSet):
     )
     guess_text = django_filters.CharFilter(
         label="Guess text",
-        field_name="text",
-        lookup_expr="icontains",
+        method="filter_guess_text",
         widget=forms.TextInput(attrs={"class": "input", "placeholder": "Contains..."}),
     )
     evaluation = django_filters.ChoiceFilter(
@@ -125,3 +125,9 @@ class OrganizerGuessFilter(django_filters.FilterSet):
         if value == self.NONPARTICIPANT:
             return queryset.filter(user__is_participant=False)
         return queryset
+
+    def filter_guess_text(self, queryset, name, value):
+        if not value:
+            return queryset
+        normalized = normalize_answer(value)
+        return queryset.filter(text_normalized__contains=normalized)
