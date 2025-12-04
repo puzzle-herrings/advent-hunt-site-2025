@@ -115,7 +115,6 @@ class OrganizerSolveListView(OrganizerTableViewMixin, SingleTableMixin, FilterVi
     table_class = OrganizerSolveTable
     filterset_class = OrganizerSolveFilter
     template_name = "organizer_all_solves.html"
-    table_pagination = {"per_page": 100}
     extra_context = {"page_title": "All solves"}
 
     def get_queryset(self):
@@ -131,7 +130,6 @@ class OrganizerGuessListView(OrganizerTableViewMixin, SingleTableMixin, FilterVi
     table_class = OrganizerGuessTable
     filterset_class = OrganizerGuessFilter
     template_name = "organizer_all_guesses.html"
-    table_pagination = {"per_page": 100}
     extra_context = {"page_title": "All guesses"}
 
     def get_queryset(self):
