@@ -53,8 +53,8 @@
         <a class="navbar-item" href="{% url 'team_list' %}">Teams</a>
         <span class="navbar-item">|</span>
         <a class="navbar-item" href="{% url 'organizer_dashboard' %}">Dashboard</a>
-        <a class="navbar-item" href="#">Solves</a>
-        <a class="navbar-item" href="#">Guesses</a>
+        <a class="navbar-item" href="{% url 'organizer_solves' %}">Solves</a>
+        <a class="navbar-item" href="{% url 'organizer_guesses' %}">Guesses</a>
       </div>
       <div class="navbar-end">
         <a class="navbar-item" href="{% url 'team_detail' user.id %}">{{ user.team_name|truncatechars:36 }}</a>
