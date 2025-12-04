@@ -10,7 +10,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.mark.django_db(transaction=True)
 def test_has_any_update_entries_cache():
-    cache = caches["local"]
+    cache = caches["default"]
 
     # Initially, cache should be empty
     assert cache.get(HAS_ANY_UPDATE_ENTRIES_KEY) is None
