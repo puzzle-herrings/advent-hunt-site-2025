@@ -27,9 +27,7 @@
           <div class="field">
             <label class="label" for="{{ filter.form.puzzle.id_for_label }}">{{ filter.form.puzzle.label }}</label>
             <div class="control">
-              <div class="select is-fullwidth">
-                {{ filter.form.puzzle }}
-              </div>
+              <div class="select is-fullwidth">{{ filter.form.puzzle }}</div>
             </div>
             {% if filter.form.puzzle.help_text %}<p class="help">{{ filter.form.puzzle.help_text }}</p>{% endif %}
             {% for error in filter.form.puzzle.errors %}<p class="help is-danger">{{ error }}</p>{% endfor %}
@@ -47,9 +45,7 @@
           <div class="field">
             <label class="label" for="{{ filter.form.evaluation.id_for_label }}">{{ filter.form.evaluation.label }}</label>
             <div class="control">
-              <div class="select is-fullwidth">
-                {{ filter.form.evaluation }}
-              </div>
+              <div class="select is-fullwidth">{{ filter.form.evaluation }}</div>
             </div>
             {% if filter.form.evaluation.help_text %}<p class="help">{{ filter.form.evaluation.help_text }}</p>{% endif %}
             {% for error in filter.form.evaluation.errors %}<p class="help is-danger">{{ error }}</p>{% endfor %}
