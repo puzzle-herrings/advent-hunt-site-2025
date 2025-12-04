@@ -119,15 +119,6 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
             event="guess_submit",
         )
 
-        # Empty guess check
-        if not guess_text.strip():
-            logger.info("Guess is an empty string.", event="guess_is_empty")
-            return GuessResult(
-                evaluation=EMPTY,
-                message=GUESS_RESPONSE_DEFAULT_MESSAGES[EMPTY],
-                guesses_available_count=guess_get_available_count(puzzle, user),
-            )
-
         # Check rate limit
         guesses_available_count = guess_get_available_count(puzzle, user)
         if guesses_available_count <= 0 and not is_supertester(user):
@@ -143,8 +134,18 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
                 guesses_available_count=guesses_available_count,
             )
 
+        # Empty guess check
+        if not guess_text.strip():
+            logger.info("Guess is an empty string.", event="guess_is_empty")
+            return GuessResult(
+                evaluation=EMPTY,
+                message=GUESS_RESPONSE_DEFAULT_MESSAGES[EMPTY],
+                guesses_available_count=guesses_available_count,
+            )
+
         guess_text_normalized = normalize_answer(guess_text)
 
+        # All non-alpha guess check
         if not guess_text_normalized:
             logger.info(
                 "Normalized guess is an empty string.",
