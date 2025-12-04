@@ -9,7 +9,7 @@ from huntsite.puzzles.factories import (
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.models import Guess, GuessEvaluation, Solve
+from huntsite.puzzles.models import Guess, GuessEvaluation, PuzzleStats, Solve
 from huntsite.puzzles.services import (
     ALREADY_SUBMITTED,
     EMPTY,
@@ -19,6 +19,7 @@ from huntsite.puzzles.services import (
     guess_get_available_count,
     guess_list_for_puzzle_and_user,
     guess_submit,
+    puzzle_stats_calculate,
     secret_meta_mark_solved,
     secret_meta_unlock,
     secrets_mark_discovered,
@@ -571,3 +572,77 @@ def test_unlock_secret_meta():
     state.refresh_from_db()
     assert state.secret_solve_count == 3
     assert state.has_secret_meta_unlocked
+
+
+def test_puzzle_stats_calculate():
+    puzzle1 = FeederPuzzleFactory()
+    puzzle2 = FeederPuzzleFactory(
+        secret_answer="SECRET ANSWER",
+        intermediate_answers=["KEEP GOING"],
+    )
+    puzzle3 = FeederPuzzleFactory()
+
+    users = [UserFactory() for _ in range(6)]
+    admin = UserFactory(is_staff=True)
+    tester = UserFactory(is_tester=True)
+    organizer = UserFactory(is_organizer=True)
+    inactive = UserFactory(is_active=False)
+    past_tester = UserFactory(was_tester=True)
+
+    ## Puzzle2 solves
+    # 3 regular solves
+    for user in users[:3]:
+        guess_submit(puzzle2, user, puzzle2.answer)
+    # 3 secret solves (1 overlap)
+    for user in users[2:5]:
+        guess_submit(puzzle2, user, puzzle2.secret_answer)
+    # Non-participants shouldn't affect counts
+    for user in (admin, tester, organizer, inactive, past_tester):
+        guess_submit(puzzle2, user, puzzle2.answer)
+        guess_submit(puzzle2, user, puzzle2.secret_answer)
+
+    ## Incorrect guesses for puzzle2
+    # 4 incorrect guesses
+    for user in users[:4]:
+        guess_submit(puzzle2, user, f"{puzzle2.answer} WRONG")
+    # +2 more incorrect guesses from overlapping users
+    for user in users[2:4]:
+        guess_submit(puzzle2, user, f"{puzzle2.answer} WRONG AGAIN")
+    # Other evaluations shouldn't count toward incorrect total
+    guess_submit(puzzle2, users[0], "KEEP GOING")
+
+    ## Puzzle3 solves
+    # 1 participant solve
+    guess_submit(puzzle3, users[0], puzzle3.answer)
+    # Non-participants shouldn't affect counts
+    for user in (admin, tester, organizer, inactive, past_tester):
+        guess_submit(puzzle3, user, puzzle3.answer)
+
+    ## Incorrect guesses for puzzle3
+    # 4 incorrect guesses
+    for user in users[1:5]:
+        guess_submit(puzzle3, user, f"{puzzle3.answer} WRONG")
+    # Non-participants incorrect guesses shouldn't count
+    for user in (admin, tester, organizer, inactive, past_tester):
+        guess_submit(puzzle3, user, f"{puzzle3.answer} WRONG AGAIN")
+
+    stats = puzzle_stats_calculate([puzzle1, puzzle2, puzzle3])
+
+    assert stats[puzzle1.id] == PuzzleStats(
+        num_solves=0,
+        num_secret_solves=0,
+        num_any_solves=0,
+        num_incorrect_guesses=0,
+    )
+    assert stats[puzzle2.id] == PuzzleStats(
+        num_solves=3,
+        num_secret_solves=3,
+        num_any_solves=5,
+        num_incorrect_guesses=6,
+    )
+    assert stats[puzzle3.id] == PuzzleStats(
+        num_solves=1,
+        num_secret_solves=0,
+        num_any_solves=1,
+        num_incorrect_guesses=4,
+    )
