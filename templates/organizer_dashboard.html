@@ -298,58 +298,6 @@
     };
     vegaEmbed('#secret-conversion-vis', secretConversionSpec);
   </script>
-  <h2 class="title is-2 block">Last 200 Solves ✅</h2>
-  <p class="block">
-    <a href="{% url 'organizer_solves' %}"><i class="bi bi-arrow-right-square"></i> Explore all solves.</a>
-  </p>
-  <table id="recent-solves" class="display block">
-  </table>
-  <h2 class="title is-2 block">Last 200 Guesses 📥</h2>
-  <p class="block">
-    <a href="{% url 'organizer_guesses' %}"><i class="bi bi-arrow-right-square"></i> Explore all guesses.</a>
-  </p>
-  <table id="recent-guesses" class="display block">
-  </table>
-  <script>
-    render_in_local_time = function(data, type, row) {
-      // https://datatables.net/manual/data/orthogonal-data#Computed-values
-      // If display or filter data is requested, format the date
-      // Otherwise the data type requested (`type`) is type detection or
-      // sorting data, for which we want to use the integer, so just return
-      // that, unaltered
-      if (type === 'display' || type === 'filter') {
-        try { return window.formatLocalTime(data, { seconds: true }); }
-        catch (e) { return data; }
-      }
-      return data;
-    }
-    var recentSolves = {{ recent_solves_json|safe }};
-    $('#recent-solves').DataTable({
-      data: recentSolves,
-      columns: [
-        { title: 'Team', data: "team" },
-        { title: 'Puzzle', data: "puzzle" },
-        { title: 'Type', data: "is_secret", render: function(data, type, row) {
-            if (type === 'display' || type === 'filter') {
-              return data ? '🔍' : '✅';
-            }
-            return data;
-          }, className: "has-text-centered" },
-        { title: 'Time', data: "timestamp", render: render_in_local_time, searchable: false },
-      ],
-      order: [[3, 'desc']],
-    });
-    var recentGuesses = {{ recent_guesses_json|safe }};
-    $('#recent-guesses').DataTable({
-      data: recentGuesses,
-      columns: [
-        { title: 'Team', data: "team" },
-        { title: 'Puzzle', data: "puzzle" },
-        { title: 'Guess', data: "text" },
-        { title: 'Evaluation', data: "evaluation" },
-        { title: 'Time', data: "timestamp", render: render_in_local_time, searchable: false },
-      ],
-      order: [[4, 'desc']],
-    });
-  </script>
 {% endblock content %}
+{% block footer %}
+{% endblock footer %}
