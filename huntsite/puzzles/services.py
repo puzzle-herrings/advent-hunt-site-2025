@@ -61,7 +61,8 @@ GUESS_RESPONSE_DEFAULT_MESSAGES = {
     ),
     EMPTY: "Guesses should not be empty.",
     NORMALIZED_IS_EMPTY: (
-        "Guesses should be alphabetic characters. Non-alphabetic characters are ignored."
+        "Guesses should be alphabetic characters. "
+        "Non-alphabetic characters (numbers, punctuation) are ignored."
     ),
 }
 
