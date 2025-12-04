@@ -1114,6 +1114,7 @@ def test_puzzle_guess_submit(client):
     assert "Incorrect" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Incorrect" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
     # Second incorrect guess
     response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
@@ -1129,6 +1130,7 @@ def test_puzzle_guess_submit(client):
     assert "Incorrect" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Incorrect" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
     # Repeated guess
     response = client.post(puzzle.get_absolute_url(), data={"guess": "ANOTHER GUESS"})
@@ -1142,6 +1144,7 @@ def test_puzzle_guess_submit(client):
     assert len(guess_rows) == 2
     eval_message = soup.find(id="evaluation-message")
     assert "already submitted" in eval_message.text
+    assert "HX-Trigger" not in response.headers  # Don't reset form
 
     # Correct answer
     response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
@@ -1157,6 +1160,7 @@ def test_puzzle_guess_submit(client):
     assert "Correct" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Correct" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
 
 def test_puzzle_guess_submit_rate_limit_exceeded(client):
@@ -1191,6 +1195,7 @@ def test_puzzle_guess_submit_rate_limit_exceeded(client):
     assert len(guess_rows) == 2
     eval_message = soup.find(id="evaluation-message")
     assert "You have exceeded your guess limit" in eval_message.text
+    assert "HX-Trigger" not in response.headers  # Don't reset form
 
 
 def test_puzzle_guess_submit_nonalpha_only(client):
@@ -1210,6 +1215,7 @@ def test_puzzle_guess_submit_nonalpha_only(client):
     eval_message = soup.find(id="evaluation-message")
     assert eval_message is not None
     assert "Guesses should be alphabetic characters." in eval_message.text
+    assert "HX-Trigger" not in response.headers  # Don't reset form
 
     response = client.post(puzzle.get_absolute_url(), data={"guess": "1234"})
     assert response.status_code == 200
@@ -1219,6 +1225,7 @@ def test_puzzle_guess_submit_nonalpha_only(client):
     eval_message = soup.find(id="evaluation-message")
     assert eval_message is not None
     assert "Guesses should be alphabetic characters." in eval_message.text
+    assert "HX-Trigger" not in response.headers  # Don't reset form
 
 
 def test_puzzle_guess_submit_invalid_form(client):
@@ -1238,6 +1245,17 @@ def test_puzzle_guess_submit_invalid_form(client):
     eval_message = soup.find(id="evaluation-message")
     assert eval_message is not None
     assert "Guesses should not be empty." in eval_message.text
+    assert "HX-Trigger" not in response.headers  # Don't reset form
+
+    response = client.post(puzzle.get_absolute_url(), data={"guess": "    "})
+    assert response.status_code == 200
+    assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 0
+    assertTemplateNotUsed(response, "puzzle_detail.html")
+    soup = BeautifulSoup(response.content, "html.parser")
+    eval_message = soup.find(id="evaluation-message")
+    assert eval_message is not None
+    assert "Guesses should not be empty." in eval_message.text
+    assert "HX-Trigger" not in response.headers  # Don't reset form
 
 
 def test_puzzle_guess_submit_intermediate_answer(client):
@@ -1268,6 +1286,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Incorrect" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Incorrect" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
     # Intermediate answer guess
     response = client.post(puzzle.get_absolute_url(), data={"guess": "SNOWFLAKE"})
@@ -1283,6 +1302,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Intermediate answer" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "intermediate" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
     # Intermediate answer guess with override label
     response = client.post(puzzle.get_absolute_url(), data={"guess": "JINGLE BELLS"})
@@ -1298,6 +1318,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Jingle all the way" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "intermediate" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
     # Intermediate answer guess with override message
     response = client.post(puzzle.get_absolute_url(), data={"guess": "LET IT GO"})
@@ -1313,6 +1334,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Intermediate answer" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Can't hold it back anymore" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
     # Correct answer
     response = client.post(puzzle.get_absolute_url(), data={"guess": "FELIZ NAVIDAD"})
@@ -1328,6 +1350,7 @@ def test_puzzle_guess_submit_intermediate_answer(client):
     assert "Correct" in guess_rows[0].text
     eval_message = soup.find(id="evaluation-message")
     assert "Correct" in eval_message.text
+    assert response.headers["HX-Trigger"] == '{"guess-form:reset": true}'  # Reset form
 
 
 def test_puzzle_guess_submit_post_story_content(client, settings):
@@ -1551,6 +1574,7 @@ def test_puzzle_guess_submit_exception(client, monkeypatch):
     assert "Sorry, something went wrong with the answer checker!" in eval_message.text
     # No guess should be recorded
     assert guess_list_for_puzzle_and_user(puzzle=puzzle, user=user).count() == 0
+    assert "HX-Trigger" not in response.headers  # Don't reset form
 
 
 def test_puzzle_answer_checker_hunt_state(settings):
