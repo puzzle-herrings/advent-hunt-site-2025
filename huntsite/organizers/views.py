@@ -5,6 +5,7 @@ from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
+from loguru import logger
 
 from huntsite.organizers.filters import OrganizerGuessFilter, OrganizerSolveFilter
 from huntsite.organizers.tables import OrganizerGuessTable, OrganizerSolveTable
@@ -73,6 +74,22 @@ def organizer_dashboard_view(request):
         for puzzle in puzzles
         if puzzle.secret_answer
     ]
+    # Add padding for secret meta for alignment
+    secret_meta = next((p for p in puzzles if p.is_secret_meta), None)
+    if secret_meta:
+        secret_conversion_chart_data.append(
+            {
+                "puzzle": "",
+                "puzzle_title": "-",
+                "secret_conversion_rate": None,
+                "order_by": secret_meta.order_by,
+            }
+        )
+    else:
+        logger.error(
+            "No secret meta puzzle found for organizer dashboard view.",
+            event="secret_meta_missing",
+        )
 
     context = {
         "puzzles": puzzles,
