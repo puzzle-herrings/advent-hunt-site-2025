@@ -3,11 +3,15 @@
 # Exit on error
 set -o errexit
 
+export UV_NO_DEV=1
+export UV_FROZEN=1
+export UV_NO_SYNC=1
+
 # Install requirements
 if [[ $DEMO_DATA ]]; then
-    uv sync --no-dev --group demo
+    uv sync --group demo
 else
-    uv sync --no-dev
+    uv sync
 fi
 
 # Convert static asset files
