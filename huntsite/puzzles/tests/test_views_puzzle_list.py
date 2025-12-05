@@ -232,7 +232,7 @@ def test_puzzle_list_view_hunt_ended(client, settings):
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
 
-    _ = [
+    feeders = [
         FeederPuzzleFactory(
             calendar_day=i + 1,
             available_at=timezone.now() + timezone.timedelta(days=i - 10),
@@ -240,10 +240,18 @@ def test_puzzle_list_view_hunt_ended(client, settings):
         for i in range(4)
     ]
 
+    for _ in range(3):
+        team = UserFactory()
+        guess_submit(feeders[0], team, feeders[0].answer + "WRONG")
+        guess_submit(feeders[0], team, feeders[0].answer + "WRONG AGAIN")
+        guess_submit(feeders[0], team, feeders[0].answer)
+
     response = client.get(reverse("puzzle_list"))
     assert response.status_code == 200
-    assert len(re.findall("0 solves", response.content.decode())) == 4
-    assert len(re.findall("0 incorrect guesses", response.content.decode())) == 4
+    assert len(re.findall("3 solves", response.content.decode())) == 1
+    assert len(re.findall("0 solves", response.content.decode())) == 3
+    assert len(re.findall("6 incorrect guesses", response.content.decode())) == 1
+    assert len(re.findall("0 incorrect guesses", response.content.decode())) == 3
 
 
 def test_puzzle_list_view_story(client, settings):
