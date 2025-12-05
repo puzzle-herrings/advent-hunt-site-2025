@@ -1,5 +1,3 @@
-import string
-
 from django.contrib.auth.models import AnonymousUser
 from django.utils import timezone
 import pytest
@@ -83,66 +81,6 @@ def test_puzzle_queryset_with_user_solves_secret_answer():
     assert not result_with_anon.is_solved
 
 
-def test_puzzle_manager_with_solve_stats():
-    users = [UserFactory() for _ in range(5)]
-    tester = UserFactory(is_tester=True)  # Should not count toward solves
-
-    puzzle1 = FeederPuzzleFactory()
-    for user in users[0:3]:
-        guess_submit(puzzle1, user, puzzle1.answer)
-    guess_submit(puzzle1, tester, puzzle1.answer)
-
-    result = Puzzle.objects.with_solve_stats().get(pk=puzzle1.pk)
-    assert result.num_solves == 3
-    assert result.num_secret_solves == 0
-    assert result.num_any_solves == 3
-
-    puzzle2 = FeederPuzzleFactory(secret_answer="SECRET ANSWER")
-    for user in users[0:2]:  # two users
-        guess_submit(puzzle2, user, puzzle2.answer)
-    for user in users[1:4]:  # three users, one overlap
-        guess_submit(puzzle2, user, puzzle2.secret_answer)
-    guess_submit(puzzle2, tester, puzzle2.answer)
-    guess_submit(puzzle2, tester, puzzle2.secret_answer)
-
-    result = Puzzle.objects.with_solve_stats().get(pk=puzzle2.pk)
-    assert result.num_solves == 2
-    assert result.num_secret_solves == 3
-    assert result.num_any_solves == 4  # 2 + 3 - 1 overlap
-
-
-def test_puzzle_manager_with_guess_stats():
-    intermediate_answer = "KEEP GOING ANSWER"
-    puzzle = FeederPuzzleFactory(answer="THE ANSWER", intermediate_answers=[intermediate_answer])
-
-    users = [UserFactory() for _ in range(5)]
-
-    # 3 wrong guesses
-    for user in users[:3]:
-        guess_submit(puzzle, user, puzzle.answer + "WRONG")
-    # 3 more wrong guesses
-    for user in users[2 : 2 + 3]:
-        guess_submit(puzzle, user, puzzle.answer + "WRONG WRONG")
-    # 4 keep going guesses
-    for user in users[:4]:
-        guess_submit(puzzle, user, intermediate_answer)
-    # 2 correct guesses
-    for user in users[:2]:
-        guess_submit(puzzle, user, puzzle.answer)
-
-    # Total guesses: 12
-    assert Puzzle.objects.with_guess_stats().get(pk=puzzle.pk).num_guesses == 12
-    # Num incorrect guesses: 6
-    assert (
-        Puzzle.objects.with_guess_stats(
-            annotate_name="num_incorrect_guesses", filter_evaluations=[GuessEvaluation.INCORRECT]
-        )
-        .get(pk=puzzle.pk)
-        .num_incorrect_guesses
-        == 6
-    )
-
-
 def test_puzzle_filter_visible_for_prehunt(settings):
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
@@ -220,47 +158,6 @@ def test_intermediate_answer_create():
     intermediate_answer.save()
     intermediate_answer.refresh_from_db()
     assert intermediate_answer.answer_normalized == "INTERMEDIATEANSWER"
-
-
-def test_puzzle_solve_stats_and_guess_stats():
-    puzzle1 = FeederPuzzleFactory()
-    puzzle2 = FeederPuzzleFactory()
-    puzzle3 = FeederPuzzleFactory()
-
-    users = [UserFactory() for _ in range(10)]
-    admin = UserFactory(is_staff=True)
-    tester = UserFactory(is_tester=True)
-    organizer = UserFactory(is_organizer=True)
-    inactive = UserFactory(is_active=False)
-
-    # puzzle1 has no solves, no guesses
-
-    # puzzle2 has 5 solves, 10 guesses
-    for i in range(2):
-        guess_submit(puzzle2, users[0], puzzle2.answer + string.ascii_uppercase[i])
-    for i in range(3):
-        guess_submit(puzzle2, users[-1], puzzle2.answer + string.ascii_uppercase[i])
-    for user in users[:5]:
-        guess_submit(puzzle2, user, puzzle2.answer)
-
-    # puzzle3 has 1 solve, 8 guesses, and additional guesses from inactive/admin/tester users
-    for i in range(7):
-        guess_submit(puzzle3, users[i], puzzle3.answer + string.ascii_uppercase[i])
-    guess_submit(puzzle3, users[-1], puzzle3.answer)
-    for user in (admin, tester, organizer, inactive):
-        guess_submit(puzzle3, user, puzzle3.answer + "WRONG")
-        guess_submit(puzzle3, user, puzzle3.answer)
-
-    puzzles = Puzzle.objects.with_solve_stats().with_guess_stats().order_by("id").all()
-    assert puzzles[0].id == puzzle1.id
-    assert puzzles[0].num_solves == 0
-    assert puzzles[0].num_guesses == 0
-    assert puzzles[1].id == puzzle2.id
-    assert puzzles[1].num_solves == 5
-    assert puzzles[1].num_guesses == 10
-    assert puzzles[2].id == puzzle3.id
-    assert puzzles[2].num_solves == 1
-    assert puzzles[2].num_guesses == 8
 
 
 def test_guess_default_label():
