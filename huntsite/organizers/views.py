@@ -19,14 +19,6 @@ def organizer_dashboard_view(request):
     """View for hunt organizers to see solves and guesses."""
 
     puzzles = list(Puzzle.objects.order_by("order_by"))
-    try:
-        secret_meta = [p for p in puzzles if p.is_secret_meta][0]
-    except IndexError:
-        logger.exception(
-            "No secret meta puzzle found for organizer dashboard view.",
-            event="secret_meta_missing",
-        )
-        secret_meta = None
     puzzle_stats_by_id = puzzle_stats_calculate(puzzles)
 
     solves_chart_data = [
@@ -83,6 +75,7 @@ def organizer_dashboard_view(request):
         if puzzle.secret_answer
     ]
     # Add padding for secret meta for alignment
+    secret_meta = next((p for p in puzzles if p.is_secret_meta), None)
     if secret_meta:
         secret_conversion_chart_data.append(
             {
@@ -91,6 +84,11 @@ def organizer_dashboard_view(request):
                 "secret_conversion_rate": None,
                 "order_by": secret_meta.order_by,
             }
+        )
+    else:
+        logger.error(
+            "No secret meta puzzle found for organizer dashboard view.",
+            event="secret_meta_missing",
         )
 
     context = {
