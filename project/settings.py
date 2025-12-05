@@ -167,7 +167,12 @@ TEMPLATES = [
     },
 ]
 
-if DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL and env.bool("DEBUG_TOOLBAR", default=True):
+# Debug toolbar toggle
+DEBUG_TOOLBAR_ENABLED = DEPLOY_ENVIRONMENT == DeployEnvironment.LOCAL and env.bool(
+    "DEBUG_TOOLBAR", default=True
+)
+
+if DEBUG_TOOLBAR_ENABLED:
     # Debug toolbar
     INSTALLED_APPS.append("debug_toolbar")
     try:
