@@ -28,3 +28,5 @@ fi
 if [[ $DEMO_DATA ]]; then
     uv run manage.py create_demo_data
 fi
+
+echo "built $(date -u +"%Y-%m-%dT%H:%M:%SZ")" > .build_stamp
