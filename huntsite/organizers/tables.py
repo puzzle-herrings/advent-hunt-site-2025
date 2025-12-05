@@ -1,3 +1,4 @@
+from django.http import QueryDict
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import format_html
@@ -14,11 +15,41 @@ SOLVE_ORDER_TIEBREAK = ("-created_at", "-pk")
 GUESS_ORDER_TIEBREAK = ("-created_at", "-pk")
 
 
-class OrganizerSolveTable(tables.Table):
+class OrganizerTeamFilterMixin:
+    team_filter_view_name = ""
+
+    def _build_team_filter_url(self, team_name):
+        query_params = self._current_query_params()
+        query_params["team"] = team_name
+        query_string = query_params.urlencode()
+        base_url = reverse(self.team_filter_view_name)
+        return f"{base_url}?{query_string}" if query_string else base_url
+
+    def _current_query_params(self):
+        request = getattr(self, "request", None)
+        if not request:
+            return QueryDict("", mutable=True)
+        params = QueryDict("", mutable=True)
+        for key, values in request.GET.lists():
+            if key == "page":
+                continue
+            params.setlist(key, values)
+        return params
+
+
+class OrganizerSolveTable(OrganizerTeamFilterMixin, tables.Table):
+    team_filter_view_name = "organizer_solves"
+
     team = tables.Column(
         accessor="user__team_name",
         verbose_name="Team",
         order_by=("user__team_name",) + SOLVE_ORDER_TIEBREAK,
+    )
+    profile_link = tables.Column(
+        accessor="user_id",
+        verbose_name="Profile",
+        orderable=False,
+        attrs={"td": {"class": "has-text-centered"}, "th": {"class": "has-text-centered"}},
     )
     puzzle = tables.Column(
         accessor="puzzle__title",
@@ -36,7 +67,7 @@ class OrganizerSolveTable(tables.Table):
     class Meta:
         model = Solve
         template_name = "django-tables2/bulma.html"
-        fields = ("team", "puzzle", "solve_type", "created_at")
+        fields = ("team", "profile_link", "puzzle", "solve_type", "created_at")
         order_by = SOLVE_ORDER_TIEBREAK
         attrs = {"class": "table is-striped is-fullwidth has-sticky-header"}
         empty_text = "No solves found."
@@ -44,8 +75,14 @@ class OrganizerSolveTable(tables.Table):
     def render_team(self, value, record):
         return format_html(
             '<a href="{}">{}</a>',
-            reverse("team_detail", args=[record.user_id]),
+            self._build_team_filter_url(value),
             value,
+        )
+
+    def render_profile_link(self, value):
+        return format_html(
+            '<a href="{}" target="_blank"><i class="bi bi-box-arrow-up-right"></i></a>',
+            reverse("team_detail", args=[value]),
         )
 
     def render_puzzle(self, value, record):
@@ -58,7 +95,9 @@ class OrganizerSolveTable(tables.Table):
         return _render_timestamp(value)
 
 
-class OrganizerGuessTable(tables.Table):
+class OrganizerGuessTable(OrganizerTeamFilterMixin, tables.Table):
+    team_filter_view_name = "organizer_guesses"
+
     team = tables.Column(
         accessor="user__team_name",
         verbose_name="Team",
@@ -87,7 +126,7 @@ class OrganizerGuessTable(tables.Table):
     def render_team(self, value, record):
         return format_html(
             '<a href="{}">{}</a>',
-            reverse("team_detail", args=[record.user_id]),
+            self._build_team_filter_url(value),
             value,
         )
 
