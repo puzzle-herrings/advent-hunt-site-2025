@@ -3,9 +3,10 @@
 # Exit on error
 set -o errexit
 
-export UV_NO_DEV=1
-export UV_FROZEN=1
-export UV_NO_SYNC=1
+# UV_NO_DEV, UV_FROZEN, and UV_NO_SYNC are set as environment variables
+echo "UV_NO_DEV=${UV_NO_DEV}"
+echo "UV_FROZEN=${UV_FROZEN}"
+echo "UV_NO_SYNC=${UV_NO_SYNC}"
 
 # Install requirements
 if [[ $DEMO_DATA ]]; then
