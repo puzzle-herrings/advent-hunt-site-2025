@@ -38,6 +38,10 @@ jobs:
           cache-dependency-glob: |
             uv.lock
 
+      - name: Check dependencies are locked
+        run: |
+          uv sync --locked
+
       - name: Lint project
         run: |
           just lint
