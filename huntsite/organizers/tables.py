@@ -88,7 +88,10 @@ class OrganizerSolveTable(OrganizerFilterLinkMixin, tables.Table):
 
     def render_profile_link(self, value):
         return format_html(
-            '<a href="{}" target="_blank">View <i class="bi bi-box-arrow-up-right"></i></a>',
+            (
+                '<a href="{}" target="_blank" rel="noopener noreferrer">View '
+                '<i class="bi bi-box-arrow-up-right"></i></a>'
+            ),
             reverse("team_detail", args=[value]),
         )
 
@@ -99,7 +102,10 @@ class OrganizerSolveTable(OrganizerFilterLinkMixin, tables.Table):
 
     def render_puzzle_link(self, value, record):
         return format_html(
-            '<a href="{}" target="_blank">View <i class="bi bi-box-arrow-up-right"></i></a>',
+            (
+                '<a href="{}" target="_blank" rel="noopener noreferrer">View '
+                '<i class="bi bi-box-arrow-up-right"></i></a>'
+            ),
             record.puzzle.get_absolute_url(),
         )
 
@@ -165,7 +171,10 @@ class OrganizerGuessTable(OrganizerFilterLinkMixin, tables.Table):
 
     def render_profile_link(self, value):
         return format_html(
-            '<a href="{}" target="_blank">View <i class="bi bi-box-arrow-up-right"></i></a>',
+            (
+                '<a href="{}" target="_blank" rel="noopener noreferrer">View '
+                '<i class="bi bi-box-arrow-up-right"></i></a>'
+            ),
             reverse("team_detail", args=[value]),
         )
 
@@ -176,7 +185,10 @@ class OrganizerGuessTable(OrganizerFilterLinkMixin, tables.Table):
 
     def render_puzzle_link(self, value, record):
         return format_html(
-            '<a href="{}" target="_blank">View <i class="bi bi-box-arrow-up-right"></i></a>',
+            (
+                '<a href="{}" target="_blank" rel="noopener noreferrer">View '
+                '<i class="bi bi-box-arrow-up-right"></i></a>'
+            ),
             record.puzzle.get_absolute_url(),
         )
 
