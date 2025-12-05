@@ -49,7 +49,6 @@ class OrganizerSolveTable(OrganizerTeamFilterMixin, tables.Table):
         accessor="user_id",
         verbose_name="Profile",
         orderable=False,
-        attrs={"td": {"class": "has-text-centered"}, "th": {"class": "has-text-centered"}},
     )
     puzzle = tables.Column(
         accessor="puzzle__title",
@@ -81,7 +80,7 @@ class OrganizerSolveTable(OrganizerTeamFilterMixin, tables.Table):
 
     def render_profile_link(self, value):
         return format_html(
-            '<a href="{}" target="_blank"><i class="bi bi-box-arrow-up-right"></i></a>',
+            '<a href="{}" target="_blank">View <i class="bi bi-box-arrow-up-right"></i></a>',
             reverse("team_detail", args=[value]),
         )
 
