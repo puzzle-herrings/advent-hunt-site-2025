@@ -500,6 +500,8 @@ def supermeta_toggle_unlock(user: User):
 
 
 def puzzle_stats_calculate(puzzles: Iterable[Puzzle]) -> dict[int, PuzzleStats]:
+    """Calculate solve and guess statistics for given puzzles."""
+
     puzzle_ids = [p.id for p in puzzles]
     if not puzzle_ids:
         return {}
