@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load custom_tags %}
 {% block title %}
   Secret Organizer Dashboard | {{ META_TITLE }}
 {% endblock title %}
@@ -36,29 +37,31 @@
     </thead>
     <tbody>
       {% for puzzle in puzzles %}
-        <tr>
-          <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
-          <td>
-            {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}<strong>{% endif %}
-              <a href="{{ puzzle.get_absolute_url }}">{{ puzzle.title }}</a>
-              {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}</strong>{% endif %}
-          </td>
-          <td class="has-text-centered">
-            <span class="number">{{ puzzle.num_solves }}</span>
-          </td>
-          {% if puzzle.secret_answer %}
-            <td class="has-text-centered">
-              <span class="number">{{ puzzle.num_secret_solves }}</span>
+        {% with stats=puzzle_stats_by_id|dictget:puzzle.id %}
+          <tr>
+            <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
+            <td>
+              {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}<strong>{% endif %}
+                <a href="{{ puzzle.get_absolute_url }}">{{ puzzle.title }}</a>
+                {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}</strong>{% endif %}
             </td>
-          {% else %}
             <td class="has-text-centered">
-              <span class="number">-</span>
+              <span class="number">{{ stats.num_solves }}</span>
             </td>
-          {% endif %}
-          <td class="has-text-centered">
-            <span class="number">{{ puzzle.num_incorrect_guesses }}</span>
-          </td>
-        </tr>
+            {% if puzzle.secret_answer %}
+              <td class="has-text-centered">
+                <span class="number">{{ stats.num_secret_solves }}</span>
+              </td>
+            {% else %}
+              <td class="has-text-centered">
+                <span class="number">-</span>
+              </td>
+            {% endif %}
+            <td class="has-text-centered">
+              <span class="number">{{ stats.num_incorrect_guesses }}</span>
+            </td>
+          </tr>
+        {% endwith %}
       {% endfor %}
     </tbody>
   </table>

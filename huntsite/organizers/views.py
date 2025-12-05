@@ -8,7 +8,8 @@ from django_tables2.views import SingleTableMixin
 
 from huntsite.organizers.filters import OrganizerGuessFilter, OrganizerSolveFilter
 from huntsite.organizers.tables import OrganizerGuessTable, OrganizerSolveTable
-from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, Solve
+from huntsite.puzzles.models import Guess, Puzzle, Solve
+from huntsite.puzzles.services import puzzle_stats_calculate
 from huntsite.users.utils import organizer_required
 
 
@@ -16,17 +17,14 @@ from huntsite.users.utils import organizer_required
 def organizer_dashboard_view(request):
     """View for hunt organizers to see solves and guesses."""
 
-    puzzles = (
-        Puzzle.objects.with_solve_stats()
-        .with_guess_stats("num_incorrect_guesses", filter_evaluations=(GuessEvaluation.INCORRECT,))
-        .order_by("order_by")
-    )
+    puzzles = list(Puzzle.objects.order_by("order_by"))
+    puzzle_stats_by_id = puzzle_stats_calculate(puzzles)
 
     solves_chart_data = [
         {
             "puzzle": puzzle.symbol_text,
             "puzzle_title": puzzle.title,
-            "num_solves": puzzle.num_solves,
+            "num_solves": puzzle_stats_by_id[puzzle.id].num_solves,
             "order_by": puzzle.order_by,
         }
         for puzzle in puzzles
@@ -35,9 +33,16 @@ def organizer_dashboard_view(request):
         {
             "puzzle": puzzle.symbol_text,
             "puzzle_title": puzzle.title,
-            "guess_accuracy": puzzle.num_solves
-            / (puzzle.num_solves + puzzle.num_incorrect_guesses)
-            if (puzzle.num_solves + puzzle.num_incorrect_guesses) > 0
+            "guess_accuracy": puzzle_stats_by_id[puzzle.id].num_solves
+            / (
+                puzzle_stats_by_id[puzzle.id].num_solves
+                + puzzle_stats_by_id[puzzle.id].num_incorrect_guesses
+            )
+            if (
+                puzzle_stats_by_id[puzzle.id].num_solves
+                + puzzle_stats_by_id[puzzle.id].num_incorrect_guesses
+            )
+            > 0
             else None,
             "order_by": puzzle.order_by,
         }
@@ -47,9 +52,9 @@ def organizer_dashboard_view(request):
         {
             "puzzle": puzzle.symbol_text,
             "puzzle_title": puzzle.title,
-            "num_secret_solves": puzzle.num_secret_solves
+            "num_secret_solves": puzzle_stats_by_id[puzzle.id].num_secret_solves
             if puzzle.secret_answer
-            else puzzle.num_solves,
+            else puzzle_stats_by_id[puzzle.id].num_solves,
             "order_by": puzzle.order_by,
         }
         for puzzle in puzzles
@@ -59,8 +64,9 @@ def organizer_dashboard_view(request):
         {
             "puzzle": puzzle.symbol_text,
             "puzzle_title": puzzle.title,
-            "secret_conversion_rate": puzzle.num_secret_solves / puzzle.num_any_solves
-            if puzzle.num_any_solves > 0
+            "secret_conversion_rate": puzzle_stats_by_id[puzzle.id].num_secret_solves
+            / puzzle_stats_by_id[puzzle.id].num_any_solves
+            if puzzle_stats_by_id[puzzle.id].num_any_solves > 0
             else None,
             "order_by": puzzle.order_by,
         }
@@ -70,6 +76,7 @@ def organizer_dashboard_view(request):
 
     context = {
         "puzzles": puzzles,
+        "puzzle_stats_by_id": puzzle_stats_by_id,
         "solves_chart_data": json.dumps(solves_chart_data),
         "guess_accuracy_chart_data": json.dumps(guess_accuracy_chart_data),
         "secret_solves_chart_data": json.dumps(secret_solves_chart_data),

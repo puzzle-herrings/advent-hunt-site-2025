@@ -1577,6 +1577,36 @@ def test_puzzle_guess_submit_exception(client, monkeypatch):
     assert "HX-Trigger" not in response.headers  # Don't reset form
 
 
+def test_puzzle_detail_hunt_ended(settings):
+    """After hunt is ended, puzzle detail view shows solves, incorrect guesses, and solution link
+    to all users."""
+    # Set up puzzle
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    # Set up users
+    anon_client = Client()
+    user = UserFactory()
+    user_client = Client()
+    user_client.force_login(user)
+
+    team = UserFactory()
+    guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer + "WRONG ANSWER")
+    guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer + "ANOTHER WRONG ANSWER")
+    guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer + "YET ANOTHER WRONG ANSWER")
+    guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer)
+
+    # Hunt state is ended
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    # Both users can access puzzle detail page
+    for client in (anon_client, user_client):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        assert puzzle.title in response.content.decode()
+        assert "Solves: 1" in response.content.decode()
+        assert "Incorrect guesses: 3" in response.content.decode()
+        assert puzzle.get_solution_absolute_url() in response.content.decode()
+
+
 def test_puzzle_answer_checker_hunt_state(settings):
     """Serverside answer checker while hunt is live, clientside answer checker while hunt is
     ended."""

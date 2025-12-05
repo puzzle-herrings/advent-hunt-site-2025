@@ -3,6 +3,7 @@ from typing import Iterable
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 from loguru import logger
 
@@ -16,6 +17,7 @@ from huntsite.puzzles.models import (
     Guess,
     GuessEvaluation,
     Puzzle,
+    PuzzleStats,
     Solve,
     UserPuzzleState,
 )
@@ -495,3 +497,49 @@ def supermeta_toggle_unlock(user: User):
         event="supermeta_toggle_unlock",
     )
     return state
+
+
+def puzzle_stats_calculate(puzzles: Iterable[Puzzle]) -> dict[int, PuzzleStats]:
+    """Calculate solve and guess statistics for given puzzles."""
+
+    puzzle_ids = [p.id for p in puzzles]
+    if not puzzle_ids:
+        return {}
+    stats: dict[int, dict[str, int]] = {
+        puzzle_id: {
+            "num_solves": 0,
+            "num_secret_solves": 0,
+            "num_any_solves": 0,
+            "num_incorrect_guesses": 0,
+        }
+        for puzzle_id in puzzle_ids
+    }
+
+    solve_rows = (
+        Solve.objects.filter(puzzle_id__in=puzzle_ids, user__is_participant=True)
+        .values("puzzle_id")
+        .annotate(
+            num_solves=Count("id", filter=Q(is_secret=False)),
+            num_secret_solves=Count("id", filter=Q(is_secret=True)),
+            num_any_solves=Count("user_id", distinct=True),
+        )
+    )
+    for row in solve_rows:
+        record = stats[row["puzzle_id"]]
+        record["num_solves"] = row["num_solves"]
+        record["num_secret_solves"] = row["num_secret_solves"]
+        record["num_any_solves"] = row["num_any_solves"]
+
+    guess_rows = (
+        Guess.objects.filter(
+            puzzle_id__in=puzzle_ids,
+            user__is_participant=True,
+            evaluation=GuessEvaluation.INCORRECT,
+        )
+        .values("puzzle_id")
+        .annotate(num_incorrect_guesses=Count("id"))
+    )
+    for row in guess_rows:
+        stats[row["puzzle_id"]]["num_incorrect_guesses"] = row["num_incorrect_guesses"]
+
+    return {puzzle_id: PuzzleStats(**values) for puzzle_id, values in stats.items()}

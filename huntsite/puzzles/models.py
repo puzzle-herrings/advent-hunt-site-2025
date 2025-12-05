@@ -1,14 +1,13 @@
+from dataclasses import dataclass
 import datetime
 import enum
-from typing import Container
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import BooleanField, Case, Count, Q, Subquery, Value, When
-from django.db.models.functions import Coalesce
+from django.db.models import BooleanField, Case, Q, Value, When
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.safestring import mark_safe
@@ -105,55 +104,6 @@ class PuzzleQuerySet(models.QuerySet):
 
     def with_attributions_entry(self):
         return self.select_related("attributions_entry")
-
-    def with_solve_stats(self):
-        """Annotate puzzles with solve statistics for participants.
-
-        Adds three annotations:
-        - num_solves: Count of non-secret solves
-        - num_secret_solves: Count of secret solves
-        - num_any_solves: Count of distinct users with any solve (secret or regular)
-
-        All counts filter to only include participants (is_participant=True).
-        """
-        return self.annotate(
-            # Regular solves
-            num_solves=Count(
-                "solve",
-                filter=Q(
-                    solve__is_secret=False,
-                    solve__user__is_participant=True,
-                ),
-            ),
-            # Secret solves
-            num_secret_solves=Count(
-                "solve",
-                filter=Q(
-                    solve__is_secret=True,
-                    solve__user__is_participant=True,
-                ),
-            ),
-            # Distinct users with at least one solve (secret or regular)
-            num_any_solves=Count(
-                "solve__user",
-                filter=Q(solve__user__is_participant=True),
-                distinct=True,
-            ),
-        )
-
-    def with_guess_stats(
-        self,
-        annotate_name="num_guesses",
-        filter_evaluations: Container["GuessEvaluation"] | None = None,
-    ):
-        guesses = Guess.objects.filter(puzzle=models.OuterRef("pk")).filter(
-            user__is_participant=True
-        )
-        if filter_evaluations is not None:
-            guesses = guesses.filter(evaluation__in=filter_evaluations)
-        guesses_count = guesses.values("puzzle").annotate(c=Count("*")).values("c")
-        annotation = {annotate_name: Coalesce(Subquery(guesses_count), Value(0))}
-        return self.annotate(**annotation)
 
 
 class PuzzleType(models.TextChoices):
@@ -689,3 +639,11 @@ class Testsolve(models.Model):
         User = get_user_model()
         if not User.objects.filter(id=self.user_id, was_tester=True).exists():
             raise ValidationError("Testsolves can only be created for past testers.")
+
+
+@dataclass(frozen=True)
+class PuzzleStats:
+    num_solves: int
+    num_secret_solves: int
+    num_any_solves: int
+    num_incorrect_guesses: int
