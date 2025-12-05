@@ -31,14 +31,13 @@ def puzzle_list(request):
 
     queryset = Puzzle.objects.with_visibility_for(request.user, as_of=request.effective_now)
 
-    if request.hunt_state < HuntState.ENDED:
-        if request.user.is_authenticated:
-            queryset = queryset.with_user_solves(request.user)
-    else:
-        queryset = queryset.with_solve_stats().with_guess_stats(
-            annotate_name="num_incorrect_guesses",
-            filter_evaluations=[GuessEvaluation.INCORRECT],
-        )
+    if request.hunt_state < HuntState.ENDED and request.user.is_authenticated:
+        queryset = queryset.with_user_solves(request.user)
+
+    puzzles = list(queryset)
+    puzzle_stats_by_id = {}
+    if request.hunt_state >= HuntState.ENDED:
+        puzzle_stats_by_id = puzzle_services.puzzle_stats_calculate(puzzles)
 
     # story content
     story_content = StoryContent.get_solo()
@@ -49,7 +48,8 @@ def puzzle_list(request):
         "meta_spine": tuple((PuzzleType.META.value, meta_index) for meta_index in range(1, 5)),
         "supermeta_key": (PuzzleType.SUPERMETA.value,),
         "secret_meta_key": (PuzzleType.SECRET_META.value,),
-        "puzzles_map": {puzzle.natural_key: puzzle for puzzle in queryset},
+        "puzzles_map": {puzzle.natural_key: puzzle for puzzle in puzzles},
+        "puzzle_stats_by_id": puzzle_stats_by_id,
     }
     return TemplateResponse(request, "puzzle_list.html", context)
 
@@ -279,13 +279,9 @@ def puzzle_detail_clientside(request, slug: str):
             .with_canned_hints(
                 as_of=get_time_travel_at(request.session) if is_tester(request.user) else None
             )
-            .with_solve_stats()
-            .with_guess_stats(
-                annotate_name="num_incorrect_guesses",
-                filter_evaluations=[GuessEvaluation.INCORRECT],
-            )
         )
         puzzle = get_object_or_404(queryset, slug=slug)
+        puzzle_stats = puzzle_services.puzzle_stats_calculate([puzzle])[puzzle.id]
         # Base64-encode the answers so they're not in plaintext in the HTML source
         answer_data = {
             "answer": base64.b64encode(puzzle.answer.encode()).decode(),
@@ -297,6 +293,7 @@ def puzzle_detail_clientside(request, slug: str):
         context = {
             "puzzle": puzzle,
             "answer_data": json.dumps(answer_data),
+            "puzzle_stats": puzzle_stats,
         }
         return TemplateResponse(request, "puzzle_detail.html", context)
 

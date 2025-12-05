@@ -317,8 +317,10 @@
                       {# djlint:on #}
                     </td>
                     {% if hunt_state >= HuntState.ENDED %}
-                      <td align="right" class="has-text-grey">{{ puzzle.num_solves }} solves</td>
-                      <td align="right" class="has-text-grey">{{ puzzle.num_incorrect_guesses }} incorrect guesses</td>
+                      {% with stats=puzzle_stats_by_id|dictget:puzzle.id %}
+                        <td align="right" class="has-text-grey">{{ stats.num_solves }} solves</td>
+                        <td align="right" class="has-text-grey">{{ stats.num_incorrect_guesses }} incorrect guesses</td>
+                      {% endwith %}
                     {% endif %}
                     <td>
                       {% if puzzle.is_secret_solved %}
