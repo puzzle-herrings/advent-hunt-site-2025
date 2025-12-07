@@ -199,6 +199,20 @@
         </p>
       {% endif %}
       {# END META NOTE #}
+      {# BEGIN SECRET DISCORD SERVER NOTE #}
+      {% if puzzle.is_secret_meta and DISCORD_SECRET_SERVER_LINK %}
+        <div id="secret-discord-note"
+             class="is-flex is-justify-content-center is-align-items-center block">
+          <div class="has-text-grey-dark mr-3">You've unlocked access to the secret Discord server!</div>
+          <div>
+            <a class="button is-primary is-block has-text-white"
+               href="{{ DISCORD_SECRET_SERVER_LINK }}"
+               target="_blank"
+               rel="noopener noreferrer"><i class="bi bi-discord mr-1"></i> Join Secret Discord</a>
+          </div>
+        </div>
+      {% endif %}
+      {# END SECRET DISCORD SERVER NOTE#}
       <div class="block mb-6">
         {# BEGIN SECRET META SOLVED FLAVORTEXT #}
         {% if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved and not request.user.puzzle_state.has_supermeta_secret_solved %}

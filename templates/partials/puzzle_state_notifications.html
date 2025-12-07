@@ -8,7 +8,7 @@
   <button class="delete" @click="open = false"></button>
   <div class="is-flex is-justify-content-center is-align-items-center">
     <div class="mr-3">You've unlocked the finale puzzle!</div>
-    <a class="button is-link puzzle-unlock is-block"
+    <a class="button is-link puzzle-unlock is-block has-text-white"
        @click="open = false"
        href="{{ url }}">
       <span class="mr-1">{{ symbol }}</span> <strong>{{ title }}</strong>
@@ -25,12 +25,23 @@
   <button class="delete" @click="open = false"></button>
   <div class="is-flex is-justify-content-center is-align-items-center">
     <div class="mr-3">You've unlocked a secret metapuzzle!</div>
-    <a class="button is-link puzzle-unlock is-block"
+    <a class="button is-link puzzle-unlock is-block has-text-white"
        @click="open = false"
        href="{{ url }}">
       <span class="mr-1">{{ symbol }}</span> <strong>{{ title }}</strong>
     </a>
   </div>
+  {% if DISCORD_SECRET_SERVER_LINK %}
+    <div class="is-flex is-justify-content-center is-align-items-center mt-4">
+      <div class="mr-3">You've also unlocked the secret Discord server!</div>
+      <div>
+        <a class="button is-primary is-block has-text-white"
+           href="{{ DISCORD_SECRET_SERVER_LINK }}"
+           target="_blank"
+           rel="noopener noreferrer"><i class="bi bi-discord mr-1"></i> Join Secret Discord</a>
+      </div>
+    </div>
+  {% endif %}
 </div>
 {% endpartialdef secret_meta_unlocked %}
 {# #}
