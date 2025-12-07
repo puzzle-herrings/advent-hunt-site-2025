@@ -574,6 +574,9 @@ if ANNOUNCEMENT_MESSAGE := env("ANNOUNCEMENT_MESSAGE", default=None):
 ## Discord Server Link
 if DISCORD_SERVER_LINK := env("DISCORD_SERVER_LINK", default=None):
     logger.info("Discord server link active: " + DISCORD_SERVER_LINK)
+if DISCORD_SECRET_SERVER_LINK := env("DISCORD_SECRET_SERVER_LINK", default=None):
+    logger.info("Discord secret server link active: " + DISCORD_SECRET_SERVER_LINK)
+
 
 ## Attributions page
 ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)
