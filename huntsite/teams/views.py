@@ -546,7 +546,7 @@ def secret_content(request):
         )
     )
 
-    ## Go through solves and exclude teams that have only solved non-visible, non-hinted secrets
+    ## Go through solves and exclude teams that have only solved hidden secrets
     for team in teams:
         has_any_non_hidden_solves = False
         for puzzle_id in solves_by_team[team.id]:
