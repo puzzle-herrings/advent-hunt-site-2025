@@ -584,7 +584,7 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
     client.force_login(teams[0])
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
-    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data_dict"].values())
     soup = BeautifulSoup(response.content, "html.parser")
     ranking_explainer = soup.find("p", class_="ranking-explainer")
     assert "???" in ranking_explainer.text
@@ -603,7 +603,7 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
     client.force_login(teams[0])
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
-    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data_dict"].values())
     soup = BeautifulSoup(response.content, "html.parser")
     ranking_explainer = soup.find("p", class_="ranking-explainer")
     assert "???" not in ranking_explainer.text
@@ -620,7 +620,7 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
     client.force_login(teams[1])
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
-    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data_dict"].values())
     soup = BeautifulSoup(response.content, "html.parser")
     ranking_explainer = soup.find("p", class_="ranking-explainer")
     assert "???" in ranking_explainer.text
@@ -639,7 +639,7 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
 
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
-    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data_dict"].values())
     soup = BeautifulSoup(response.content, "html.parser")
     ranking_explainer = soup.find("p", class_="ranking-explainer")
     assert "???" not in ranking_explainer.text
@@ -653,7 +653,7 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
     client.force_login(teams[2])
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
-    assert all(entry.key == -1 for entry in response.context["leaderboard_data"])
+    assert all(entry.key == -1 for entry in response.context["leaderboard_data_dict"].values())
     soup = BeautifulSoup(response.content, "html.parser")
     ranking_explainer = soup.find("p", class_="ranking-explainer")
     assert "???" in ranking_explainer.text
@@ -668,7 +668,7 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
-    assert all(entry.key != -1 for entry in response.context["leaderboard_data"])
+    assert all(entry.key != -1 for entry in response.context["leaderboard_data_dict"].values())
     soup = BeautifulSoup(response.content, "html.parser")
     ranking_explainer = soup.find("p", class_="ranking-explainer")
     assert "???" not in ranking_explainer.text
