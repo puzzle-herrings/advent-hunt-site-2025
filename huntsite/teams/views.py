@@ -3,6 +3,7 @@ from enum import StrEnum
 import random
 from typing import Any, Callable, NamedTuple, Sequence
 
+from django.conf import settings
 from django.db.models import F, Max, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -546,4 +547,9 @@ def secret_content(request):
         "user_solves": solves_by_team.get(request.user.id, []),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
+
+    # Secret Discord server link
+    if request.user.puzzle_state.has_secret_meta_unlocked and settings.DISCORD_SECRET_SERVER_LINK:
+        context["DISCORD_SECRET_SERVER_LINK"] = settings.DISCORD_SECRET_SERVER_LINK
+
     return TemplateResponse(request, "secret_content.html", context)
