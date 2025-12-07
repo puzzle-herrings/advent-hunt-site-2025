@@ -67,4 +67,7 @@ def announcement_message(request):
 
 def discord_server_link(request):
     """Context processor to add the discord server link to the context."""
-    return {"DISCORD_SERVER_LINK": settings.DISCORD_SERVER_LINK}
+    return {
+        "DISCORD_SERVER_LINK": settings.DISCORD_SERVER_LINK,
+        "DISCORD_SECRET_SERVER_LINK": settings.DISCORD_SECRET_SERVER_LINK,
+    }
