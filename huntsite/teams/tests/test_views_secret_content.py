@@ -1058,7 +1058,7 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id in participant_row_ids
     assert team3.id not in participant_row_ids
     assert team4.id in participant_row_ids
-    # Secret leaderboard
+    # Tester leaderboard
     assert past_tester_full.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester1.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester2.id in response.context["past_tester_leaderboard_data_dict"]
