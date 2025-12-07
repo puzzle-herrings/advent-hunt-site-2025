@@ -226,10 +226,14 @@ def side_quest_dashboard_view(request):
         return render(request, "organizer_side_quest_dashboard.html", context)
     context["secret_meta"] = secret_meta
 
-    teams = User.objects.filter(is_participant=True).filter(
+    teams = (
+        User.objects.select_related("puzzle_state")
+        .filter(is_participant=True)
+        .filter(puzzle_state__has_secret_meta_unlocked=True)
+    )
+    past_testers = PastTester.objects.select_related("puzzle_state").filter(
         puzzle_state__has_secret_meta_unlocked=True
     )
-    past_testers = PastTester.objects.filter(puzzle_state__has_secret_meta_unlocked=True)
 
     # Get intermediate guesses for teams and past testers
     intermediate_guesses = Guess.objects.filter(
