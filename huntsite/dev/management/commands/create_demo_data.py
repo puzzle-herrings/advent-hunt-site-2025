@@ -222,7 +222,7 @@ class Command(BaseCommand):
 
                         if random.random() < PUZZLE_SOLVED_PROP:
                             puzzle_services.guess_submit(
-                                puzzle=puzzle, user=user, guess_text=secret_meta.answer
+                                puzzle=secret_meta, user=user, guess_text=secret_meta.answer
                             )
 
             # Create testsolves for past testers
