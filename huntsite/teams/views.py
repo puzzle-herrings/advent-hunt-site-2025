@@ -297,9 +297,9 @@ def team_list(request):
 
 
 class PuzzleEntryVisibility(StrEnum):
-    HIDDEN = "hidden"  # Future unsolved secret feeder, don't show column
+    HIDDEN = "hidden"  # Future unsolved secret feeder or locked secret meta/supermeta (hide)
     HINTED = "hinted"  # Prior unsolved secret feeder
-    UNKNOWN = "unknown"  # Next unsolved secret feeder (at least one future secrets exists)
+    UNKNOWN = "unknown"  # Shown if at least one future secret feeder exists
     VISIBLE = "visible"
 
     @property
