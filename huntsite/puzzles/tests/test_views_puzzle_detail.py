@@ -1725,3 +1725,52 @@ def test_puzzle_detail_tester_controls(client):
     assert soup.find(id="tester-time-travel-form")
     assert soup.find(id="tester-answer-toggle")
     assert soup.find(id="tester-controls-answer-cheatsheet")
+
+
+def test_secret_discord_server_link(client, settings):
+    """Test that secret Discord server link appears appropriately."""
+    feeder = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
+    meta = MetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.DISCORD_SECRET_SERVER_LINK = "https://secret-discord.adventhunt.com/"
+
+    team = UserFactory()
+    supermeta_unlock(team)
+    client.force_login(team)
+
+    # No secret Discord link on other puzzles
+    for puzzle in (feeder, meta, supermeta):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find(id="secret-discord-note")
+        assert "secret-discord.adventhunt.com" not in response.content.decode()
+
+    # Unlock secret meta, still should not be on other puzzle pages
+    secret_meta_unlock(team)
+    for puzzle in (feeder, meta, supermeta):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find(id="secret-discord-note")
+        assert "secret-discord.adventhunt.com" not in response.content.decode()
+
+    # Secret Discord link on secret meta puzzle
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    secret_note = soup.find(id="secret-discord-note")
+    assert secret_note
+    assert "secret-discord.adventhunt.com" in secret_note.decode_contents()
+
+    # Now set DISCORD_SECRET_SERVER_LINK to None, should not appear anywhere
+    settings.DISCORD_SECRET_SERVER_LINK = None
+    for puzzle in (feeder, meta, supermeta, secret_meta):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        assert not soup.find(id="secret-discord-note")
+        assert "secret-discord.adventhunt.com" not in response.content.decode()

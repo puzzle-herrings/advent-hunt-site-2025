@@ -11,7 +11,12 @@ from huntsite.puzzles.factories import (
     SuperMetaPuzzleFactory,
     TestsolveFactory,
 )
-from huntsite.puzzles.services import guess_submit, secrets_mark_discovered, supermeta_unlock
+from huntsite.puzzles.services import (
+    guess_submit,
+    secret_meta_unlock,
+    secrets_mark_discovered,
+    supermeta_unlock,
+)
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -79,6 +84,47 @@ def test_secret_content_view_secret_meta_post_story(client):
     soup = BeautifulSoup(response.content, "html.parser")
     post_story_div = soup.find(id="secret-meta-post-flavortext")
     assert post_story_div
+
+
+def test_secret_content_view_secret_discord_notification(client, settings):
+    """Test that the secret Discord notification is shown only after unlocking the secret meta."""
+    FeederPuzzleFactory(answer="FEEDER ANSWER", secret_answer="FEEDER SECRET ANSWER")
+    SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
+    SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+    settings.DISCORD_SECRET_SERVER_LINK = "https://secret-discord.adventhunt.com"
+
+    team1 = UserFactory(team_name="Team 1")
+    puzzle_state = team1.puzzle_state
+    secrets_mark_discovered(team1)
+
+    # Team 1 has not unlocked the secret meta yet
+    puzzle_state.refresh_from_db()
+    assert not team1.puzzle_state.has_secret_meta_unlocked
+    client.force_login(team1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-discord-note")
+    assert "secret-discord.adventhunt.com" not in response.content.decode()
+
+    # Now Team 1 has unlocked the secret meta
+    secret_meta_unlock(user=team1)
+    puzzle_state.refresh_from_db()
+    assert team1.puzzle_state.has_secret_meta_unlocked
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    notification_div = soup.find(id="secret-discord-note")
+    assert notification_div
+    assert "secret-discord.adventhunt.com" in notification_div.decode_contents()
+
+    # Unset the secret Discord link setting, it should go away
+    settings.DISCORD_SECRET_SERVER_LINK = None
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="secret-discord-note")
+    assert "secret-discord.adventhunt.com" not in response.content.decode()
 
 
 def test_secret_content_view_puzzle_list_filtering(client):

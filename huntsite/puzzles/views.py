@@ -1,6 +1,7 @@
 import base64
 import json
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -107,6 +108,10 @@ def puzzle_detail_serverside(request, slug: str):
         }
 
         context |= past_guesses_context(puzzle=puzzle, user=request.user, page_number=1)
+
+        # Secret Discord link
+        if puzzle.is_secret_meta and settings.DISCORD_SECRET_SERVER_LINK:
+            context["DISCORD_SECRET_SERVER_LINK"] = settings.DISCORD_SECRET_SERVER_LINK
 
         if (
             puzzle.is_supermeta
