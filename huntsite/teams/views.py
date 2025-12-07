@@ -297,9 +297,9 @@ def team_list(request):
 
 
 class PuzzleEntryVisibility(StrEnum):
-    HIDDEN = "hidden"
-    HINTED = "hinted"
-    UNKNOWN = "unknown"
+    HIDDEN = "hidden"  # Future unsolved secret feeder or locked secret meta/supermeta (hide)
+    HINTED = "hinted"  # Prior unsolved secret feeder
+    UNKNOWN = "unknown"  # Shown if at least one future secret feeder exists
     VISIBLE = "visible"
 
     @property
@@ -546,30 +546,36 @@ def secret_content(request):
         )
     )
 
-    ## Go through solves and exclude teams that have only solved non-visible secrets
+    ## Go through solves and exclude teams that have only solved hidden secrets
     for team in teams:
-        has_any_visible_solves = False
+        has_any_non_hidden_solves = False
         for puzzle_id in solves_by_team[team.id]:
-            if puzzle_entry_visibility.get(puzzle_id) == PuzzleEntryVisibility.VISIBLE:
-                has_any_visible_solves = True
+            if puzzle_entry_visibility.get(puzzle_id) in (
+                PuzzleEntryVisibility.VISIBLE,
+                PuzzleEntryVisibility.HINTED,
+            ):
+                has_any_non_hidden_solves = True
                 break
-        if not has_any_visible_solves:
+        if not has_any_non_hidden_solves:
             # Remove from leaderboard
             try:
                 leaderboard_data_dict.pop(team.id)
             except KeyError:
                 logger.exception(
                     f"Team {team.team_name} ({team.id}) not found in leaderboard_data_dict "
-                    "while filtering for non-visible secret solves.",
+                    "while filtering for non-hidden secret solves.",
                     event="secret_leaderboard_filtering_error",
                 )
     for team in past_testers:
-        has_any_visible_solves = False
+        has_any_non_hidden_solves = False
         for puzzle_id in past_tester_solves_by_team[team.id]:
-            if puzzle_entry_visibility.get(puzzle_id) == PuzzleEntryVisibility.VISIBLE:
-                has_any_visible_solves = True
+            if puzzle_entry_visibility.get(puzzle_id) in (
+                PuzzleEntryVisibility.VISIBLE,
+                PuzzleEntryVisibility.HINTED,
+            ):
+                has_any_non_hidden_solves = True
                 break
-        if not has_any_visible_solves:
+        if not has_any_non_hidden_solves:
             # Remove from past tester leaderboard
             try:
                 past_tester_leaderboard_data_dict.pop(team.id)
@@ -577,7 +583,7 @@ def secret_content(request):
                 logger.exception(
                     f"Team {team.team_name} ({team.id}) not found in "
                     "past_tester_leaderboard_data_dict while filtering for "
-                    "non-visible secret solves.",
+                    "non-hidden secret solves.",
                     event="secret_leaderboard_filtering_error",
                 )
 

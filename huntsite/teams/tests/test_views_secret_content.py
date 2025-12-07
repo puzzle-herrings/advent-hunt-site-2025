@@ -920,18 +920,20 @@ def test_secret_content_view_past_tester_leaderboard_testsolves(client):
     assert past_tester2_cell_contents == ['<i class="bi bi-cloud"></i>'] * 7
 
 
-def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
-    """Teams with no visible solves should be hidden on leaderboard."""
+def test_secret_content_view_leaderboard_hide_teams_only_hidden_solves(client):
+    """Teams with only hidden solves should be excluded from leaderboard."""
     team_tryhard = UserFactory(team_name="Team Tryhard")
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
     team4 = UserFactory(team_name="Team 4")
+    team5 = UserFactory(team_name="Team 5")
     team_viewer = UserFactory(team_name="Team Viewer")
     past_tester1 = UserFactory(team_name="Team PastTester1", was_tester=True)
     past_tester2 = UserFactory(team_name="Team PastTester2", was_tester=True)
     past_tester3 = UserFactory(team_name="Team PastTester3", was_tester=True)
     past_tester4 = UserFactory(team_name="Team PastTester4", was_tester=True)
+    past_tester5 = UserFactory(team_name="Team PastTester5", was_tester=True)
     past_tester_full = UserFactory(team_name="Team PastTesterFull", was_tester=True)
 
     feeders = [
@@ -969,6 +971,9 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     guess_submit(puzzle=supermeta, user=team4, guess_text=supermeta.secret_answer)
     guess_submit(puzzle=secret_meta, user=past_tester4, guess_text=secret_meta.answer)
     guess_submit(puzzle=supermeta, user=past_tester4, guess_text=supermeta.secret_answer)
+    # Team 5 and Team PastTester5 have only solved secret feeder 3
+    guess_submit(puzzle=feeders[2], user=team5, guess_text=feeders[2].secret_answer)
+    guess_submit(puzzle=feeders[2], user=past_tester5, guess_text=feeders[2].secret_answer)
 
     # Team Viewer solves first secret feeder only
     # Should only see Team Tryhard and Team 1 on leaderboard
@@ -981,6 +986,7 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id not in response.context["leaderboard_data_dict"]
     assert team3.id not in response.context["leaderboard_data_dict"]
     assert team4.id not in response.context["leaderboard_data_dict"]
+    assert team5.id not in response.context["leaderboard_data_dict"]
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     participant_row_ids = {int(row["data-user-id"]) for row in table.find("tbody").find_all("tr")}
@@ -989,12 +995,14 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id not in participant_row_ids
     assert team3.id not in participant_row_ids
     assert team4.id not in participant_row_ids
+    assert team5.id not in participant_row_ids
     # Should only see Team PastTesterFull and Team PastTester1 on tester leaderboard
     assert past_tester_full.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester1.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester2.id not in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester3.id not in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester4.id not in response.context["past_tester_leaderboard_data_dict"]
+    assert past_tester5.id not in response.context["past_tester_leaderboard_data_dict"]
     tester_table = soup.find("table", id="tester-secret-leaderboard")
     tester_row_ids = {
         int(row["data-user-id"]) for row in tester_table.find("tbody").find_all("tr")
@@ -1004,9 +1012,11 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert past_tester2.id not in tester_row_ids
     assert past_tester3.id not in tester_row_ids
     assert past_tester4.id not in tester_row_ids
+    assert past_tester5.id not in tester_row_ids
 
     # Now Team Viewer solves secret feeder 4
     # Should additionally see Team 2 and Team PastTester2 on leaderboards
+    # Also should additionally see Team 5 and Team PastTester5 since they have a hinted past solve
     guess_submit(puzzle=feeders[3], user=team_viewer, guess_text=feeders[3].secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
@@ -1015,6 +1025,7 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id in response.context["leaderboard_data_dict"]
     assert team3.id not in response.context["leaderboard_data_dict"]
     assert team4.id not in response.context["leaderboard_data_dict"]
+    assert team5.id in response.context["leaderboard_data_dict"]
     soup = BeautifulSoup(response.content, "html.parser")
     # Participant leaderboard
     table = soup.find("table", id="secret-leaderboard")
@@ -1024,12 +1035,14 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id in participant_row_ids
     assert team3.id not in participant_row_ids
     assert team4.id not in participant_row_ids
+    assert team5.id in participant_row_ids
     # Tester Leaderboard
     assert past_tester_full.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester1.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester2.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester3.id not in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester4.id not in response.context["past_tester_leaderboard_data_dict"]
+    assert past_tester5.id in response.context["past_tester_leaderboard_data_dict"]
     tester_table = soup.find("table", id="tester-secret-leaderboard")
     tester_row_ids = {
         int(row["data-user-id"]) for row in tester_table.find("tbody").find_all("tr")
@@ -1039,6 +1052,7 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert past_tester2.id in tester_row_ids
     assert past_tester3.id not in tester_row_ids
     assert past_tester4.id not in tester_row_ids
+    assert past_tester5.id in tester_row_ids
 
     # Now solves secret feeder 2, unlocks secret meta, can see Team 4 and Team PastTester4
     guess_submit(puzzle=feeders[1], user=team_viewer, guess_text=feeders[1].secret_answer)
@@ -1050,6 +1064,7 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id in response.context["leaderboard_data_dict"]
     assert team3.id not in response.context["leaderboard_data_dict"]
     assert team4.id in response.context["leaderboard_data_dict"]
+    assert team5.id in response.context["leaderboard_data_dict"]
     soup = BeautifulSoup(response.content, "html.parser")
     table = soup.find("table", id="secret-leaderboard")
     participant_row_ids = {int(row["data-user-id"]) for row in table.find("tbody").find_all("tr")}
@@ -1058,12 +1073,14 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert team2.id in participant_row_ids
     assert team3.id not in participant_row_ids
     assert team4.id in participant_row_ids
+    assert team5.id in participant_row_ids
     # Tester leaderboard
     assert past_tester_full.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester1.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester2.id in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester3.id not in response.context["past_tester_leaderboard_data_dict"]
     assert past_tester4.id in response.context["past_tester_leaderboard_data_dict"]
+    assert past_tester5.id in response.context["past_tester_leaderboard_data_dict"]
     tester_table = soup.find("table", id="tester-secret-leaderboard")
     tester_row_ids = {
         int(row["data-user-id"]) for row in tester_table.find("tbody").find_all("tr")
@@ -1073,3 +1090,4 @@ def test_secret_content_view_leaderboard_hide_teams_no_visible_solves(client):
     assert past_tester2.id in tester_row_ids
     assert past_tester3.id not in tester_row_ids
     assert past_tester4.id in tester_row_ids
+    assert past_tester5.id in tester_row_ids
