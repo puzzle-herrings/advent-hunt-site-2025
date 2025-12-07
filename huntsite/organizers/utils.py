@@ -10,6 +10,13 @@ def should_notify_guesses() -> bool:
     )
 
 
+def should_notify_secret_meta_guesses() -> bool:
+    return (
+        settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED
+        and NotificationType.SECRET_META_GUESSES in settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES
+    )
+
+
 def should_notify_solves() -> bool:
     return (
         settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED

@@ -451,6 +451,54 @@ def test_guess_submit_notify_discord(settings, monkeypatch):
     assert mock_post_message_to_discord.called
 
 
+@pytest.mark.django_db(transaction=True)
+def test_guess_submit_notify_discord_secret_meta_guesses(settings, monkeypatch):
+    """Notifying on secret meta guesses should only notify guesses if puzzle is secret meta."""
+    mock_post_message_to_discord = Mock()
+    monkeypatch.setattr(
+        "huntsite.organizers.services.post_message_to_discord",
+        mock_post_message_to_discord,
+    )
+    settings.ORGANIZERS_DISCORD_NOTIFICATIONS_ENABLED = True
+    settings.ORGANIZERS_DISCORD_WEBHOOK_URL = "https://www.adventhunt.com/fake-webhook-url"
+    NotificationType = settings.ENUM_NOTIFICATION_TYPE
+    settings.ORGANIZERS_DISCORD_NOTIFICATION_TYPES = [
+        NotificationType.SECRET_META_GUESSES,
+        NotificationType.SOLVES,
+    ]
+
+    user = UserFactory()
+    feeder = FeederPuzzleFactory(answer="FEEDER ANSWER")
+    secret_meta = SecretMetaPuzzleFactory(
+        answer="SECRET META ANSWER", intermediate_answers=["KEEP GOING"]
+    )
+
+    # Feeder guess, should not notify
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(feeder, user, "WRONG ANSWER")
+    assert not mock_post_message_to_discord.called
+
+    # Feeder correct guess, should notify solve
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(feeder, user, "FEEDER ANSWER")
+    assert mock_post_message_to_discord.called
+
+    # Secret meta intermediate guess, should notify
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(secret_meta, user, "KEEP GOING")
+    assert mock_post_message_to_discord.called
+
+    # Secret meta wrong guess, should notify
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(secret_meta, user, "WRONG ANSWER")
+    assert mock_post_message_to_discord.called
+
+    # Secret meta correct guess, should notify
+    mock_post_message_to_discord.reset_mock()
+    guess_submit(secret_meta, user, "SECRET META ANSWER")
+    assert mock_post_message_to_discord.called
+
+
 def test_guess_submit_guesses_available_count_displayed():
     """The guesses_available_count should be correctly displayed in the guess_submit result."""
     puzzle = FeederPuzzleFactory(

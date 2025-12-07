@@ -10,6 +10,7 @@ from loguru import logger
 from huntsite.organizers.services import post_message_to_discord_on_commit
 from huntsite.organizers.utils import (
     should_notify_guesses,
+    should_notify_secret_meta_guesses,
     should_notify_solves,
     should_notify_unlocks,
 )
@@ -236,7 +237,9 @@ def guess_submit(puzzle: Puzzle, user: User, guess_text: str) -> GuessResult:
         guess.save()
 
         # Post guess to Organizers Discord if enabled
-        if should_notify_guesses():
+        if should_notify_guesses() or (
+            puzzle.is_secret_meta and should_notify_secret_meta_guesses()
+        ):
             discord_message = (
                 f"{GUESS_EVALUATION_EMOJI[evaluation]} "
                 f"Team **{user.team_name}** submitted guess for puzzle "
