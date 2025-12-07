@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.views.decorators.http import require_safe
+from loguru import logger
 
 from huntsite.content.models import StoryContent
 from huntsite.core.enums import HuntState
@@ -554,7 +555,14 @@ def secret_content(request):
                 break
         if not has_any_visible_solves:
             # Remove from leaderboard
-            leaderboard_data_dict.pop(team.id)
+            try:
+                leaderboard_data_dict.pop(team.id)
+            except KeyError:
+                logger.exception(
+                    f"Team {team.team_name} ({team.id}) not found in leaderboard_data_dict "
+                    "while filtering for non-visible secret solves.",
+                    event="secret_leaderboard_filtering_error",
+                )
     for team in past_testers:
         has_any_visible_solves = False
         for puzzle_id in past_tester_solves_by_team[team.id]:
@@ -563,7 +571,15 @@ def secret_content(request):
                 break
         if not has_any_visible_solves:
             # Remove from past tester leaderboard
-            past_tester_leaderboard_data_dict.pop(team.id)
+            try:
+                past_tester_leaderboard_data_dict.pop(team.id)
+            except KeyError:
+                logger.exception(
+                    f"Team {team.team_name} ({team.id}) not found in "
+                    "past_tester_leaderboard_data_dict while filtering for "
+                    "non-visible secret solves.",
+                    event="secret_leaderboard_filtering_error",
+                )
 
     context = {
         "story_content": story_content,
