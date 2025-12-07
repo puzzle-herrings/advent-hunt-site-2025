@@ -74,3 +74,21 @@ def test_organizer_guesses_view_permissions(client):
     assert guessing_team.team_name in content
     assert puzzle.title in content
     assert "WRONG GUESS" in content
+
+
+def test_side_quest_dashboard_view(client):
+    # Anonymous user should get 404
+    response = client.get(reverse("side_quest_dashboard"))
+    assert response.status_code == 404
+
+    # Regular user should get 404
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("side_quest_dashboard"))
+    assert response.status_code == 404
+
+    # User with permissions should be able to access
+    organizer = UserFactory(is_organizer=True)
+    client.force_login(organizer)
+    response = client.get(reverse("side_quest_dashboard"))
+    assert response.status_code == 200

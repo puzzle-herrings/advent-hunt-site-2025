@@ -34,7 +34,7 @@ class Command(BaseCommand):
             "--day-offset",
             action="store",
             dest="day_offset",
-            default=10,
+            default=18,
             help=(
                 "How many days to offset the start of the hunt relative to now. 0 offset means"
                 "puzzle day 1 is released now."
@@ -190,6 +190,39 @@ class Command(BaseCommand):
                             # Also solve the secret answer
                             puzzle_services.guess_submit(
                                 puzzle=puzzle, user=user, guess_text=puzzle.secret_answer
+                            )
+
+            # Make secret meta guesses
+            logger.info("Creating secret meta guesses...")
+            secret_meta_intermediates = tuple(
+                intermediate.answer for intermediate in secret_meta.intermediate_answers.all()
+            )
+            for user in tqdm(users + past_testers):
+                puzzle_state = user.puzzle_state
+                puzzle_state.refresh_from_db()
+                if puzzle_state.has_secret_meta_unlocked:
+                    if random.random() < PUZZLE_STARTED_PROP:
+                        # Incorrect guesses
+                        for _ in range(random.randint(0, INCORRECTED_GUESS_MAX)):
+                            puzzle_services.guess_submit(
+                                puzzle=secret_meta,
+                                user=user,
+                                guess_text=puzzle_factories.answer_text_factory(),
+                            )
+                        # Intermediate guesses
+                        num_intermediate_guesses = random.randint(
+                            0, len(secret_meta_intermediates)
+                        )
+                        for guess_text in random.sample(
+                            secret_meta_intermediates, num_intermediate_guesses
+                        ):
+                            puzzle_services.guess_submit(
+                                puzzle=secret_meta, user=user, guess_text=guess_text
+                            )
+
+                        if random.random() < PUZZLE_SOLVED_PROP:
+                            puzzle_services.guess_submit(
+                                puzzle=puzzle, user=user, guess_text=secret_meta.answer
                             )
 
             # Create testsolves for past testers

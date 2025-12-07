@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load custom_tags %}
+{% load partials %}
+{% partialdef progress_table %}
+<table class="table is-striped is-narrow has-sticky-header block">
+  <thead>
+    <tr>
+      <th>Team</th>
+      <th>Profile</th>
+      <th>Guesses</th>
+      <th>Progress</th>
+      <th>Solved</th>
+      <th>Latest Guess Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for entry in entries %}
+      <tr>
+        <td>{{ entry.team.team_name }}</td>
+        <td class="has-text-centered">
+          <a href="{% url 'team_detail' entry.team.id %}">View <i class="bi bi-box-arrow-up-right"></i></a>
+        </td>
+        <td class="has-text-centered">
+          View <i class="bi bi-box-arrow-up-right"></i>
+        </td>
+        <td class="has-text-right">{{ entry.intermediate_guesses_count }} / {{ total_intermediate_answers }}</td>
+        <td class="has-text-centered">{{ entry.has_solved|yesno:"✅," }}</td>
+        <td align="right" class="nowrap">
+          {% include "partials/timestamp.html" with value=entry.latest_guess_timestamp show_seconds=False %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endpartialdef progress_table %}
+{% block title %}
+  Secret Organizer Dashboard | {{ META_TITLE }}
+{% endblock title %}
+{# djlint:off #}
+  {% block og_title %}Secret Organizer Dashboard | {{ META_TITLE }}{% endblock og_title %}
+{# djlint:on #}
+{% block header_extra %}
+{% endblock header_extra %}
+{% block nav %}
+  {% include "partials/navbar_organizer.html" %}
+{% endblock nav %}
+{% block content %}
+  <h1 class="title is-1 block">
+    <span class="title-icon mr-2" aria-hidden="true">{{ secret_meta.symbol }}</span>
+    <span>{{ secret_meta.title }} Dashboard</span>
+  </h1>
+  <h2 class="title is-2 block">Participant Progress</h2>
+  {% with entries=participant_entries %}
+    {% partial progress_table %}
+  {% endwith %}
+  <h2 class="title is-2 block">Testsolver Progress</h2>
+  {% with entries=past_tester_entries %}
+    {% partial progress_table %}
+  {% endwith %}
+{% endblock content %}
+{% block footer %}
+{% endblock footer %}

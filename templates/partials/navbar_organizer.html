@@ -55,6 +55,7 @@
         <a class="navbar-item" href="{% url 'organizer_dashboard' %}">Dashboard</a>
         <a class="navbar-item" href="{% url 'organizer_solves' %}">Solves</a>
         <a class="navbar-item" href="{% url 'organizer_guesses' %}">Guesses</a>
+        <a class="navbar-item" href="{% url 'side_quest_dashboard' %}">Side Quest</a>
       </div>
       <div class="navbar-end">
         <a class="navbar-item" href="{% url 'team_detail' user.id %}">{{ user.team_name|truncatechars:36 }}</a>
