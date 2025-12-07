@@ -6,6 +6,7 @@ import json
 from django.db.models import Max
 from django.http import QueryDict
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
@@ -196,6 +197,18 @@ class SideQuestDashboardEntry:
     intermediate_guesses_count: int
     latest_guess_timestamp: datetime.datetime | None
     has_solved: bool
+    secret_meta_id: int
+
+    @property
+    def guesses_url(self) -> str:
+        """Link to the organizer guesses table filtered to this team/meta."""
+
+        query_params = QueryDict("", mutable=True)
+        query_params["team"] = self.team.team_name
+        query_params["puzzle"] = str(self.secret_meta_id)
+        base_url = reverse("organizer_guesses")
+        query_string = query_params.urlencode()
+        return f"{base_url}?{query_string}" if query_string else base_url
 
 
 @organizer_required
@@ -246,6 +259,7 @@ def side_quest_dashboard_view(request):
                     intermediate_guesses_count=len(intermediate_guesses_by_team[team.id]),
                     latest_guess_timestamp=latest_guess_timestamp_by_team.get(team.id, None),
                     has_solved=team.puzzle_state.has_secret_meta_solved,
+                    secret_meta_id=secret_meta.id,
                 )
                 for team in queryset
             ),

@@ -21,7 +21,7 @@
           <a href="{% url 'team_detail' entry.team.id %}">View <i class="bi bi-box-arrow-up-right"></i></a>
         </td>
         <td class="has-text-centered">
-          View <i class="bi bi-box-arrow-up-right"></i>
+          <a href="{{ entry.guesses_url }}">View <i class="bi bi-box-arrow-up-right"></i></a>
         </td>
         <td class="has-text-right">{{ entry.intermediate_guesses_count }} / {{ total_intermediate_answers }}</td>
         <td class="has-text-centered">{{ entry.has_solved|yesno:"✅," }}</td>
