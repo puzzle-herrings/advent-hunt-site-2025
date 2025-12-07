@@ -587,6 +587,7 @@ ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)
 class NotificationType(StrEnum):
     SOLVES = "solves"
     GUESSES = "guesses"
+    SECRET_META_GUESSES = "secret-meta-guesses"
     UNLOCKS = "unlocks"
     NEW_USERS = "new_users"
 
