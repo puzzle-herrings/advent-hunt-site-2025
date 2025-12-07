@@ -1016,7 +1016,7 @@ def test_secret_content_view_leaderboard_hide_teams_only_hidden_solves(client):
 
     # Now Team Viewer solves secret feeder 4
     # Should additionally see Team 2 and Team PastTester2 on leaderboards
-    # Also should additionall see Team 5 and Team PastTester5 since they have a hinted past solve
+    # Also should additionally see Team 5 and Team PastTester5 since they have a hinted past solve
     guess_submit(puzzle=feeders[3], user=team_viewer, guess_text=feeders[3].secret_answer)
     response = client.get(reverse("secret_content"))
     assert response.status_code == 200
