@@ -431,22 +431,27 @@ def secret_content(request):
         else None,
     )
 
-    leaderboard_data = sorted(
-        (
-            SecretLeaderboardEntry(
-                team=team,
-                solved_ids=solves_by_team[team.id],
-                key=ranks_data[team.id].key,
-                rank=ranks_data[team.id].rank,
-            )
-            for team in teams
-        ),
-        key=lambda entry: (
-            # First sort by key
-            entry.key,
-            # Then sort randomly, but put self at top
-            -1 if entry.team == request.user else random.random(),
-        ),
+    leaderboard_data_dict = dict(
+        sorted(
+            (
+                (
+                    team.id,
+                    SecretLeaderboardEntry(
+                        team=team,
+                        solved_ids=solves_by_team[team.id],
+                        key=ranks_data[team.id].key,
+                        rank=ranks_data[team.id].rank,
+                    ),
+                )
+                for team in teams
+            ),
+            key=lambda entry_tuple: (
+                # First sort by key
+                entry_tuple[1].key,
+                # Then sort randomly, but put self at top
+                -1 if entry_tuple[1].team == request.user else random.random(),
+            ),
+        )
     )
 
     ## PUZZLE ENTRY VISIBILITY LOGIC ##
@@ -522,18 +527,43 @@ def secret_content(request):
         past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
         if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
             past_tester_tested_supermeta_by_team[testsolve.user_id] = True
-    past_tester_leaderboard_data = sorted(
-        (
-            PastTesterSecretLeaderboardEntry(
-                team=team,
-                solved_ids=past_tester_solves_by_team[team.id],
-                testsolved_ids=past_tester_testsolves_by_team[team.id],
-                tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
-            )
-            for team in past_testers
-        ),
-        key=lambda entry: entry.team.team_name,
+    past_tester_leaderboard_data_dict = dict(
+        sorted(
+            (
+                (
+                    team.id,
+                    PastTesterSecretLeaderboardEntry(
+                        team=team,
+                        solved_ids=past_tester_solves_by_team[team.id],
+                        testsolved_ids=past_tester_testsolves_by_team[team.id],
+                        tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
+                    ),
+                )
+                for team in past_testers
+            ),
+            key=lambda entry_tuple: entry_tuple[1].team.team_name,
+        )
     )
+
+    ## Go through solves and exclude teams that have only solved non-visible secrets
+    for team in teams:
+        has_any_visible_solves = False
+        for puzzle_id in solves_by_team[team.id]:
+            if puzzle_entry_visibility.get(puzzle_id) == PuzzleEntryVisibility.VISIBLE:
+                has_any_visible_solves = True
+                break
+        if not has_any_visible_solves:
+            # Remove from leaderboard
+            leaderboard_data_dict.pop(team.id)
+    for team in past_testers:
+        has_any_visible_solves = False
+        for puzzle_id in past_tester_solves_by_team[team.id]:
+            if puzzle_entry_visibility.get(puzzle_id) == PuzzleEntryVisibility.VISIBLE:
+                has_any_visible_solves = True
+                break
+        if not has_any_visible_solves:
+            # Remove from past tester leaderboard
+            past_tester_leaderboard_data_dict.pop(team.id)
 
     context = {
         "story_content": story_content,
@@ -542,8 +572,8 @@ def secret_content(request):
         "PuzzleEntryVisibility": PuzzleEntryVisibility,
         "secret_meta_puzzle": secret_meta_puzzle,
         "should_reveal_ranks": should_reveal_ranks,
-        "leaderboard_data": leaderboard_data,
-        "past_tester_leaderboard_data": past_tester_leaderboard_data,
+        "leaderboard_data_dict": leaderboard_data_dict,
+        "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
         "user_solves": solves_by_team.get(request.user.id, []),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
