@@ -1,7 +1,12 @@
+from collections import defaultdict
+from dataclasses import dataclass
+import datetime
 import json
 
+from django.db.models import Max
 from django.http import QueryDict
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
@@ -9,9 +14,13 @@ from loguru import logger
 
 from huntsite.organizers.filters import OrganizerGuessFilter, OrganizerSolveFilter
 from huntsite.organizers.tables import OrganizerGuessTable, OrganizerSolveTable
-from huntsite.puzzles.models import Guess, Puzzle, Solve
+from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, Solve
 from huntsite.puzzles.services import puzzle_stats_calculate
+from huntsite.users.models import PastTester, User
 from huntsite.users.utils import organizer_required
+
+# Sentinel timestamp used for deterministic sorting when a team has no guesses.
+SENTINEL_TS = datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
 
 
 @organizer_required
@@ -182,3 +191,102 @@ class OrganizerGuessListView(OrganizerTableViewMixin, SingleTableMixin, FilterVi
         return (
             Guess.objects.select_related("user").select_related("puzzle").order_by("-created_at")
         )
+
+
+@dataclass
+class SideQuestDashboardEntry:
+    team: User
+    intermediate_guesses: list[Guess]
+    intermediate_guesses_count: int
+    latest_guess_timestamp: datetime.datetime | None
+    has_solved: bool
+    secret_meta_id: int
+
+    @property
+    def guesses_url(self) -> str:
+        """Link to the organizer guesses table filtered to this team/meta."""
+
+        query_params = QueryDict("", mutable=True)
+        query_params["team"] = self.team.team_name
+        query_params["puzzle"] = str(self.secret_meta_id)
+        query_params["participant_type"] = (
+            OrganizerGuessFilter.PARTICIPANT
+            if self.team.is_participant
+            else OrganizerGuessFilter.NONPARTICIPANT
+        )
+        base_url = reverse("organizer_guesses")
+        query_string = query_params.urlencode()
+        return f"{base_url}?{query_string}" if query_string else base_url
+
+
+@organizer_required
+def side_quest_dashboard_view(request):
+    """View for hunt organizers to see Side Quest progress."""
+
+    context = {}
+
+    secret_meta = Puzzle.objects.filter(puzzle_type=PuzzleType.SECRET_META).first()
+    if not secret_meta:
+        logger.error(
+            "No secret metapuzzle found for Side Quest Dashboard view.",
+            event="secret_meta_missing",
+        )
+        context["participant_entries"] = []
+        context["past_tester_entries"] = []
+        context["total_intermediate_answers"] = 0
+        return render(request, "organizer_side_quest_dashboard.html", context)
+    context["secret_meta"] = secret_meta
+
+    teams = (
+        User.objects.select_related("puzzle_state")
+        .filter(is_participant=True)
+        .filter(puzzle_state__has_secret_meta_unlocked=True)
+    )
+    past_testers = PastTester.objects.select_related("puzzle_state").filter(
+        puzzle_state__has_secret_meta_unlocked=True
+    )
+
+    # Get intermediate guesses for teams and past testers
+    intermediate_guesses = Guess.objects.filter(
+        puzzle=secret_meta, evaluation=GuessEvaluation.INTERMEDIATE
+    )
+    intermediate_guesses_by_team = defaultdict(list)
+    for guess in intermediate_guesses:
+        intermediate_guesses_by_team[guess.user_id].append(guess)
+
+    # Get timestamp of most recent guess for each team
+    latest_guess_timestamp_by_team = {
+        row["user"]: row["latest_created_at"]
+        for row in Guess.objects.filter(puzzle=secret_meta)
+        .values("user")
+        .annotate(latest_created_at=Max("created_at"))
+    }
+
+    for context_key, queryset in [
+        ("participant", teams),
+        ("past_tester", past_testers),
+    ]:
+        entries = sorted(
+            (
+                SideQuestDashboardEntry(
+                    team=team,
+                    intermediate_guesses=intermediate_guesses_by_team[team.id],
+                    intermediate_guesses_count=len(intermediate_guesses_by_team[team.id]),
+                    latest_guess_timestamp=latest_guess_timestamp_by_team.get(team.id, None),
+                    has_solved=team.puzzle_state.has_secret_meta_solved,
+                    secret_meta_id=secret_meta.id,
+                )
+                for team in queryset
+            ),
+            key=lambda entry: (
+                not entry.has_solved,
+                -entry.intermediate_guesses_count,
+                entry.latest_guess_timestamp or SENTINEL_TS,
+                entry.team.team_name_compare,
+            ),
+        )
+        context[f"{context_key}_entries"] = entries
+
+    context["total_intermediate_answers"] = secret_meta.intermediate_answers.count()
+
+    return render(request, "organizer_side_quest_dashboard.html", context)
