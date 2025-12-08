@@ -25,13 +25,15 @@
         </td>
         <td class="has-text-right">{{ entry.intermediate_guesses_count }} / {{ total_intermediate_answers }}</td>
         <td class="has-text-centered">{{ entry.has_solved|yesno:"✅," }}</td>
-        <td align="right" class="nowrap">
-          {% if entry.latest_guess_timestamp %}
+        {% if entry.latest_guess_timestamp %}
+          <td align="right" class="nowrap">
             {% include "partials/timestamp.html" with value=entry.latest_guess_timestamp show_seconds=False %}
-          {% else %}
-            <span class="has-text-grey">&mdash;</span>
-          {% endif %}
-        </td>
+          </td>
+        {% else %}
+          <td align="center" class="nowrap">
+            <span class="has-text-grey">-</span>
+          </td>
+        {% endif %}
       </tr>
     {% endfor %}
   </tbody>
