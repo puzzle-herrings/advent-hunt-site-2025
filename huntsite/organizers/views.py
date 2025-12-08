@@ -206,6 +206,11 @@ class SideQuestDashboardEntry:
         query_params = QueryDict("", mutable=True)
         query_params["team"] = self.team.team_name
         query_params["puzzle"] = str(self.secret_meta_id)
+        query_params["participant_type"] = (
+            OrganizerGuessFilter.PARTICIPANT
+            if self.team.is_participant
+            else OrganizerGuessFilter.NONPARTICIPANT
+        )
         base_url = reverse("organizer_guesses")
         query_string = query_params.urlencode()
         return f"{base_url}?{query_string}" if query_string else base_url
