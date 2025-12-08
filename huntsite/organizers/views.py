@@ -270,7 +270,8 @@ def side_quest_dashboard_view(request):
             key=lambda entry: (
                 not entry.has_solved,
                 -entry.intermediate_guesses_count,
-                entry.latest_guess_timestamp,
+                entry.latest_guess_timestamp or datetime.datetime.max,
+                entry.team.team_name_compare,
             ),
         )
         context[f"{context_key}_entries"] = entries
