@@ -51,6 +51,11 @@
         <a class="navbar-item" href="{% url 'home' %}">Home</a>
         <a class="navbar-item" href="{% url 'puzzle_list' %}">Puzzles</a>
         <a class="navbar-item" href="{% url 'team_list' %}">Teams</a>
+        {% if user_puzzle_state and user_puzzle_state.has_discovered_secrets %}
+          <a class="navbar-item"
+             id="nav-secret-content"
+             href="{% url 'secret_content' %}">🔍 Secret?</a>
+        {% endif %}
         <span class="navbar-item">|</span>
         <a class="navbar-item" href="{% url 'organizer_dashboard' %}">Dashboard</a>
         <a class="navbar-item" href="{% url 'organizer_solves' %}">Solves</a>
