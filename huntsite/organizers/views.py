@@ -231,6 +231,9 @@ def side_quest_dashboard_view(request):
             "No secret metapuzzle found for Side Quest Dashboard view.",
             event="secret_meta_missing",
         )
+        context["participant_entries"] = []
+        context["past_tester_entries"] = []
+        context["total_intermediate_answers"] = 0
         return render(request, "organizer_side_quest_dashboard.html", context)
     context["secret_meta"] = secret_meta
 
