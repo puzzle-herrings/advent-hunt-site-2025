@@ -7,6 +7,7 @@ from django.db.models import Max
 from django.http import QueryDict
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
@@ -275,7 +276,7 @@ def side_quest_dashboard_view(request):
             key=lambda entry: (
                 not entry.has_solved,
                 -entry.intermediate_guesses_count,
-                entry.latest_guess_timestamp or datetime.datetime.max,
+                entry.latest_guess_timestamp or timezone.now(),
                 entry.team.team_name_compare,
             ),
         )
