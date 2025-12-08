@@ -7,7 +7,6 @@ from django.db.models import Max
 from django.http import QueryDict
 from django.shortcuts import render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django_filters.views import FilterView
 from django_tables2.views import SingleTableMixin
@@ -19,6 +18,9 @@ from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, 
 from huntsite.puzzles.services import puzzle_stats_calculate
 from huntsite.users.models import PastTester, User
 from huntsite.users.utils import organizer_required
+
+# Sentinel timestamp used for deterministic sorting when a team has no guesses.
+SENTINEL_TS = datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
 
 
 @organizer_required
@@ -276,7 +278,7 @@ def side_quest_dashboard_view(request):
             key=lambda entry: (
                 not entry.has_solved,
                 -entry.intermediate_guesses_count,
-                entry.latest_guess_timestamp or timezone.now(),
+                entry.latest_guess_timestamp or SENTINEL_TS,
                 entry.team.team_name_compare,
             ),
         )
