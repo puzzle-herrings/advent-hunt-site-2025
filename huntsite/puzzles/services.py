@@ -608,8 +608,6 @@ def team_stats_calculate() -> TeamStats:
     )
     num_available_feeders = available_feeders.count()
 
-    participants = User.objects.filter(is_participant=True)
-
     if num_available_feeders == 0:
         # If nothing is available yet, everyone who’s a participant is up to date
         num_up_to_date = participants.count()
