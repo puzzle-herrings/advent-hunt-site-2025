@@ -3,7 +3,7 @@ from typing import Iterable
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 from loguru import logger
 
@@ -19,7 +19,9 @@ from huntsite.puzzles.models import (
     GuessEvaluation,
     Puzzle,
     PuzzleStats,
+    PuzzleType,
     Solve,
+    TeamStats,
     UserPuzzleState,
 )
 from huntsite.puzzles.utils import normalize_answer
@@ -546,3 +548,98 @@ def puzzle_stats_calculate(puzzles: Iterable[Puzzle]) -> dict[int, PuzzleStats]:
         stats[row["puzzle_id"]]["num_incorrect_guesses"] = row["num_incorrect_guesses"]
 
     return {puzzle_id: PuzzleStats(**values) for puzzle_id, values in stats.items()}
+
+
+def team_stats_calculate() -> TeamStats:
+    participants = User.objects.filter(is_participant=True)
+
+    agg_users = participants.aggregate(
+        num_registered=Count("id", distinct=True),
+        num_discovered_secrets=Count(
+            "id",
+            filter=Q(puzzle_state__has_discovered_secrets=True),
+            distinct=True,
+        ),
+        num_unlocked_secret_meta=Count(
+            "id",
+            filter=Q(puzzle_state__has_secret_meta_unlocked=True),
+            distinct=True,
+        ),
+        num_solved_secret_meta=Count(
+            "id",
+            filter=Q(puzzle_state__has_secret_meta_solved=True),
+            distinct=True,
+        ),
+        num_unlocked_supermeta=Count(
+            "id",
+            filter=Q(puzzle_state__has_supermeta_unlocked=True),
+            distinct=True,
+        ),
+        num_solved_supermeta=Count(
+            "id",
+            filter=Q(puzzle_state__has_supermeta_solved=True),
+            distinct=True,
+        ),
+        num_solved_supermeta_secret=Count(
+            "id",
+            filter=Q(puzzle_state__has_supermeta_secret_solved=True),
+            distinct=True,
+        ),
+    )
+
+    num_guessed_any = (
+        participants.annotate(has_guess=Exists(Guess.objects.filter(user_id=OuterRef("pk"))))
+        .filter(has_guess=True)
+        .count()
+    )
+
+    num_solved_any = (
+        participants.annotate(has_solve=Exists(Solve.objects.filter(user_id=OuterRef("pk"))))
+        .filter(has_solve=True)
+        .count()
+    )
+
+    now = timezone.now()
+
+    # All currently available feeder puzzles
+    available_feeders = Puzzle.objects.filter(
+        puzzle_type=PuzzleType.FEEDER,
+        available_at__lt=now,
+    )
+    num_available_feeders = available_feeders.count()
+
+    if num_available_feeders == 0:
+        # If nothing is available yet, everyone who’s a participant is up to date
+        num_up_to_date = participants.count()
+    else:
+        # Count how many available feeders each participant has solved (non-secret)
+        participants_with_counts = participants.annotate(
+            num_solved_feeders=Count(
+                "solves",
+                filter=Q(
+                    solves__is_secret=False,
+                    solves__puzzle__puzzle_type=PuzzleType.FEEDER,
+                    solves__puzzle__available_at__lt=now,
+                ),
+                distinct=True,
+            )
+        )
+
+        # Users whose solved-feeder count matches the number of available feeders
+        num_up_to_date = participants_with_counts.filter(
+            num_solved_feeders=num_available_feeders
+        ).count()
+
+    stats = TeamStats(
+        num_registered=agg_users["num_registered"],
+        num_guessed_any=num_guessed_any,
+        num_solved_any=num_solved_any,
+        num_up_to_date=num_up_to_date,
+        num_discovered_secrets=agg_users["num_discovered_secrets"],
+        num_unlocked_secret_meta=agg_users["num_unlocked_secret_meta"],
+        num_solved_secret_meta=agg_users["num_solved_secret_meta"],
+        num_unlocked_supermeta=agg_users["num_unlocked_supermeta"],
+        num_solved_supermeta=agg_users["num_solved_supermeta"],
+        num_solved_supermeta_secret=agg_users["num_solved_supermeta_secret"],
+    )
+    return stats

@@ -647,3 +647,59 @@ class PuzzleStats:
     num_secret_solves: int
     num_any_solves: int
     num_incorrect_guesses: int
+
+
+@dataclass(frozen=True)
+class TeamStats:
+    num_registered: int
+    num_guessed_any: int
+    num_solved_any: int
+    num_up_to_date: int
+    num_discovered_secrets: int
+    num_unlocked_secret_meta: int
+    num_solved_secret_meta: int
+    num_unlocked_supermeta: int
+    num_solved_supermeta: int
+    num_solved_supermeta_secret: int
+
+    @property
+    def prop_up_to_date_of_solved_any(self) -> float:
+        if self.num_solved_any == 0:
+            return 0.0
+        return self.num_up_to_date / self.num_solved_any
+
+    @property
+    def prop_discovered_secrets_of_solved_any(self) -> float:
+        if self.num_solved_any == 0:
+            return 0.0
+        return self.num_discovered_secrets / self.num_solved_any
+
+    @property
+    def prop_unlocked_secret_meta_of_discovered_secrets(self) -> float:
+        if self.num_discovered_secrets == 0:
+            return 0.0
+        return self.num_unlocked_secret_meta / self.num_discovered_secrets
+
+    @property
+    def prop_solved_secret_meta_of_discovered_secrets(self) -> float:
+        if self.num_discovered_secrets == 0:
+            return 0.0
+        return self.num_solved_secret_meta / self.num_discovered_secrets
+
+    @property
+    def prop_unlocked_supermeta_of_solved_any(self) -> float:
+        if self.num_solved_any == 0:
+            return 0.0
+        return self.num_unlocked_supermeta / self.num_solved_any
+
+    @property
+    def prop_solved_supermeta_of_solved_any(self) -> float:
+        if self.num_solved_any == 0:
+            return 0.0
+        return self.num_solved_supermeta / self.num_solved_any
+
+    @property
+    def prop_solved_supermeta_secret_of_discovered_secrets(self) -> float:
+        if self.num_discovered_secrets == 0:
+            return 0.0
+        return self.num_solved_supermeta_secret / self.num_discovered_secrets
