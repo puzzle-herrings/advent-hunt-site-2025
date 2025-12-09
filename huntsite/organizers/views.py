@@ -15,7 +15,7 @@ from loguru import logger
 from huntsite.organizers.filters import OrganizerGuessFilter, OrganizerSolveFilter
 from huntsite.organizers.tables import OrganizerGuessTable, OrganizerSolveTable
 from huntsite.puzzles.models import Guess, GuessEvaluation, Puzzle, PuzzleType, Solve
-from huntsite.puzzles.services import puzzle_stats_calculate
+from huntsite.puzzles.services import puzzle_stats_calculate, team_stats_calculate
 from huntsite.users.models import PastTester, User
 from huntsite.users.utils import organizer_required
 
@@ -100,7 +100,10 @@ def organizer_dashboard_view(request):
             event="secret_meta_missing",
         )
 
+    team_stats = team_stats_calculate()
+
     context = {
+        "team_stats": team_stats,
         "puzzles": puzzles,
         "puzzle_stats_by_id": puzzle_stats_by_id,
         "solves_chart_data": json.dumps(solves_chart_data),

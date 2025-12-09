@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load custom_tags %}
+{% load static %}
 {% block title %}
   Secret Organizer Dashboard | {{ META_TITLE }}
 {% endblock title %}
@@ -19,52 +20,130 @@
           integrity="sha512-sN01iN/FB7CxcwWiE+BZUadk7T04QGhOJit1KBWJChZkdjvyxsS5tntVrMikgSYBIgvH+WH2ssKswk2e+aSQnQ=="
           crossorigin="anonymous"
           referrerpolicy="no-referrer"></script>
+  <link rel="stylesheet" href="{% static 'css/organizer_dashboard.css' %}">
 {% endblock header_extra %}
 {% block nav %}
   {% include "partials/navbar_organizer.html" %}
 {% endblock nav %}
 {% block content %}
   <h1 class="title is-1 block">Secret Hunt Organizer Dashboard 🤫</h1>
-  <table class="table is-striped is-narrow has-sticky-header block">
-    <thead>
-      <tr>
-        <th>Day</th>
-        <th>Puzzle</th>
-        <th>Solves</th>
-        <th>Secret Solves</th>
-        <th>Incorrect Guesses</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for puzzle in puzzles %}
-        {% with stats=puzzle_stats_by_id|dictget:puzzle.id %}
+  <div class="stats-container block">
+    <div>
+      <table class="table is-striped is-narrow has-sticky-header">
+        <thead>
           <tr>
-            <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
+            <th>Day</th>
+            <th>Puzzle</th>
+            <th>Solves</th>
+            <th>Secret Solves</th>
+            <th>Incorrect Guesses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for puzzle in puzzles %}
+            {% with stats=puzzle_stats_by_id|dictget:puzzle.id %}
+              <tr>
+                <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
+                <td>
+                  {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}<strong>{% endif %}
+                    <a href="{{ puzzle.get_absolute_url }}">{{ puzzle.title }}</a>
+                    {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}</strong>{% endif %}
+                </td>
+                <td class="has-text-centered">
+                  <span class="number">{{ stats.num_solves }}</span>
+                </td>
+                {% if puzzle.secret_answer %}
+                  <td class="has-text-centered">
+                    <span class="number">{{ stats.num_secret_solves }}</span>
+                  </td>
+                {% else %}
+                  <td class="has-text-centered">
+                    <span class="number">-</span>
+                  </td>
+                {% endif %}
+                <td class="has-text-centered">
+                  <span class="number">{{ stats.num_incorrect_guesses }}</span>
+                </td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <table class="table is-narrow block">
+        <tbody>
+          <tr>
+            <th scope="row">Total Teams Registered</th>
             <td>
-              {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}<strong>{% endif %}
-                <a href="{{ puzzle.get_absolute_url }}">{{ puzzle.title }}</a>
-                {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}</strong>{% endif %}
-            </td>
-            <td class="has-text-centered">
-              <span class="number">{{ stats.num_solves }}</span>
-            </td>
-            {% if puzzle.secret_answer %}
-              <td class="has-text-centered">
-                <span class="number">{{ stats.num_secret_solves }}</span>
-              </td>
-            {% else %}
-              <td class="has-text-centered">
-                <span class="number">-</span>
-              </td>
-            {% endif %}
-            <td class="has-text-centered">
-              <span class="number">{{ stats.num_incorrect_guesses }}</span>
+              <span class="number">{{ team_stats.num_registered }}</span>
             </td>
           </tr>
-        {% endwith %}
-      {% endfor %}
-    </tbody>
-  </table>
+          <tr>
+            <th scope="row">Teams with any Guess</th>
+            <td>
+              <span class="number">{{ team_stats.num_guessed_any }}</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Teams with any Solve</th>
+            <td>
+              <span class="number">{{ team_stats.num_solved_any }}</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Up-to-Date</th>
+            <td>
+              <span class="number">{{ team_stats.num_up_to_date }}</span>
+            </td>
+            <td>({{ team_stats.prop_up_to_date_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Discovered Secrets</th>
+            <td>
+              <span class="number">{{ team_stats.num_discovered_secrets }}</span>
+            </td>
+            <td>({{ team_stats.prop_discovered_secrets_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Unlocked Secret Meta</th>
+            <td>
+              <span class="number">{{ team_stats.num_unlocked_secret_meta }}</span>
+            </td>
+            <td>({{ team_stats.prop_unlocked_secret_meta_of_discovered_secrets|percent:0 }} of Discovered Secrets)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Solved Secret Meta</th>
+            <td>
+              <span class="number">{{ team_stats.num_solved_secret_meta }}</span>
+            </td>
+            <td>({{ team_stats.prop_solved_secret_meta_of_discovered_secrets|percent:0 }} of Discovered Secrets)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Unlocked Supermeta</th>
+            <td>
+              <span class="number">{{ team_stats.num_unlocked_supermeta }}</span>
+            </td>
+            <td>({{ team_stats.prop_unlocked_supermeta_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Solved Supermeta</th>
+            <td>
+              <span class="number">{{ team_stats.num_solved_supermeta }}</span>
+            </td>
+            <td>({{ team_stats.prop_solved_supermeta_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Solved Supermeta Secret</th>
+            <td>
+              <span class="number">{{ team_stats.num_solved_supermeta_secret }}</span>
+            </td>
+            <td>({{ team_stats.prop_solved_supermeta_secret_of_discovered_secrets|percent:0 }} of Discovered Secrets)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
   <h3 class="title is-3 block">Solves</h3>
   <div class="block is-flex">
     <div id="solves-vis"></div>
