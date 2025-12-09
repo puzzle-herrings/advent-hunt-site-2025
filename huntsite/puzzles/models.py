@@ -655,6 +655,7 @@ class TeamStats:
     num_guessed_any: int
     num_solved_any: int
     num_up_to_date: int
+    num_up_to_date_yesterday: int
     num_discovered_secrets: int
     num_unlocked_secret_meta: int
     num_solved_secret_meta: int
@@ -667,6 +668,12 @@ class TeamStats:
         if self.num_solved_any == 0:
             return 0.0
         return self.num_up_to_date / self.num_solved_any
+
+    @property
+    def prop_up_to_date_yesterday_of_solved_any(self) -> float:
+        if self.num_solved_any == 0:
+            return 0.0
+        return self.num_up_to_date_yesterday / self.num_solved_any
 
     @property
     def prop_discovered_secrets_of_solved_any(self) -> float:

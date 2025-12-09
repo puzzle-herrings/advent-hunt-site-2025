@@ -606,11 +606,17 @@ def team_stats_calculate() -> TeamStats:
         puzzle_type=PuzzleType.FEEDER,
         available_at__lt=now,
     )
+    available_feeders_yesterday = Puzzle.objects.filter(
+        puzzle_type=PuzzleType.FEEDER,
+        available_at__lt=now - timezone.timedelta(days=1),
+    )
     num_available_feeders = available_feeders.count()
+    num_available_feeders_yesterday = available_feeders_yesterday.count()
 
     if num_available_feeders == 0:
         # If nothing is available yet, everyone who’s a participant is up to date
         num_up_to_date = participants.count()
+        num_up_to_date_yesterday = num_up_to_date
     else:
         # Count how many available feeders each participant has solved (non-secret)
         participants_with_counts = participants.annotate(
@@ -624,10 +630,25 @@ def team_stats_calculate() -> TeamStats:
                 distinct=True,
             )
         )
+        participants_with_counts_yesterday = participants.annotate(
+            num_solved_feeders=Count(
+                "solves",
+                filter=Q(
+                    solves__is_secret=False,
+                    solves__puzzle__puzzle_type=PuzzleType.FEEDER,
+                    solves__puzzle__available_at__lt=now - timezone.timedelta(days=1),
+                ),
+                distinct=True,
+            )
+        )
 
         # Users whose solved-feeder count matches the number of available feeders
         num_up_to_date = participants_with_counts.filter(
             num_solved_feeders=num_available_feeders
+        ).count()
+        # Users whose solved-feeder count through yesterday matches the number of available feeders
+        num_up_to_date_yesterday = participants_with_counts_yesterday.filter(
+            num_solved_feeders=num_available_feeders_yesterday
         ).count()
 
     stats = TeamStats(
@@ -635,6 +656,7 @@ def team_stats_calculate() -> TeamStats:
         num_guessed_any=num_guessed_any,
         num_solved_any=num_solved_any,
         num_up_to_date=num_up_to_date,
+        num_up_to_date_yesterday=num_up_to_date_yesterday,
         num_discovered_secrets=agg_users["num_discovered_secrets"],
         num_unlocked_secret_meta=agg_users["num_unlocked_secret_meta"],
         num_solved_secret_meta=agg_users["num_solved_secret_meta"],

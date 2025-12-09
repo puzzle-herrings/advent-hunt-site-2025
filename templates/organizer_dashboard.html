@@ -99,6 +99,13 @@
             <td>({{ team_stats.prop_up_to_date_of_solved_any|percent:0 }} of any Solve)</td>
           </tr>
           <tr>
+            <th scope="row">Teams Up-to-Date (Yesterday)</th>
+            <td>
+              <span class="number">{{ team_stats.num_up_to_date_yesterday }}</span>
+            </td>
+            <td>({{ team_stats.prop_up_to_date_yesterday_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
             <th scope="row">Teams Discovered Secrets</th>
             <td>
               <span class="number">{{ team_stats.num_discovered_secrets }}</span>
