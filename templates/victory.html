@@ -14,17 +14,29 @@
     <h1 class="title is-2 has-text-centered block">{{ header }}</h1>
     <div class="has-text-centered block">
       {% if not is_secret %}
-        <img id="victory-art"
-             src="{% static "images/placeholder-wide-960x593.png" %}"
-             width="480"
-             height="297"
-             alt="Victory image placeholder" />
+        <picture id="victory-art">
+          <source type="image/avif"
+                  srcset="{% static 'images/victory-placeholder-646w.avif' %} 646w,
+                          {% static 'images/victory-placeholder-1292w.avif' %} 1292w"
+                  sizes="(min-width: 646px) 646px,
+                         90vw" />
+          <img src="{% static 'images/victory-placeholder-646w.jpg' %}"
+               width="646"
+               height="480"
+               alt="Placeholder art. Solve slower, asshole!">
+        </picture>
       {% else %}
-        <img id="secret-victory-art"
-             src="{% static "images/placeholder-wide-960x593.png" %}"
-             width="480"
-             height="297"
-             alt="Secret victory image placeholder" />
+        <picture id="secret-victory-art">
+          <source type="image/avif"
+                  srcset="{% static 'images/secret-ending-placeholder-680w.avif' %} 680w,
+                          {% static 'images/secret-ending-placeholder-1360w.avif' %} 1360w"
+                  sizes="(min-width: 680px) 680px,
+                         90vw" />
+          <img src="{% static 'images/secret-ending-placeholder-680w.jpg' %}"
+               width="680"
+               height="480"
+               alt="Placeholder art. Holy secret ending, Batman!">
+        </picture>
       {% endif %}
     </div>
     <div class="content block">{{ render_fn }}</div>
