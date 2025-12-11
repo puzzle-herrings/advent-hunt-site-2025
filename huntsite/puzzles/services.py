@@ -570,6 +570,11 @@ def team_stats_calculate() -> TeamStats:
             filter=Q(puzzle_state__has_secret_meta_solved=True),
             distinct=True,
         ),
+        num_solved_meta_any=Count(
+            "id",
+            filter=Q(puzzle_state__meta_solve_count__gt=0),
+            distinct=True,
+        ),
         num_unlocked_supermeta=Count(
             "id",
             filter=Q(puzzle_state__has_supermeta_unlocked=True),
@@ -655,13 +660,14 @@ def team_stats_calculate() -> TeamStats:
         num_registered=agg_users["num_registered"],
         num_guessed_any=num_guessed_any,
         num_solved_any=num_solved_any,
-        num_up_to_date=num_up_to_date,
         num_up_to_date_yesterday=num_up_to_date_yesterday,
+        num_up_to_date=num_up_to_date,
+        num_solved_meta_any=agg_users["num_solved_meta_any"],
+        num_unlocked_supermeta=agg_users["num_unlocked_supermeta"],
+        num_solved_supermeta=agg_users["num_solved_supermeta"],
         num_discovered_secrets=agg_users["num_discovered_secrets"],
         num_unlocked_secret_meta=agg_users["num_unlocked_secret_meta"],
         num_solved_secret_meta=agg_users["num_solved_secret_meta"],
-        num_unlocked_supermeta=agg_users["num_unlocked_supermeta"],
-        num_solved_supermeta=agg_users["num_solved_supermeta"],
         num_solved_supermeta_secret=agg_users["num_solved_supermeta_secret"],
     )
     return stats
