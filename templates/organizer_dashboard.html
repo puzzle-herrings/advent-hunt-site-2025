@@ -92,6 +92,13 @@
             </td>
           </tr>
           <tr>
+            <th scope="row">Teams Up-to-Date (Yesterday)</th>
+            <td>
+              <span class="number">{{ team_stats.num_up_to_date_yesterday }}</span>
+            </td>
+            <td>({{ team_stats.prop_up_to_date_yesterday_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
             <th scope="row">Teams Up-to-Date</th>
             <td>
               <span class="number">{{ team_stats.num_up_to_date }}</span>
@@ -99,11 +106,25 @@
             <td>({{ team_stats.prop_up_to_date_of_solved_any|percent:0 }} of any Solve)</td>
           </tr>
           <tr>
-            <th scope="row">Teams Up-to-Date (Yesterday)</th>
+            <th scope="row">Teams with any Meta Solve</th>
             <td>
-              <span class="number">{{ team_stats.num_up_to_date_yesterday }}</span>
+              <span class="number">{{ team_stats.num_solved_meta_any }}</span>
             </td>
-            <td>({{ team_stats.prop_up_to_date_yesterday_of_solved_any|percent:0 }} of any Solve)</td>
+            <td>({{ team_stats.prop_solved_meta_any_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Unlocked Supermeta</th>
+            <td>
+              <span class="number">{{ team_stats.num_unlocked_supermeta }}</span>
+            </td>
+            <td>({{ team_stats.prop_unlocked_supermeta_of_solved_any|percent:0 }} of any Solve)</td>
+          </tr>
+          <tr>
+            <th scope="row">Teams Solved Supermeta</th>
+            <td>
+              <span class="number">{{ team_stats.num_solved_supermeta }}</span>
+            </td>
+            <td>({{ team_stats.prop_solved_supermeta_of_solved_any|percent:0 }} of any Solve)</td>
           </tr>
           <tr>
             <th scope="row">Teams Discovered Secrets</th>
@@ -125,20 +146,6 @@
               <span class="number">{{ team_stats.num_solved_secret_meta }}</span>
             </td>
             <td>({{ team_stats.prop_solved_secret_meta_of_discovered_secrets|percent:0 }} of Discovered Secrets)</td>
-          </tr>
-          <tr>
-            <th scope="row">Teams Unlocked Supermeta</th>
-            <td>
-              <span class="number">{{ team_stats.num_unlocked_supermeta }}</span>
-            </td>
-            <td>({{ team_stats.prop_unlocked_supermeta_of_solved_any|percent:0 }} of any Solve)</td>
-          </tr>
-          <tr>
-            <th scope="row">Teams Solved Supermeta</th>
-            <td>
-              <span class="number">{{ team_stats.num_solved_supermeta }}</span>
-            </td>
-            <td>({{ team_stats.prop_solved_supermeta_of_solved_any|percent:0 }} of any Solve)</td>
           </tr>
           <tr>
             <th scope="row">Teams Solved Supermeta Secret</th>
