@@ -8,6 +8,9 @@
 {# djlint:on #}
 {% block header_extra %}
   <meta name="robots" content="noindex">
+  {% if not is_secret %}
+    <link rel="stylesheet" href="{% static 'css/victory.css' %}">
+  {% endif %}
 {% endblock header_extra %}
 {% block content %}
   <div class="container is-max-desktop">
@@ -16,14 +19,14 @@
       {% if not is_secret %}
         <picture id="victory-art">
           <source type="image/avif"
-                  srcset="{% static 'images/victory-placeholder-646w.avif' %} 646w,
-                          {% static 'images/victory-placeholder-1292w.avif' %} 1292w"
-                  sizes="(min-width: 646px) 646px,
-                         90vw" />
-          <img src="{% static 'images/victory-placeholder-646w.jpg' %}"
-               width="646"
+                  srcset="{% static 'images/victory-609w.avif' %} 609w,
+                          {% static 'images/victory-1219w.avif' %} 1219w"
+                  sizes="(min-width: 609px) 609px,
+                         100vw" />
+          <img src="{% static 'images/victory-609w.png' %}"
+               width="609"
                height="480"
-               alt="Placeholder art. Solve slower, asshole!">
+               alt="The four penguin leaders celebrating your victory!">
         </picture>
       {% else %}
         <picture id="secret-victory-art">
