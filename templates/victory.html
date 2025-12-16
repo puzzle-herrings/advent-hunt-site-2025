@@ -8,9 +8,6 @@
 {# djlint:on #}
 {% block header_extra %}
   <meta name="robots" content="noindex">
-  {% if not is_secret %}
-    <link rel="stylesheet" href="{% static 'css/victory.css' %}">
-  {% endif %}
 {% endblock header_extra %}
 {% block content %}
   <div class="container is-max-desktop">
