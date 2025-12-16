@@ -15,34 +15,37 @@
 {% block content %}
   <div class="container is-max-desktop">
     <h1 class="title is-2 has-text-centered block">{{ header }}</h1>
-    <div class="has-text-centered block">
-      {% if not is_secret %}
+    {% if not is_secret %}
+      <div class="has-text-centered block">
         <picture id="victory-art">
           <source type="image/avif"
                   srcset="{% static 'images/victory-609w.avif' %} 609w,
                           {% static 'images/victory-1219w.avif' %} 1219w"
-                  sizes="(min-width: 609px) 609px,
-                         100vw" />
+                  sizes="(max-width: 609px) 100vw,
+                         609px" />
           <img src="{% static 'images/victory-609w.png' %}"
                width="609"
                height="480"
                alt="The four penguin leaders celebrating your victory!">
         </picture>
-      {% else %}
+      </div>
+    {% endif %}
+    <div class="content block">{{ render_fn }}</div>
+    {% if is_secret %}
+      <div class="has-text-centered block">
         <picture id="secret-victory-art">
           <source type="image/avif"
-                  srcset="{% static 'images/secret-ending-placeholder-680w.avif' %} 680w,
-                          {% static 'images/secret-ending-placeholder-1360w.avif' %} 1360w"
-                  sizes="(min-width: 680px) 680px,
-                         90vw" />
-          <img src="{% static 'images/secret-ending-placeholder-680w.jpg' %}"
-               width="680"
-               height="480"
-               alt="Placeholder art. Holy secret ending, Batman!">
+                  srcset="{% static 'images/secret-ending-738w.avif' %} 738w,
+                          {% static 'images/secret-ending-1476w.avif' %} 1476w"
+                  sizes="(max-width: 738px) 100vw,
+                         738px" />
+          <img src="{% static 'images/secret-ending-738w.png' %}"
+               width="738"
+               height="420"
+               alt="A building with backlit windows. A tall figure with a cowl and flowing cape dashes towards another short figure with a beak-like nose, top hat, and umbrella.">
         </picture>
-      {% endif %}
-    </div>
-    <div class="content block">{{ render_fn }}</div>
+      </div>
+    {% endif %}
     <div class="columns is-centered">
       <div class="column is-two-thirds">
         <hr>
