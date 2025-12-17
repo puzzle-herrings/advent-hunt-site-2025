@@ -50,7 +50,7 @@
       <p id="team-count" class="block mb-2">
         <b>Total number of teams: {{ teams_count }}</b>
       </p>
-      <div class="block has-text-grey-dark is-flex">
+      <div class="has-text-grey-dark is-flex">
         <span class="mr-2"><i class="bi bi-info-circle"></i></span>
         <p>
           Teams are ranked by (solving the finale, number of metapuzzle solves, number of daily puzzle solves). Ties are displayed in an arbitrary order.
@@ -58,7 +58,7 @@
       </div>
       <div class="table-container">
         <table id="leaderboard"
-               class="table is-striped is-narrow has-sticky-header block">
+               class="table is-striped is-narrow has-sticky-header leaderboard-table">
           <thead>
             <tr>
               <th class="has-text-right">Rank</th>
@@ -164,7 +164,7 @@
            :aria-hidden="showTesters ? 'false' : 'true'"
            x-show="showTesters"
            x-cloak>
-        <div class="block has-text-grey-dark is-flex">
+        <div class="has-text-grey-dark is-flex">
           <span class="mr-2"><i class="bi bi-heart-fill"></i></span>
           <p>
             A huge thank you to all of our testsolvers that helped make this hunt possible! Since most of our testsolvers did not testsolve the full hunt, we have a separate board showing their progress. Puzzles that were testsolved are marked with <i class="bi bi-cloud"></i>.
@@ -172,7 +172,7 @@
         </div>
         <div class="table-container">
           <table id="tester-leaderboard"
-                 class="table is-striped is-narrow has-sticky-header block">
+                 class="table is-striped is-narrow has-sticky-header leaderboard-table">
             <thead>
               <tr>
                 <th>Team Name</th>
