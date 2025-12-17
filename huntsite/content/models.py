@@ -66,7 +66,7 @@ class UpdateEntry(models.Model):
 
     @property
     def slug(self):
-        return slugify(self.published_at.isoformat(), allow_unicode=False)
+        return slugify(self.published_at.strftime("%Y%m%d-%H%M%S"), allow_unicode=False)
 
     @mark_safe
     def render_content(self):
