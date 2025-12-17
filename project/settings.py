@@ -400,6 +400,7 @@ LOGIN_REDIRECT_URL = "puzzle_list"
 ACCOUNT_ADAPTER = "huntsite.users.adapter.AccountAdapter"
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "team_name*", "password1*", "password2*"]
 ACCOUNT_FORMS = {"signup": "huntsite.users.forms.SignupForm"}
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = env.bool("ALLAUTH_ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS", default=False)
 
 # Custom
 ACCOUNT_DISABLE_REGISTRATION = env.bool("ACCOUNT_DISABLE_REGISTRATION", default=False)
