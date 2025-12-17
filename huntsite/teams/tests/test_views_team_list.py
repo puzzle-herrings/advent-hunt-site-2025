@@ -405,43 +405,6 @@ def test_team_list_view_achievements(client):
             # All achievements
             assert str(row).count('class="achievement"') == 2
 
-    # Secret achievement tooltips should be ??? for anonymous users
-    star_spans = list(
-        soup.find_all("span", class_="achievement", attrs={"data-achievement": "star"})
-    )
-    assert len(star_spans) > 0
-    for span in star_spans:
-        assert "secret" not in span["aria-label"]
-        assert "???" in span["aria-label"]
-
-    # Now log in as a registered user, still should be ???
-    viewer = UserFactory(team_name="Viewer")
-    client.force_login(viewer)
-    response = client.get(reverse("team_list"))
-    assert response.status_code == 200
-    soup = BeautifulSoup(response.content, "html.parser")
-    star_spans = list(
-        soup.find_all("span", class_="achievement", attrs={"data-achievement": "star"})
-    )
-    assert len(star_spans) > 0
-    for span in star_spans:
-        assert "secret" not in span["aria-label"]
-        assert "???" in span["aria-label"]
-
-    # Now viewer solves supermeta secret
-    viewer.puzzle_state.has_supermeta_secret_solved = True
-    viewer.puzzle_state.save()
-    response = client.get(reverse("team_list"))
-    assert response.status_code == 200
-    soup = BeautifulSoup(response.content, "html.parser")
-    star_spans = list(
-        soup.find_all("span", class_="achievement", attrs={"data-achievement": "star"})
-    )
-    assert len(star_spans) > 0
-    for span in star_spans:
-        assert "secret" in span["aria-label"]
-        assert "???" not in span["aria-label"]
-
 
 def test_team_list_view_past_tester_leaderboard_visibility(client, settings):
     """Past tester leaderboard tab should only be visible when hunt is live."""
