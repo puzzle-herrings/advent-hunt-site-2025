@@ -11,7 +11,14 @@
   <h1 class="title is-1 block">Updates</h1>
   {% for entry in entries %}
     <div class="block update-entry">
-      <h2 class="title is-5">{% include "partials/timestamp.html" with value=entry.published_at %}</h2>
+      <h2 id="{{ entry.slug }}" class="title is-5">
+        {% include "partials/timestamp.html" with value=entry.published_at %}
+        <a class="permalink"
+           href="#{{ entry.slug }}"
+           aria-label="Link to this update entry">
+          <i class="bi bi-link-45deg" aria-hidden="true"></i>
+        </a>
+      </h2>
       <div class="content">{{ entry.render_content }}</div>
     </div>
   {% endfor %}
