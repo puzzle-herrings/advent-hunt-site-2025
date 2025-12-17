@@ -442,6 +442,33 @@ td .number {
     min-width: 5ch;
 }
 
+/* Header permalinks */
+h2 .permalink,
+h3 .permalink,
+h4 .permalink {
+  margin-left: 0.25em;
+  text-decoration: none;
+  opacity: 0;
+  color: hsl(0, 0%, 48%);
+}
+
+h2:hover .permalink,
+h2:focus-within .permalink,
+h3:hover .permalink,
+h3:focus-within .permalink,
+h4:hover .permalink,
+h4:focus-within .permalink {
+  opacity: 1;
+}
+
+h2 .permalink:focus-visible,
+h3 .permalink:focus-visible,
+h4 .permalink:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  opacity: 1;
+}
+
 /* Alpine.js x-cloak support */
 [x-cloak] { display: none !important; }
 

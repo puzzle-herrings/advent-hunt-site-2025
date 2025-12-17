@@ -3,6 +3,7 @@ import datetime
 from django.db import models
 from django.utils import timezone
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 import markdown
 from solo.models import SingletonModel
 
@@ -20,6 +21,10 @@ class AboutEntry(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def slug(self):
+        return slugify(self.title, allow_unicode=False)
 
     @mark_safe
     def render_content(self):
@@ -58,6 +63,10 @@ class UpdateEntry(models.Model):
 
     def __str__(self):
         return self.content[:64] + "..."
+
+    @property
+    def slug(self):
+        return slugify(self.published_at.isoformat(), allow_unicode=False)
 
     @mark_safe
     def render_content(self):
