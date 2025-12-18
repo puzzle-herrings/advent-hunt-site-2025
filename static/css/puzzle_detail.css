@@ -52,6 +52,8 @@ table.hints-table {
     margin-right: auto;
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
 }
 
 table.guess-list-table {
