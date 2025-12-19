@@ -11,10 +11,11 @@ from huntsite.users.models import User, normalize_team_name
 fake = Faker()
 
 
-_used_team_names = None
+_used_team_names: set[str] | None = None
 
 
-def _ensure_team_name_cache():
+# Note: not thread-safe; meant for serial use in tests only.
+def _ensure_team_name_cache() -> set[str]:
     global _used_team_names
     if _used_team_names is None:
         _used_team_names = set(User.objects.values_list("team_name_compare", flat=True))
@@ -26,7 +27,7 @@ def _team_name_text_factory() -> str:
     return f"{' '.join(word.title() for word in words)}"
 
 
-def unique_team_name_text_factory():
+def unique_team_name_text_factory() -> str:
     """Requires all users to be created via UserFactory for this to be correctly tracked."""
     used = _ensure_team_name_cache()
     base = _team_name_text_factory()
