@@ -36,6 +36,8 @@ def test_normalize_team_name():
 def test_team_name_validation():
     valid_name = "Valid Team Name"
     assert valid_name == validate_team_name(valid_name)
+    valid_name = "Peppermint Herrings 🎏"
+    assert valid_name == validate_team_name(valid_name)
 
     with pytest.raises(ValidationError):
         validate_team_name("Invalid\u200bName")  # Zero-width space
@@ -45,6 +47,12 @@ def test_team_name_validation():
 
     with pytest.raises(ValidationError):
         validate_team_name("Invalid\u0001Name")  # C0 control character
+
+    with pytest.raises(ValidationError):
+        validate_team_name("🎊 Invalid")  # Completion achievement character
+
+    with pytest.raises(ValidationError):
+        validate_team_name("Invalid ⭐")  # Secret ending achievement character
 
 
 def test_user_model_team_name_cleaning():

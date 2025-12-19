@@ -60,6 +60,27 @@ def is_banned_character(char):
     return False
 
 
+ACHIEVEMENT_CHARACTERS = (
+    "🎊",
+    "⭐",
+)
+
+
+def validate_team_name(value: str) -> str:
+    value = unicodedata.normalize("NFC", value)
+    # Check for banned unicode characters
+    banned_chars = [f"U+{ord(c):04X}" for c in value if is_banned_character(c)]
+    # Check for banned characters reserved for achievements
+    for achieve_char in ACHIEVEMENT_CHARACTERS:
+        if achieve_char in value:
+            banned_chars.append(achieve_char)
+    if banned_chars:
+        raise ValidationError(
+            f"Team name contains disallowed characters: {', '.join(banned_chars)}"
+        )
+    return value
+
+
 SPACE_CODEPOINTS = (
     0x00A0,  # NO-BREAK SPACE
     0x1680,  # OGHAM SPACE MARK
@@ -92,16 +113,6 @@ def normalize_team_name(value: str) -> tuple[str, str]:
     compare_key = value.casefold()
     compare_key = " ".join(compare_key.split())  # Collapse all whitespace to single spaces
     return value, compare_key
-
-
-def validate_team_name(value: str) -> str:
-    value = unicodedata.normalize("NFC", value)
-    banned_chars = [f"U+{ord(c):04X}" for c in value if is_banned_character(c)]
-    if banned_chars:
-        raise ValidationError(
-            f"Team name contains disallowed characters: {', '.join(banned_chars)}"
-        )
-    return value
 
 
 class User(AbstractUser):
