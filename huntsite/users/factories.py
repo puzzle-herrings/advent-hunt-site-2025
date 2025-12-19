@@ -27,6 +27,7 @@ def _team_name_text_factory() -> str:
 
 
 def unique_team_name_text_factory():
+    """Requires all users to be created via UserFactory for this to be correctly tracked."""
     used = _ensure_team_name_cache()
     base = _team_name_text_factory()
     name, compare_key = normalize_team_name(base)
