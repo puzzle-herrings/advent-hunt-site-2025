@@ -6,13 +6,37 @@ import factory
 from faker import Faker
 
 from huntsite.puzzles.signals import create_user_puzzle_state
+from huntsite.users.models import User, normalize_team_name
 
 fake = Faker()
 
 
-def team_name_text_factory() -> str:
-    nb = random.randint(1, 3)
-    return " ".join(fake.unique.word() for _ in range(nb)).title()
+_used_team_names = None
+
+
+def _ensure_team_name_cache():
+    global _used_team_names
+    if _used_team_names is None:
+        _used_team_names = set(User.objects.values_list("team_name_compare", flat=True))
+    return _used_team_names
+
+
+def _team_name_text_factory() -> str:
+    words = fake.words(nb=random.randint(1, 3))
+    return f"{' '.join(word.title() for word in words)}"
+
+
+def unique_team_name_text_factory():
+    used = _ensure_team_name_cache()
+    base = _team_name_text_factory()
+    name, compare_key = normalize_team_name(base)
+    suffix = 2
+    while compare_key in used:
+        name = f"{base} ({suffix})"
+        name, compare_key = normalize_team_name(name)
+        suffix += 1
+    used.add(compare_key)
+    return name
 
 
 def team_members_text_factory() -> str:
@@ -32,7 +56,7 @@ class UserFactory(factory.django.DjangoModelFactory):
     username = factory.Sequence(lambda n: f"user{n}")
     email = factory.Faker("email")
 
-    team_name = factory.LazyFunction(team_name_text_factory)
+    team_name = factory.LazyFunction(unique_team_name_text_factory)
     profile = factory.RelatedFactory("huntsite.users.factories.TeamProfileFactory", "user")
 
     @factory.post_generation
