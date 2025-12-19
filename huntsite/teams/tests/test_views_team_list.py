@@ -255,15 +255,15 @@ def test_team_list_view_expected_solves(client):
     assert len(leaderboard_data) == 3
 
     assert leaderboard_data[0].team == team1
-    assert leaderboard_data[0].solved_ids == [puzzle2.id, meta1.id, supermeta.id]
+    assert leaderboard_data[0].solved_ids == {puzzle2.id, meta1.id, supermeta.id}
     assert leaderboard_data[0].rank == 1
 
     assert leaderboard_data[1].team == team2
-    assert leaderboard_data[1].solved_ids == [puzzle2.id, puzzle3.id, meta1.id, meta2.id]
+    assert leaderboard_data[1].solved_ids == {puzzle2.id, puzzle3.id, meta1.id, meta2.id}
     assert leaderboard_data[1].rank == 2
 
     assert leaderboard_data[2].team == team3
-    assert leaderboard_data[2].solved_ids == []
+    assert leaderboard_data[2].solved_ids == set()
     assert leaderboard_data[2].rank == 3
 
 
