@@ -106,7 +106,7 @@ class RankEntry(NamedTuple):
 
 class LeaderboardEntry(NamedTuple):
     team: User
-    solved_ids: set[int]
+    solved_ids: list[int]
     key: Any
     rank: int | None
     feeder_solve_count: int = 0
@@ -139,8 +139,8 @@ def _calculate_ranks(
 
 class PastTesterLeaderboardEntry(NamedTuple):
     team: PastTester
-    solved_ids: set[int]
-    testsolved_ids: set[int]
+    solved_ids: list[int]
+    testsolved_ids: list[int]
     meta_solve_count: int
     tested_meta_count: int
     tested_supermeta: bool
@@ -187,12 +187,12 @@ def team_list(request):
     ## Calculate leaderboard ranking
 
     # Collect solve data
-    solves_by_team = defaultdict(set)
+    solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
     meta_solve_count_by_team = defaultdict(int)
     supermeta_solves_by_team = defaultdict(bool)
     for solve in solves:
-        solves_by_team[solve.user_id].add(solve.puzzle_id)
+        solves_by_team[solve.user_id].append(solve.puzzle_id)
         if solve.puzzle_type == puzzle_models.PuzzleType.FEEDER:
             feeder_solve_count_by_team[solve.user_id] += 1
         elif solve.puzzle_type == puzzle_models.PuzzleType.META:
@@ -254,17 +254,17 @@ def team_list(request):
     past_tester_testsolves = puzzle_models.Testsolve.objects.annotate(
         puzzle_type=F("puzzle__puzzle_type")
     ).all()
-    past_tester_solves_by_team = defaultdict(set)
+    past_tester_solves_by_team = defaultdict(list)
     past_tester_meta_solve_count_by_team = defaultdict(int)
     for solve in past_tester_solves:
-        past_tester_solves_by_team[solve.user_id].add(solve.puzzle_id)
+        past_tester_solves_by_team[solve.user_id].append(solve.puzzle_id)
         if solve.puzzle_type == puzzle_models.PuzzleType.META:
             past_tester_meta_solve_count_by_team[solve.user_id] += 1
-    past_tester_testsolves_by_team = defaultdict(set)
+    past_tester_testsolves_by_team = defaultdict(list)
     past_tester_tested_meta_count_by_team = defaultdict(int)
     past_tester_tested_supermeta_by_team = defaultdict(bool)
     for testsolve in past_tester_testsolves:
-        past_tester_testsolves_by_team[testsolve.user_id].add(testsolve.puzzle_id)
+        past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
         if testsolve.puzzle_type == puzzle_models.PuzzleType.META:
             past_tester_tested_meta_count_by_team[testsolve.user_id] += 1
         if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
@@ -312,15 +312,15 @@ class PuzzleEntryVisibility(StrEnum):
 
 class SecretLeaderboardEntry(NamedTuple):
     team: User
-    solved_ids: set[int]
+    solved_ids: list[int]
     key: Any
     rank: int | None
 
 
 class PastTesterSecretLeaderboardEntry(NamedTuple):
     team: PastTester
-    solved_ids: set[int]
-    testsolved_ids: set[int]
+    solved_ids: list[int]
+    testsolved_ids: list[int]
     tested_supermeta: bool
 
 
@@ -395,12 +395,12 @@ def secret_content(request):
     ## Calculate leaderboard ranking
 
     # Collect solve data
-    solves_by_team = defaultdict(set)
+    solves_by_team = defaultdict(list)
     feeder_solve_count_by_team = defaultdict(int)
     secret_meta_solves_by_team = defaultdict(bool)
     supermeta_solves_by_team = defaultdict(bool)
     for solve in solves:
-        solves_by_team[solve.user_id].add(solve.puzzle_id)
+        solves_by_team[solve.user_id].append(solve.puzzle_id)
         if solve.puzzle_type == puzzle_models.PuzzleType.FEEDER:
             feeder_solve_count_by_team[solve.user_id] += 1
         elif solve.puzzle_type == puzzle_models.PuzzleType.SECRET_META:
@@ -519,13 +519,13 @@ def secret_content(request):
         puzzle_type=F("puzzle__puzzle_type")
     ).all()
     # Collect solve data
-    past_tester_solves_by_team = defaultdict(set)
+    past_tester_solves_by_team = defaultdict(list)
     for solve in past_tester_solves:
-        past_tester_solves_by_team[solve.user_id].add(solve.puzzle_id)
-    past_tester_testsolves_by_team = defaultdict(set)
+        past_tester_solves_by_team[solve.user_id].append(solve.puzzle_id)
+    past_tester_testsolves_by_team = defaultdict(list)
     past_tester_tested_supermeta_by_team = defaultdict(bool)
     for testsolve in past_tester_testsolves:
-        past_tester_testsolves_by_team[testsolve.user_id].add(testsolve.puzzle_id)
+        past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
         if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
             past_tester_tested_supermeta_by_team[testsolve.user_id] = True
     past_tester_leaderboard_data_dict = dict(
@@ -596,7 +596,7 @@ def secret_content(request):
         "should_reveal_ranks": should_reveal_ranks,
         "leaderboard_data_dict": leaderboard_data_dict,
         "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
-        "user_solves": solves_by_team.get(request.user.id, set()),
+        "user_solves": solves_by_team.get(request.user.id, []),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
 
