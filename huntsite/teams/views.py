@@ -4,7 +4,7 @@ import random
 from typing import Any, Callable, NamedTuple, Sequence
 
 from django.conf import settings
-from django.db.models import F, Max, Prefetch, Q
+from django.db.models import Max, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
@@ -161,13 +161,13 @@ def team_list(request):
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
-    solves = (
+    solve_rows = (
         puzzle_models.Solve.objects.filter(include_users)
         # Exclude secret solves
         .exclude(is_secret=True)
         # Exclude non-standard puzzles
         .filter(puzzle__puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES)
-        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+        .values_list("user_id", "puzzle_id", "puzzle__puzzle_type")
     )
     puzzles = puzzle_models.Puzzle.objects.filter(
         puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES
@@ -191,17 +191,16 @@ def team_list(request):
     feeder_solve_count_by_team = defaultdict(int)
     meta_solve_count_by_team = defaultdict(int)
     supermeta_solves_by_team = defaultdict(bool)
-    for solve in solves:
-        solves_by_team[solve.user_id].append(solve.puzzle_id)
-        if solve.puzzle_type == puzzle_models.PuzzleType.FEEDER:
-            feeder_solve_count_by_team[solve.user_id] += 1
-        elif solve.puzzle_type == puzzle_models.PuzzleType.META:
-            meta_solve_count_by_team[solve.user_id] += 1
-        elif solve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
-            supermeta_solves_by_team[solve.user_id] = True
+    for user_id, puzzle_id, puzzle_type in solve_rows:
+        solves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.FEEDER:
+            feeder_solve_count_by_team[user_id] += 1
+        elif puzzle_type == puzzle_models.PuzzleType.META:
+            meta_solve_count_by_team[user_id] += 1
+        elif puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            supermeta_solves_by_team[user_id] = True
         else:
-            # This shouldn't happen, so raise error
-            raise ValueError(f"Unexpected puzzle type: {solve.puzzle.title}, {solve.puzzle_type}")
+            raise ValueError(f"Unexpected puzzle type {puzzle_type} for puzzle ID {puzzle_id}")
 
     def _rank_key(team):
         return (
@@ -243,32 +242,32 @@ def team_list(request):
 
     ## Past Tester leaderboard
     past_testers = PastTester.objects.with_puzzle_state().all()
-    past_tester_solves = (
+    past_tester_solve_rows = (
         puzzle_models.Solve.objects.filter(user__was_tester=True)
         # Exclude secret solves
         .exclude(is_secret=True)
         # Exclude non-standard puzzles
         .filter(puzzle__puzzle_type__in=puzzle_models.STANDARD_PUZZLE_TYPES)
-        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+        .values_list("user_id", "puzzle_id", "puzzle__puzzle_type")
     )
-    past_tester_testsolves = puzzle_models.Testsolve.objects.annotate(
-        puzzle_type=F("puzzle__puzzle_type")
-    ).all()
+    past_tester_testsolve_rows = puzzle_models.Testsolve.objects.values_list(
+        "user_id", "puzzle_id", "puzzle__puzzle_type"
+    )
     past_tester_solves_by_team = defaultdict(list)
     past_tester_meta_solve_count_by_team = defaultdict(int)
-    for solve in past_tester_solves:
-        past_tester_solves_by_team[solve.user_id].append(solve.puzzle_id)
-        if solve.puzzle_type == puzzle_models.PuzzleType.META:
-            past_tester_meta_solve_count_by_team[solve.user_id] += 1
+    for user_id, puzzle_id, puzzle_type in past_tester_solve_rows:
+        past_tester_solves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.META:
+            past_tester_meta_solve_count_by_team[user_id] += 1
     past_tester_testsolves_by_team = defaultdict(list)
     past_tester_tested_meta_count_by_team = defaultdict(int)
     past_tester_tested_supermeta_by_team = defaultdict(bool)
-    for testsolve in past_tester_testsolves:
-        past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
-        if testsolve.puzzle_type == puzzle_models.PuzzleType.META:
-            past_tester_tested_meta_count_by_team[testsolve.user_id] += 1
-        if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
-            past_tester_tested_supermeta_by_team[testsolve.user_id] = True
+    for user_id, puzzle_id, puzzle_type in past_tester_testsolve_rows:
+        past_tester_testsolves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.META:
+            past_tester_tested_meta_count_by_team[user_id] += 1
+        if puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            past_tester_tested_supermeta_by_team[user_id] = True
     past_tester_leaderboard_data = sorted(
         (
             PastTesterLeaderboardEntry(
@@ -360,16 +359,13 @@ def secret_content(request):
     if request.user.is_authenticated:
         include_users |= Q(user=request.user)  # or is current user
 
-    solves = (
-        puzzle_models.Solve.objects.filter(include_users)
-        .filter(
-            # Is secret answer solve
-            Q(is_secret=True)
-            # OR is solve for the secret meta
-            | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
-        )
-        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+    solves = puzzle_models.Solve.objects.filter(include_users).filter(
+        # Is secret answer solve
+        Q(is_secret=True)
+        # OR is solve for the secret meta
+        | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
     )
+    solve_rows = solves.values_list("user_id", "puzzle_id", "puzzle__puzzle_type")
 
     # Get teams
     teams = (
@@ -399,17 +395,16 @@ def secret_content(request):
     feeder_solve_count_by_team = defaultdict(int)
     secret_meta_solves_by_team = defaultdict(bool)
     supermeta_solves_by_team = defaultdict(bool)
-    for solve in solves:
-        solves_by_team[solve.user_id].append(solve.puzzle_id)
-        if solve.puzzle_type == puzzle_models.PuzzleType.FEEDER:
-            feeder_solve_count_by_team[solve.user_id] += 1
-        elif solve.puzzle_type == puzzle_models.PuzzleType.SECRET_META:
-            secret_meta_solves_by_team[solve.user_id] = True
-        elif solve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
-            supermeta_solves_by_team[solve.user_id] = True
+    for user_id, puzzle_id, puzzle_type in solve_rows:
+        solves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.FEEDER:
+            feeder_solve_count_by_team[user_id] += 1
+        elif puzzle_type == puzzle_models.PuzzleType.SECRET_META:
+            secret_meta_solves_by_team[user_id] = True
+        elif puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            supermeta_solves_by_team[user_id] = True
         else:
-            # This shouldn't happen, so raise error
-            raise ValueError(f"Unexpected puzzle type: {solve.puzzle.title}, {solve.puzzle_type}")
+            raise ValueError(f"Unexpected puzzle type {puzzle_type} for puzzle ID {puzzle_id}")
 
     def _rank_key(team):
         if should_reveal_ranks:
@@ -502,32 +497,31 @@ def secret_content(request):
     story_content = StoryContent.get_solo()
 
     ## Past Tester leaderboard
-    past_tester_solves = (
-        puzzle_models.Solve.objects.filter(user__was_tester=True)
-        .filter(
-            # Is secret answer solve
-            Q(is_secret=True)
-            # OR is solve for the secret meta
-            | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
-        )
-        .annotate(puzzle_type=F("puzzle__puzzle_type"))
+    past_tester_solves = puzzle_models.Solve.objects.filter(user__was_tester=True).filter(
+        # Is secret answer solve
+        Q(is_secret=True)
+        # OR is solve for the secret meta
+        | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+    )
+    past_tester_solve_rows = past_tester_solves.values_list(
+        "user_id", "puzzle_id", "puzzle__puzzle_type"
     )
     past_testers = (
         PastTester.objects.filter(solves__in=past_tester_solves).distinct().with_puzzle_state()
     )
-    past_tester_testsolves = puzzle_models.Testsolve.objects.annotate(
-        puzzle_type=F("puzzle__puzzle_type")
-    ).all()
+    past_tester_testsolve_rows = puzzle_models.Testsolve.objects.values_list(
+        "user_id", "puzzle_id", "puzzle__puzzle_type"
+    )
     # Collect solve data
     past_tester_solves_by_team = defaultdict(list)
-    for solve in past_tester_solves:
-        past_tester_solves_by_team[solve.user_id].append(solve.puzzle_id)
+    for user_id, puzzle_id, _ in past_tester_solve_rows:
+        past_tester_solves_by_team[user_id].append(puzzle_id)
     past_tester_testsolves_by_team = defaultdict(list)
     past_tester_tested_supermeta_by_team = defaultdict(bool)
-    for testsolve in past_tester_testsolves:
-        past_tester_testsolves_by_team[testsolve.user_id].append(testsolve.puzzle_id)
-        if testsolve.puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
-            past_tester_tested_supermeta_by_team[testsolve.user_id] = True
+    for user_id, puzzle_id, puzzle_type in past_tester_testsolve_rows:
+        past_tester_testsolves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            past_tester_tested_supermeta_by_team[user_id] = True
     past_tester_leaderboard_data_dict = dict(
         sorted(
             (
