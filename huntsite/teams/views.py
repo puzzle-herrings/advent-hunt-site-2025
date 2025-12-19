@@ -106,7 +106,7 @@ class RankEntry(NamedTuple):
 
 class LeaderboardEntry(NamedTuple):
     team: User
-    solved_ids: list[int]
+    solved_ids: set[int]
     key: Any
     rank: int | None
     feeder_solve_count: int = 0
@@ -139,8 +139,8 @@ def _calculate_ranks(
 
 class PastTesterLeaderboardEntry(NamedTuple):
     team: PastTester
-    solved_ids: list[int]
-    testsolved_ids: list[int]
+    solved_ids: set[int]
+    testsolved_ids: set[int]
     meta_solve_count: int
     tested_meta_count: int
     tested_supermeta: bool
@@ -225,7 +225,7 @@ def team_list(request):
         (
             LeaderboardEntry(
                 team=team,
-                solved_ids=solves_by_team[team.id],
+                solved_ids=set(solves_by_team[team.id]),
                 key=ranks_data[team.id].key,
                 rank=ranks_data[team.id].rank,
                 feeder_solve_count=feeder_solve_count_by_team[team.id],
@@ -273,9 +273,9 @@ def team_list(request):
         (
             PastTesterLeaderboardEntry(
                 team=team,
-                solved_ids=past_tester_solves_by_team[team.id],
+                solved_ids=set(past_tester_solves_by_team[team.id]),
                 meta_solve_count=past_tester_meta_solve_count_by_team[team.id],
-                testsolved_ids=past_tester_testsolves_by_team[team.id],
+                testsolved_ids=set(past_tester_testsolves_by_team[team.id]),
                 tested_meta_count=past_tester_tested_meta_count_by_team[team.id],
                 tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
             )
@@ -312,15 +312,15 @@ class PuzzleEntryVisibility(StrEnum):
 
 class SecretLeaderboardEntry(NamedTuple):
     team: User
-    solved_ids: list[int]
+    solved_ids: set[int]
     key: Any
     rank: int | None
 
 
 class PastTesterSecretLeaderboardEntry(NamedTuple):
     team: PastTester
-    solved_ids: list[int]
-    testsolved_ids: list[int]
+    solved_ids: set[int]
+    testsolved_ids: set[int]
     tested_supermeta: bool
 
 
@@ -439,7 +439,7 @@ def secret_content(request):
                     team.id,
                     SecretLeaderboardEntry(
                         team=team,
-                        solved_ids=solves_by_team[team.id],
+                        solved_ids=set(solves_by_team[team.id]),
                         key=ranks_data[team.id].key,
                         rank=ranks_data[team.id].rank,
                     ),
@@ -535,8 +535,8 @@ def secret_content(request):
                     team.id,
                     PastTesterSecretLeaderboardEntry(
                         team=team,
-                        solved_ids=past_tester_solves_by_team[team.id],
-                        testsolved_ids=past_tester_testsolves_by_team[team.id],
+                        solved_ids=set(past_tester_solves_by_team[team.id]),
+                        testsolved_ids=set(past_tester_testsolves_by_team[team.id]),
                         tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
                     ),
                 )
@@ -596,7 +596,7 @@ def secret_content(request):
         "should_reveal_ranks": should_reveal_ranks,
         "leaderboard_data_dict": leaderboard_data_dict,
         "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
-        "user_solves": solves_by_team.get(request.user.id, []),
+        "user_solves": set(solves_by_team.get(request.user.id, set())),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
 
