@@ -35,6 +35,7 @@ class Command(BaseCommand):
             action="store",
             dest="day_offset",
             default=18,
+            type=int,
             help=(
                 "How many days to offset the start of the hunt relative to now. 0 offset means"
                 "puzzle day 1 is released now."
@@ -45,6 +46,7 @@ class Command(BaseCommand):
             action="store",
             dest="num_users",
             default=50,
+            type=int,
             help=("Number of regular users to create."),
         )
 
