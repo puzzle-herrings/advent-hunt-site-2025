@@ -596,7 +596,7 @@ def secret_content(request):
         "should_reveal_ranks": should_reveal_ranks,
         "leaderboard_data_dict": leaderboard_data_dict,
         "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
-        "user_solves": set(solves_by_team.get(request.user.id, set())),
+        "user_solves": set(solves_by_team.get(request.user.id, [])),
         "has_solved_supermeta_secret": supermeta_solves_by_team.get(request.user.id, False),
     }
 
