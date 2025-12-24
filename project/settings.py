@@ -569,8 +569,11 @@ else:
     logger.info("Hunt state is not yet live.")
 
 ## Announcement message
-if ANNOUNCEMENT_MESSAGE := env("ANNOUNCEMENT_MESSAGE", default=None):
-    logger.info("Announcement message active: " + ANNOUNCEMENT_MESSAGE)
+if DEPLOY_ENVIRONMENT == DeployEnvironment.TEST:
+    ANNOUNCEMENT_MESSAGE = None
+else:
+    if ANNOUNCEMENT_MESSAGE := env("ANNOUNCEMENT_MESSAGE", default=None):
+        logger.info("Announcement message active: " + ANNOUNCEMENT_MESSAGE)
 
 ## Discord Server Link
 if DISCORD_SERVER_LINK := env("DISCORD_SERVER_LINK", default=None):
