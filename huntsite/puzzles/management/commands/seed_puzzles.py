@@ -117,7 +117,15 @@ class Command(BaseCommand):
                 "pdf_url": "https://storage.adventhunt.com/PLACEHOLDER.pdf",
                 "icon": "❗",
                 "pre_story_content": "This is the pre-story content for the Supermeta.",
-                "post_story_content": "This is the post-story content for the Supermeta.",
+                "auto_unlock_at": datetime(
+                    year=2025,
+                    month=12,
+                    day=29,
+                    hour=11,
+                    minute=0,
+                    second=0,
+                    tzinfo=timezone.utc,
+                ),
             }
             puzzle, was_created = Puzzle.objects.get_or_create(
                 puzzle_type=PuzzleType.SUPERMETA,
