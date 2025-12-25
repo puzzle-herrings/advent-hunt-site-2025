@@ -195,3 +195,24 @@ def test_discord_server_link(settings):
     assert response.context.get("DISCORD_SERVER_LINK")
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.find("a", attrs={"id": "navbar-discord"})
+
+
+def test_post_hunt_survey_redirect(client, settings):
+    settings.POST_HUNT_SURVEY_URL = "https://example.com/survey"
+
+    # Anonymous user should be redirected to login
+    response = client.get(reverse("post_hunt_survey_redirect"))
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("account_login"))
+
+    # Logged in user should be redirected to survey URL
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("post_hunt_survey_redirect"))
+    assert response.status_code == 302
+    assert response["Location"] == settings.POST_HUNT_SURVEY_URL
+
+    # If no survey URL is set, should return 404
+    settings.POST_HUNT_SURVEY_URL = ""
+    response = client.get(reverse("post_hunt_survey_redirect"))
+    assert response.status_code == 404

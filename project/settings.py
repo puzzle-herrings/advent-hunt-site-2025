@@ -581,6 +581,9 @@ if DISCORD_SERVER_LINK := env("DISCORD_SERVER_LINK", default=None):
 if DISCORD_SECRET_SERVER_LINK := env("DISCORD_SECRET_SERVER_LINK", default=None):
     logger.info("Discord secret server link active: " + DISCORD_SECRET_SERVER_LINK)
 
+## Post-hunt Survey
+if POST_HUNT_SURVEY_URL := env("POST_HUNT_SURVEY_URL", default=None):
+    logger.info("Post-hunt survey URL: " + POST_HUNT_SURVEY_URL)
 
 ## Attributions page
 ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)
