@@ -213,6 +213,27 @@ def test_post_hunt_survey_redirect(client, settings):
     assert response["Location"] == settings.POST_HUNT_SURVEY_URL
 
     # If no survey URL is set, should return 404
-    settings.POST_HUNT_SURVEY_URL = ""
+    settings.POST_HUNT_SURVEY_URL = None
     response = client.get(reverse("post_hunt_survey_redirect"))
+    assert response.status_code == 404
+
+
+def test_bravo_nominations_redirect(client, settings):
+    settings.BRAVO_NOMINATIONS_LINK = "https://example.com/bravo"
+
+    # Anonymous user should be redirected to login
+    response = client.get(reverse("bravo_nominations_redirect"))
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("account_login"))
+
+    # Logged in user should be redirected to bravo nomination link
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("bravo_nominations_redirect"))
+    assert response.status_code == 302
+    assert response["Location"] == settings.BRAVO_NOMINATIONS_LINK
+
+    # If no bravo nomination link is set, should return 404
+    settings.BRAVO_NOMINATIONS_LINK = None
+    response = client.get(reverse("bravo_nominations_redirect"))
     assert response.status_code == 404
