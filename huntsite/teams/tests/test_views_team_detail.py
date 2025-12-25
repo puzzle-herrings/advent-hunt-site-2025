@@ -557,7 +557,7 @@ def test_team_detail_view_supermeta_solves(settings):
         assert supermeta.symbol in solve_table_body.text
         assert supermeta.title in solve_table_body.text
 
-    # Now hunt is ended, everyone  see symbol and title
+    # Now hunt is ended, everyone can see symbol and title
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
 
