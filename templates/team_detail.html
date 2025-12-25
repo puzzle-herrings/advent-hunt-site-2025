@@ -109,7 +109,7 @@
                   <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
                 {% elif solve.puzzle.is_meta %}
                   Metapuzzle
-                {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
+                {% elif solve.puzzle.is_supermeta and not solve.puzzle.is_visible %}
                   Finale
                 {% elif solve.puzzle.is_feeder and not solve.puzzle.is_visible %}
                   Puzzle

@@ -543,13 +543,27 @@ def test_team_detail_view_supermeta_solves(settings):
         assert supermeta.symbol in solve_table_body.text
         assert supermeta.title in solve_table_body.text
 
-    # Now hunt is ended, can now see symbol and title
+    # Supermeta is auto-unlocked, now everyone can see it
+    supermeta.auto_unlock_at = timezone.now() - timezone.timedelta(days=1)
+    supermeta.save()
+    for client in (anon_client, viewer_client, team_client, unlocked_viewer_client):
+        response = client.get(reverse("team_detail", args=[team.pk]))
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        solve_table_body = soup.find("table", class_="solves").find("tbody")
+        # Expect one supermeta entry that has symbol and title link shown
+        rows = solve_table_body.find_all("tr")
+        assert len(rows) == 1
+        assert supermeta.symbol in solve_table_body.text
+        assert supermeta.title in solve_table_body.text
+
+    # Now hunt is ended, everyone  see symbol and title
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=4)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=2)
 
     viewer_client.logout()
     viewer_client.force_login(viewer)
-    for client in (anon_client, viewer_client):
+    for client in (anon_client, viewer_client, team_client, unlocked_viewer_client):
         response = client.get(reverse("team_detail", args=[team.pk]))
         assert response.status_code == 200
         soup = BeautifulSoup(response.content, "html.parser")
