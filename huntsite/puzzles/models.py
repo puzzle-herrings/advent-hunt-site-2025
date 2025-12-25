@@ -174,7 +174,7 @@ class Puzzle(models.Model):
     # Meta, Secret Meta, Supermeta fields
     _META_REQUIRED_FIELDS = ("meta_index", "icon", "pre_story_content", "post_story_content")
     _SECRET_META_REQUIRED_FIELDS = ("icon", "pre_story_content", "post_story_content")
-    _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content")
+    _SUPERMETA_REQUIRED_FIELDS = ("icon", "pre_story_content", "auto_unlock_at")
     meta_index = models.PositiveSmallIntegerField(
         blank=True,
         null=True,
@@ -184,6 +184,7 @@ class Puzzle(models.Model):
     icon = models.CharField(max_length=255, blank=True)
     pre_story_content = models.TextField(blank=True)
     post_story_content = models.TextField(blank=True)
+    auto_unlock_at = models.DateTimeField(blank=True, null=True)
 
     # Model Managers
     objects = PuzzleQuerySet.as_manager()

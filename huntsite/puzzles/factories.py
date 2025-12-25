@@ -114,6 +114,7 @@ class SuperMetaPuzzleFactory(PuzzleFactory):
     icon = factory.Faker("emoji")
     secret_answer = factory.LazyFunction(answer_text_factory)
     pre_story_content = factory.Faker("paragraph", nb_sentences=4)
+    auto_unlock_at = factory.LazyFunction(lambda: timezone.now() + timezone.timedelta(days=29))
 
 
 class CannedHintFactory(factory.django.DjangoModelFactory):
