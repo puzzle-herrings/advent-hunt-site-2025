@@ -1,8 +1,10 @@
 from textwrap import dedent
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponse, HttpResponseRedirect
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.templatetags.static import static
 from django.views.decorators.http import require_POST, require_safe
@@ -88,3 +90,12 @@ def time_travel_reset(request):
     response = HttpResponse("Traveling through time...")
     response["HX-Refresh"] = "true"
     return response
+
+
+@login_required
+@require_safe
+def post_hunt_survey_redirect(request):
+    """View that redirects to the post-hunt survey."""
+    if not settings.POST_HUNT_SURVEY_URL:
+        raise Http404
+    return HttpResponseRedirect(settings.POST_HUNT_SURVEY_URL)
