@@ -58,8 +58,8 @@ coverage:
 createsuperuser:
     uv run manage.py createsuperuser --noinput
 
-demo-data:
-    uv run manage.py create_demo_data
+demo-data *args:
+    uv run manage.py create_demo_data {{args}}
 
 seed-puzzles:
     uv run manage.py seed_puzzles
