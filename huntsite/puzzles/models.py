@@ -37,6 +37,11 @@ class PuzzleQuerySet(models.QuerySet):
             q |= Q(puzzle_type=PuzzleType.SECRET_META)
         if has_supermeta_unlocked:
             q |= Q(puzzle_type=PuzzleType.SUPERMETA)
+        else:
+            q |= Q(
+                puzzle_type=PuzzleType.SUPERMETA,
+                auto_unlock_at__lte=as_of,
+            )
 
         return q
 

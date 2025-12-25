@@ -235,6 +235,33 @@ def test_puzzle_detail_supermeta_visibility(client):
     assert supermeta.title in response.content.decode()
 
 
+def test_puzzle_detail_supermeta_visibility_auto_unlocked(client):
+    """Puzzle detail page for supermeta should be visible if auto-unlocked."""
+    supermeta = SuperMetaPuzzleFactory(auto_unlock_at=timezone.now() + timezone.timedelta(days=1))
+
+    user = UserFactory()
+    client.force_login(user)
+
+    # Regular user cannot see supermeta puzzle before unlocking and before auto-unlock time
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 404
+
+    supermeta.auto_unlock_at = timezone.now() - timezone.timedelta(minutes=1)
+    supermeta.save()
+
+    # Can see supermeta puzzle after auto-unlock time
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+    # Unlocking via normal way shouldn't break anything
+    supermeta_unlock(user)
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+
 def test_puzzle_detail_supermeta_visibility_tester(client):
     """Puzzle detail page for supermeta should only be visible to tester if unlocked."""
     supermeta = SuperMetaPuzzleFactory()

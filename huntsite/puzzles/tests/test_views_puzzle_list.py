@@ -181,6 +181,41 @@ def test_puzzle_list_view_supermeta(client, settings):
     assert list_row.find("a")
 
 
+def test_puzzle_list_view_supermeta_auto_unlock(client, settings):
+    unlock_time = timezone.now() - timezone.timedelta(hours=1)
+    supermeta = SuperMetaPuzzleFactory(auto_unlock_at=unlock_time)
+
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    # Anonymous user: supermeta should be displayed as available in calendar and list table
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "available" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+
+    list_row = soup.find(id="list-row-supermeta")
+    assert supermeta.title in list_row.text
+    assert list_row.find("a")
+
+    # Logged in user: supermeta should be displayed as available in calendar and list table
+    user = UserFactory()
+    client.force_login(user)
+    response = client.get(reverse("puzzle_list"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    calendar_cell = soup.find(id="calendar-cell-supermeta")
+    assert "available" in calendar_cell.find("div").attrs.get("class")
+    assert supermeta.title in calendar_cell.text
+
+    list_row = soup.find(id="list-row-supermeta")
+    assert supermeta.title in list_row.text
+    assert list_row.find("a")
+
+
 def test_puzzle_list_view_secret_meta(client, settings):
     secret_meta = SecretMetaPuzzleFactory()
 

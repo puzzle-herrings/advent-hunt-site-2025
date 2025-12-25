@@ -283,7 +283,7 @@
                 {% if puzzle.is_visible or hunt_state == HuntState.LIVE and puzzle.is_supermeta %}
                   <tr id="list-row-{{ puzzle.natural_key_slug }}">
                     <td scope="row" class="has-text-right">
-                      {% if puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
+                      {% if puzzle.is_supermeta and not puzzle.is_visible %}
                         <div class="has-text-centered">{{ puzzle.symbol_spoilerfree }}</div>
                       {% else %}
                         {{ puzzle.symbol }}
