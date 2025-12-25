@@ -582,16 +582,8 @@ if DISCORD_SECRET_SERVER_LINK := env("DISCORD_SECRET_SERVER_LINK", default=None)
     logger.info("Discord secret server link active: " + DISCORD_SECRET_SERVER_LINK)
 
 ## Post-hunt Survey
-if POST_HUNT_SURVEY_URL := env("POST_HUNT_SURVEY_URL", default=""):
+if POST_HUNT_SURVEY_URL := env("POST_HUNT_SURVEY_URL", default=None):
     logger.info("Post-hunt survey URL: " + POST_HUNT_SURVEY_URL)
-if POST_HUNT_SURVEY_NOTIFICATION_ENABLED := env.bool(
-    "POST_HUNT_SURVEY_NOTIFICATION_ENABLED", default=False
-):
-    if not POST_HUNT_SURVEY_URL:
-        raise ValueError(
-            "POST_HUNT_SURVEY_NOTIFICATION_ENABLED is True but POST_HUNT_SURVEY_URL is not set."
-        )
-    logger.info("Post-hunt survey notification is ENABLED.")
 
 ## Attributions page
 ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)
