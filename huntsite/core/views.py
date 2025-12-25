@@ -103,8 +103,8 @@ def post_hunt_survey_redirect(request):
 
 @login_required
 @require_safe
-def bravo_nomination_redirect(request):
+def bravo_nominations_redirect(request):
     """View that redirects to the bravo nomination link."""
-    if not settings.BRAVO_NOMINATION_LINK:
+    if not settings.BRAVO_NOMINATIONS_LINK:
         raise Http404
-    return HttpResponseRedirect(settings.BRAVO_NOMINATION_LINK)
+    return HttpResponseRedirect(settings.BRAVO_NOMINATIONS_LINK)

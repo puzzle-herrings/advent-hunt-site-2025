@@ -33,4 +33,9 @@ urlpatterns = [
     path("time_travel/set/", views.time_travel_set, name="time_travel_set"),
     path("time_travel/reset/", views.time_travel_reset, name="time_travel_reset"),
     path("post-hunt-survey/", views.post_hunt_survey_redirect, name="post_hunt_survey_redirect"),
+    path(
+        "bravo-nominations-redirect/",
+        views.bravo_nominations_redirect,
+        name="bravo_nominations_redirect",
+    ),
 ]

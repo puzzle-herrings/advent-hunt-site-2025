@@ -586,8 +586,8 @@ if POST_HUNT_SURVEY_URL := env("POST_HUNT_SURVEY_URL", default=None):
     logger.info("Post-hunt survey URL: " + POST_HUNT_SURVEY_URL)
 
 ## Bravo Nomination Link
-if BRAVO_NOMINATION_LINK := env("BRAVO_NOMINATION_LINK", default=None):
-    logger.info("Bravo nomination link active: " + BRAVO_NOMINATION_LINK)
+if BRAVO_NOMINATIONS_LINK := env("BRAVO_NOMINATIONS_LINK", default=None):
+    logger.info("Bravo nominations link active: " + BRAVO_NOMINATIONS_LINK)
 
 ## Attributions page
 ATTRIBUTIONS_PAGE_ENABLED = env.bool("ATTRIBUTIONS_PAGE_ENABLED", default=False)
