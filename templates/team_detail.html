@@ -96,7 +96,7 @@
                   {{ solve.puzzle.symbol }}
                 {% elif solve.puzzle.is_meta %}
                   {{ solve.puzzle.symbol_spoilerfree }}
-                {% elif solve.puzzle.is_supermeta and not request.user.puzzle_state.has_supermeta_unlocked %}
+                {% elif solve.puzzle.is_supermeta and not solve.puzzle.is_visible %}
                   {{ solve.puzzle.symbol_spoilerfree }}
                 {% elif solve.puzzle.is_feeder and not solve.puzzle.is_visible %}
                   <i class="bi bi-calendar"></i>

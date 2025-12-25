@@ -84,6 +84,8 @@
                 <th class="has-text-centered">
                   {% if request.user.puzzle_state.has_supermeta_unlocked %}
                     {{ supermeta.symbol }}
+                  {% elif supermeta.auto_unlock_at and effective_now >= supermeta.auto_unlock_at %}
+                    {{ supermeta.symbol }}
                   {% else %}
                     {{ supermeta.symbol_spoilerfree }}
                   {% endif %}
