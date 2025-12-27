@@ -17,6 +17,10 @@ class UserQuerySet(models.QuerySet):
     def with_puzzle_state(self):
         return self.select_related("puzzle_state")
 
+    def filter_participants(self):
+        """Filter to only active participant users."""
+        return self.filter(is_participant=True)
+
     def filter_participants_or_user(self, user):
         """Filter to only active participant users and self."""
         if user.is_authenticated:
