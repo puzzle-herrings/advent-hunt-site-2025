@@ -285,8 +285,6 @@ def test_puzzle_list_view_hunt_ended(client, settings):
     assert response.status_code == 200
     assert len(re.findall("3 solves", response.content.decode())) == 1
     assert len(re.findall("0 solves", response.content.decode())) == 3
-    assert len(re.findall("6 incorrect guesses", response.content.decode())) == 1
-    assert len(re.findall("0 incorrect guesses", response.content.decode())) == 3
 
 
 def test_puzzle_list_view_story(client, settings):

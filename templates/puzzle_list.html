@@ -38,7 +38,13 @@
     {# djlint:off #}
     class="box
             is-flex is-justify-content-start is-align-items-center is-flex-direction-column
-            {% if puzzle.is_solved or puzzle.is_secret_solved %}solved{% else %}available{% endif %}
+            {% if hunt_state >= HuntState.ENDED %}
+              available
+            {% elif puzzle.is_solved or puzzle.is_secret_solved %}
+              solved
+            {% else %}
+              available
+            {% endif %}
             {% if not puzzle.is_feeder %}meta{% endif %}
             "
     {# djlint:on #}
@@ -54,20 +60,22 @@
     <p class="puzzle-name block">
       <a href="{{ puzzle.get_absolute_url }}" rel="nofollow">{{ puzzle.title }}</a>
     </p>
-    <div class="answers-section block">
-      <p class="puzzle-answer block">
-        {% if puzzle.is_solved %}
-          ✅ <span class="answer">{{ puzzle.answer }}</span>
-        {% else %}
-          <span class="answer">?</span>
-        {% endif %}
-      </p>
-      {% if puzzle.is_secret_solved %}
+    {% if hunt_state < HuntState.ENDED %}
+      <div class="answers-section block">
         <p class="puzzle-answer block">
-          🔍 <span class="answer">{{ puzzle.secret_answer }}</span>
+          {% if puzzle.is_solved %}
+            ✅ <span class="answer">{{ puzzle.answer }}</span>
+          {% else %}
+            <span class="answer">?</span>
+          {% endif %}
         </p>
-      {% endif %}
-    </div>
+        {% if puzzle.is_secret_solved %}
+          <p class="puzzle-answer block">
+            🔍 <span class="answer">{{ puzzle.secret_answer }}</span>
+          </p>
+        {% endif %}
+      </div>
+    {% endif %}
     {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
       <div class="meta-icon">{{ puzzle.symbol }}</div>
     {% endif %}
@@ -311,27 +319,32 @@
                         </a>
                       {% endif %}
                     </td>
-                    <td>
-                      {# djlint:off #}
-                      {% if puzzle.is_solved %}<div class="is-flex"><span class="mr-2">✅</span> <p><span class="answer ml-0 mr-0">{{ puzzle.answer }}</span></p></div>{% endif %}
-                      {# djlint:on #}
-                    </td>
                     {% if hunt_state >= HuntState.ENDED %}
                       {% with stats=puzzle_stats_by_id|dictget:puzzle.id %}
                         <td align="right" class="has-text-grey">{{ stats.num_solves }} solves</td>
-                        <td align="right" class="has-text-grey">{{ stats.num_incorrect_guesses }} incorrect guesses</td>
                       {% endwith %}
+                    {% else %}
+                      <td>
+                        {% if puzzle.is_solved %}
+                          <div class="is-flex">
+                            <span class="mr-2">✅</span>
+                            <p>
+                              <span class="answer ml-0 mr-0">{{ puzzle.answer }}</span>
+                            </p>
+                          </div>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if puzzle.is_secret_solved %}
+                          <div class="is-flex">
+                            <span class="mr-2">🔍</span>
+                            <p>
+                              <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
+                            </p>
+                          </div>
+                        {% endif %}
+                      </td>
                     {% endif %}
-                    <td>
-                      {% if puzzle.is_secret_solved %}
-                        <div class="is-flex">
-                          <span class="mr-2">🔍</span>
-                          <p>
-                            <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
-                          </p>
-                        </div>
-                      {% endif %}
-                    </td>
                   </tr>
                 {% endif %}
               {% endfor %}
