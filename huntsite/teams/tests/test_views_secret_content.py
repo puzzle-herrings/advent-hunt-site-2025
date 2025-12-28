@@ -17,6 +17,7 @@ from huntsite.puzzles.services import (
     secrets_mark_discovered,
     supermeta_unlock,
 )
+import huntsite.teams.views as team_views
 from huntsite.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -682,10 +683,6 @@ def test_secret_content_view_leaderboard_ranking(client, settings):
 def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
     """Non-participant users should see themselves on leaderboard."""
 
-    # Hunt ended so that ranks show up
-    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
-    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
-
     team1 = UserFactory(team_name="Team 1")
     team2 = UserFactory(team_name="Team 2")
     team3 = UserFactory(team_name="Team 3")
@@ -695,10 +692,18 @@ def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
     admin = UserFactory(team_name="Team Admin", is_staff=True)
 
     feeders = [
-        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(5)
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(7)
     ]
-    SecretMetaPuzzleFactory()
-    SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+    secret_meta = SecretMetaPuzzleFactory()
+    super_meta = SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    # Nonparticipants have solved all feeders, secret meta, and supermeta secret
+    # They should be able to see rankings
+    for user in (tester, supertester, organizer, admin):
+        for puzzle in feeders:
+            guess_submit(puzzle=puzzle, user=user, guess_text=puzzle.secret_answer)
+        guess_submit(puzzle=secret_meta, user=user, guess_text=secret_meta.answer)
+        guess_submit(puzzle=super_meta, user=user, guess_text=super_meta.secret_answer)
 
     # Team 2 has solved 5 feeders
     for i in range(5):
@@ -706,10 +711,6 @@ def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
     # Team 3 has solved 4 feeders
     for i in range(4):
         guess_submit(puzzle=feeders[i], user=team3, guess_text=feeders[i].secret_answer)
-    # Nonparticipants have solved 3 feeders
-    for i in range(3):
-        for user in (tester, supertester, organizer, admin):
-            guess_submit(puzzle=feeders[i], user=user, guess_text=feeders[i].secret_answer)
     # Team 1 has solved 2 feeders
     for i in range(2):
         guess_submit(puzzle=feeders[i], user=team1, guess_text=feeders[i].secret_answer)
@@ -723,19 +724,19 @@ def test_secret_content_view_nonparticipant_sees_themselves(client, settings):
         leaderboard = soup.find("table", id="secret-leaderboard")
         tbody = leaderboard.find("tbody")
         rows = tbody.find_all("tr")
-        # Team 2 row
-        rank, team_name = rows[0].find_all("td")[:2]
-        assert team_name.text.strip() == "Team 2"
-        assert rank.text.strip() == "1"
-        # Team 3 row
-        rank, team_name = rows[1].find_all("td")[:2]
-        assert team_name.text.strip() == "Team 3"
-        assert rank.text.strip() == "2"
         # Nonparticipant row
-        rank, team_name = rows[2].find_all("td")[:2]
+        rank, team_name = rows[0].find_all("td")[:2]
         assert user.team_name in team_name.text.strip()
         assert team_name.find("span", attrs={"data-is-tester": True})  # Shows invisible indicator
         assert rank.text.strip() == "–"
+        # Team 2 row
+        rank, team_name = rows[1].find_all("td")[:2]
+        assert team_name.text.strip() == "Team 2"
+        assert rank.text.strip() == "1"
+        # Team 3 row
+        rank, team_name = rows[2].find_all("td")[:2]
+        assert team_name.text.strip() == "Team 3"
+        assert rank.text.strip() == "2"
         # Team 1 row
         rank, team_name = rows[3].find_all("td")[:2]
         assert team_name.text.strip() == "Team 1"
@@ -1091,3 +1092,83 @@ def test_secret_content_view_leaderboard_hide_teams_only_hidden_solves(client):
     assert past_tester3.id not in tester_row_ids
     assert past_tester4.id in tester_row_ids
     assert past_tester5.id in tester_row_ids
+
+
+def test_secret_content_view_dispatch(client, settings, mocker):
+    """Test that secret content view dispatches correctly based on hunt state."""
+    team = UserFactory(team_name="Team 1")
+    secrets_mark_discovered(team)
+    client.force_login(team)
+    FeederPuzzleFactory(answer="ANSWER", secret_answer="SECRET ANSWER")
+    SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
+    SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+
+    live_view_spy = mocker.spy(team_views, "_secret_content")
+    post_hunt_view_spy = mocker.spy(team_views, "_secret_content_post_hunt")
+
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
+
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert live_view_spy.call_count == 1
+    assert post_hunt_view_spy.call_count == 0
+
+    live_view_spy.reset_mock()
+    post_hunt_view_spy.reset_mock()
+
+    # Hunt is over
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    assert live_view_spy.call_count == 0
+    assert post_hunt_view_spy.call_count == 1
+
+
+def test_secret_content_post_hunt_view_correct_puzzles(client, settings):
+    """Post-hunt secret content view shows correct puzzles."""
+    team = UserFactory(team_name="Team 1")
+    secrets_mark_discovered(team)
+    client.force_login(team)
+
+    secret_feeders = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(3)
+    ]
+    # Extra normal feeders, shouldn't show up
+    [
+        FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=i))
+        for i in range(2)
+    ]
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    # Hunt is over
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    # Check puzzle list
+    puzzle_list_table = soup.find("table", id="puzzle-list")
+    assert [row["data-row-vis"] for row in puzzle_list_table.find_all("tr")] == [
+        puzzle.natural_key_slug for puzzle in secret_feeders + [secret_meta, supermeta]
+    ]
+
+    # Check leaderboard
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    assert [
+        header["data-col-vis"]
+        for header in leaderboard.find_all("th", attrs={"data-col-vis": True})
+    ] == [puzzle.natural_key_slug for puzzle in secret_feeders + [secret_meta, supermeta]]
+
+    # Check testsolver leaderboard
+    tester_leaderboard = soup.find("table", id="tester-secret-leaderboard")
+    assert [
+        header["data-col-vis"]
+        for header in tester_leaderboard.find_all("th", attrs={"data-col-vis": True})
+    ] == [puzzle.natural_key_slug for puzzle in secret_feeders + [secret_meta, supermeta]]
