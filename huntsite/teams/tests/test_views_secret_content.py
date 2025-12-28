@@ -1172,3 +1172,61 @@ def test_secret_content_post_hunt_view_correct_puzzles(client, settings):
         header["data-col-vis"]
         for header in tester_leaderboard.find_all("th", attrs={"data-col-vis": True})
     ] == [puzzle.natural_key_slug for puzzle in secret_feeders + [secret_meta, supermeta]]
+
+
+def test_secret_content_post_hunt_view_correct_teams(client, settings):
+    """Post-hunt secret content view shows correct teams on leaderboard."""
+    team1 = UserFactory(team_name="Team 1")
+    team2 = UserFactory(team_name="Team 2")
+    team3 = UserFactory(team_name="Team 3")
+    tester = UserFactory(team_name="Team Test", is_tester=True)
+    was_tester = UserFactory(team_name="Team WasTester", was_tester=True)
+    supertester = UserFactory(team_name="Team Supertester", is_superuser=True)
+    organizer = UserFactory(team_name="Team Organizer", is_organizer=True)
+    admin = UserFactory(team_name="Team Admin", is_staff=True)
+    deactivated = UserFactory(team_name="Team Deactivated", is_active=False)
+
+    secret_feeders = [
+        FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(3)
+    ]
+    SecretMetaPuzzleFactory()
+    SuperMetaPuzzleFactory(secret_answer="SUPER SECRET ANSWER")
+
+    for team in (
+        team1,
+        team2,
+        team3,
+        tester,
+        was_tester,
+        supertester,
+        organizer,
+        admin,
+        deactivated,
+    ):
+        # Each team solves a feeder secret answer
+        guess_submit(
+            puzzle=secret_feeders[0], user=team, guess_text=secret_feeders[0].secret_answer
+        )
+
+    # Hunt is over
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    client.force_login(team1)
+    response = client.get(reverse("secret_content"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+
+    # Check participant leaderboard
+    leaderboard = soup.find("table", id="secret-leaderboard")
+    tbody = leaderboard.find("tbody")
+    rows = tbody.find_all("tr")
+    assert {row["data-user-id"] for row in rows} == {
+        str(team.id) for team in (team1, team2, team3)
+    }
+
+    # Check tester leaderboard
+    tester_leaderboard = soup.find("table", id="tester-secret-leaderboard")
+    tester_tbody = tester_leaderboard.find("tbody")
+    tester_rows = tester_tbody.find_all("tr")
+    assert {row["data-user-id"] for row in tester_rows} == {str(was_tester.id)}
