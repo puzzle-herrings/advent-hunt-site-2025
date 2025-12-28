@@ -15,6 +15,7 @@ from loguru import logger
 from huntsite.content.models import StoryContent
 from huntsite.core.enums import HuntState
 from huntsite.puzzles import models as puzzle_models
+from huntsite.puzzles.services import puzzle_stats_calculate
 from huntsite.users.models import PastTester, User
 from huntsite.users.utils import is_organizer
 
@@ -645,6 +646,9 @@ def _secret_content_post_hunt(request):
     ).first()
     puzzles = list(feeder_puzzles) + [secret_meta_puzzle, supermeta_puzzle]
 
+    # Get puzzle stats
+    puzzle_stats_by_id = puzzle_stats_calculate(puzzles)
+
     ## Calculate leaderboard ranking
 
     # Collect solve data
@@ -743,6 +747,7 @@ def _secret_content_post_hunt(request):
         "story_content": story_content,
         "puzzles": puzzles,
         "secret_meta_puzzle": secret_meta_puzzle,
+        "puzzle_stats_by_id": puzzle_stats_by_id,
         "leaderboard_data_dict": leaderboard_data_dict,
         "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
     }

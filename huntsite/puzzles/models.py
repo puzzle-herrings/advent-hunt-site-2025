@@ -654,6 +654,12 @@ class PuzzleStats:
     num_any_solves: int
     num_incorrect_guesses: int
 
+    @property
+    def secret_conversion_rate(self) -> float:
+        if self.num_any_solves == 0:
+            return 0.0
+        return self.num_secret_solves / self.num_any_solves
+
 
 @dataclass(frozen=True)
 class TeamStats:
