@@ -15,6 +15,7 @@ from loguru import logger
 from huntsite.content.models import StoryContent
 from huntsite.core.enums import HuntState
 from huntsite.puzzles import models as puzzle_models
+from huntsite.puzzles.services import puzzle_stats_calculate
 from huntsite.users.models import PastTester, User
 from huntsite.users.utils import is_organizer
 
@@ -325,6 +326,14 @@ class PastTesterSecretLeaderboardEntry(NamedTuple):
 
 @require_safe
 def secret_content(request):
+    if request.hunt_state < HuntState.ENDED:
+        return _secret_content(request)
+    else:
+        return _secret_content_post_hunt(request)
+
+
+@require_safe
+def _secret_content(request):
     """View to display the secret content page."""
 
     has_discovered_secrets = (
@@ -599,3 +608,147 @@ def secret_content(request):
         context["DISCORD_SECRET_SERVER_LINK"] = settings.DISCORD_SECRET_SERVER_LINK
 
     return TemplateResponse(request, "secret_content.html", context)
+
+
+def _secret_content_post_hunt(request):
+    ## Query data
+
+    # Users to include in solve query
+    include_users = Q(user__is_participant=True)  # Is a participant
+
+    solves = puzzle_models.Solve.objects.filter(include_users).filter(
+        # Is secret answer solve
+        Q(is_secret=True)
+        # OR is solve for the secret meta
+        | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+    )
+    solve_rows = solves.values_list("user_id", "puzzle_id", "puzzle__puzzle_type")
+
+    # Get teams
+    teams = (
+        User.objects.filter_participants()
+        .with_puzzle_state()
+        .filter(solves__in=solves)
+        .distinct()
+        .order_by("id")
+    )
+
+    # Get puzzles
+    feeder_puzzles = puzzle_models.Puzzle.objects.filter(
+        puzzle_type=puzzle_models.PuzzleType.FEEDER,
+        secret_answer__gt="",
+    )
+    secret_meta_puzzle = puzzle_models.Puzzle.objects.filter(
+        puzzle_type=puzzle_models.PuzzleType.SECRET_META
+    ).first()
+    supermeta_puzzle = puzzle_models.Puzzle.objects.filter(
+        puzzle_type=puzzle_models.PuzzleType.SUPERMETA
+    ).first()
+    puzzles = list(feeder_puzzles) + [secret_meta_puzzle, supermeta_puzzle]
+
+    # Get puzzle stats
+    puzzle_stats_by_id = puzzle_stats_calculate(puzzles)
+
+    ## Calculate leaderboard ranking
+
+    # Collect solve data
+    solves_by_team = defaultdict(list)
+    feeder_solve_count_by_team = defaultdict(int)
+    secret_meta_solves_by_team = defaultdict(bool)
+    supermeta_solves_by_team = defaultdict(bool)
+    for user_id, puzzle_id, puzzle_type in solve_rows:
+        solves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.FEEDER:
+            feeder_solve_count_by_team[user_id] += 1
+        elif puzzle_type == puzzle_models.PuzzleType.SECRET_META:
+            secret_meta_solves_by_team[user_id] = True
+        elif puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            supermeta_solves_by_team[user_id] = True
+        else:
+            raise ValueError(f"Unexpected puzzle type {puzzle_type} for puzzle ID {puzzle_id}")
+
+    def _rank_key(team):
+        # Convert all to int for sorting in JavaScript
+        return (
+            # Solved supermeta secret
+            int(not supermeta_solves_by_team[team.id]),  # False < True
+            # Solved secret meta
+            int(not secret_meta_solves_by_team[team.id]),  # False < True
+            # Feeder secret solves
+            -feeder_solve_count_by_team[team.id],
+        )
+
+    ranks_data = _calculate_ranks(
+        teams,
+        _rank_key,
+        exclude_id=request.user.id
+        if (request.user.is_authenticated and not request.user.is_participant)
+        else None,
+    )
+
+    leaderboard_data_dict = {
+        team.id: SecretLeaderboardEntry(
+            team=team,
+            solved_ids=set(solves_by_team[team.id]),
+            key=ranks_data[team.id].key,
+            rank=ranks_data[team.id].rank,
+        )
+        for team in teams
+    }
+
+    ## Story content ##
+    story_content = StoryContent.get_solo()
+
+    ## Past Tester leaderboard
+    past_tester_solves = puzzle_models.Solve.objects.filter(user__was_tester=True).filter(
+        # Is secret answer solve
+        Q(is_secret=True)
+        # OR is solve for the secret meta
+        | Q(puzzle__puzzle_type=puzzle_models.PuzzleType.SECRET_META)
+    )
+    past_tester_solve_rows = past_tester_solves.values_list(
+        "user_id", "puzzle_id", "puzzle__puzzle_type"
+    )
+    past_testers = (
+        PastTester.objects.filter(solves__in=past_tester_solves).distinct().with_puzzle_state()
+    )
+    past_tester_testsolve_rows = puzzle_models.Testsolve.objects.values_list(
+        "user_id", "puzzle_id", "puzzle__puzzle_type"
+    )
+    # Collect solve data
+    past_tester_solves_by_team = defaultdict(list)
+    for user_id, puzzle_id, _ in past_tester_solve_rows:
+        past_tester_solves_by_team[user_id].append(puzzle_id)
+    past_tester_testsolves_by_team = defaultdict(list)
+    past_tester_tested_supermeta_by_team = defaultdict(bool)
+    for user_id, puzzle_id, puzzle_type in past_tester_testsolve_rows:
+        past_tester_testsolves_by_team[user_id].append(puzzle_id)
+        if puzzle_type == puzzle_models.PuzzleType.SUPERMETA:
+            past_tester_tested_supermeta_by_team[user_id] = True
+    past_tester_leaderboard_data_dict = dict(
+        sorted(
+            (
+                (
+                    team.id,
+                    PastTesterSecretLeaderboardEntry(
+                        team=team,
+                        solved_ids=set(past_tester_solves_by_team[team.id]),
+                        testsolved_ids=set(past_tester_testsolves_by_team[team.id]),
+                        tested_supermeta=past_tester_tested_supermeta_by_team[team.id],
+                    ),
+                )
+                for team in past_testers
+            ),
+            key=lambda entry_tuple: entry_tuple[1].team.team_name,
+        )
+    )
+
+    context = {
+        "story_content": story_content,
+        "puzzles": puzzles,
+        "secret_meta_puzzle": secret_meta_puzzle,
+        "puzzle_stats_by_id": puzzle_stats_by_id,
+        "leaderboard_data_dict": leaderboard_data_dict,
+        "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
+    }
+    return TemplateResponse(request, "secret_content_post_hunt.html", context)
