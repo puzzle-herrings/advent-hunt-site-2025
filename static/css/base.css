@@ -405,14 +405,17 @@ footer.footer {
 /* Spoiler tag */
 
 .spoiler {
+    color: var(--bulma-strong-color);
     background-color: var(--bulma-strong-color);
 }
 
 .spoiler:hover {
+    color: inherit;
     background-color: var(--sky-blue);
 }
 
 .spoiler.scheme-background:hover {
+    color: inherit;
     background-color: var(--bulma-scheme-main);
 }
 
