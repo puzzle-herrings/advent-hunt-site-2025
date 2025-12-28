@@ -1138,7 +1138,7 @@ def test_secret_content_post_hunt_view_correct_puzzles(client, settings):
         FeederPuzzleFactory(secret_answer=f"SECRET ANSWER {ascii_uppercase[i]}") for i in range(3)
     ]
     # Extra normal feeders, shouldn't show up
-    [
+    _ = [
         FeederPuzzleFactory(available_at=timezone.now() + timezone.timedelta(days=i))
         for i in range(2)
     ]
