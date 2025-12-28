@@ -668,7 +668,7 @@ def _secret_content_post_hunt(request):
             raise ValueError(f"Unexpected puzzle type {puzzle_type} for puzzle ID {puzzle_id}")
 
     def _rank_key(team):
-        # Covert all to int for sorting in Javascript
+        # Convert all to int for sorting in JavaScript
         return (
             # Solved supermeta secret
             int(not supermeta_solves_by_team[team.id]),  # False < True
