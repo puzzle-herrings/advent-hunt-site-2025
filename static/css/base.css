@@ -430,7 +430,9 @@ th.spoiler-cell::after, td.spoiler-cell::after {
     left: 0;
     width: 100%;
     height: 100%;
+    padding: inherit;
     background-color: var(--bulma-strong-color);
+    background-clip: content-box;
     pointer-events: none;
     z-index: 1000;
 }
