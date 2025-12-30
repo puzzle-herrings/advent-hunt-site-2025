@@ -259,7 +259,7 @@ def side_quest_dashboard_view(request):
                 is_secret=True,
             )
             .values("user")
-            .annotate(count=Count("user"))
+            .annotate(count=Count("id"))
         )
     }
 
