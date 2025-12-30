@@ -24,8 +24,12 @@
         <td class="has-text-centered">
           <a href="{{ entry.guesses_url }}">View <i class="bi bi-box-arrow-up-right"></i></a>
         </td>
-        <td class="has-text-right">{{ entry.feeder_solve_count }} / {{ total_secret_feeders }}</td>
-        <td class="has-text-right">{{ entry.intermediate_guesses_count }} / {{ total_intermediate_answers }}</td>
+        <td class="has-text-right">
+          {{ entry.feeder_solve_count }} <span class="has-text-grey">/ {{ total_secret_feeders }}</span>
+        </td>
+        <td class="has-text-right">
+          {{ entry.intermediate_guesses_count }} <span class="has-text-grey">/ {{ total_intermediate_answers }}</span>
+        </td>
         <td class="has-text-centered">{{ entry.has_solved|yesno:"✅," }}</td>
         {% if entry.latest_guess_timestamp %}
           <td align="right" class="nowrap">
