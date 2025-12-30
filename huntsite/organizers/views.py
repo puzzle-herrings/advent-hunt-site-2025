@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import datetime
 import json
 
-from django.db.models import Max
+from django.db.models import Count, Max
 from django.http import QueryDict
 from django.shortcuts import render
 from django.urls import reverse
@@ -199,6 +199,7 @@ class OrganizerGuessListView(OrganizerTableViewMixin, SingleTableMixin, FilterVi
 @dataclass
 class SideQuestDashboardEntry:
     team: User
+    feeder_solve_count: int
     intermediate_guesses: list[Guess]
     intermediate_guesses_count: int
     latest_guess_timestamp: datetime.datetime | None
@@ -249,6 +250,19 @@ def side_quest_dashboard_view(request):
         puzzle_state__has_secret_meta_unlocked=True
     )
 
+    # Count secret feeder solves
+    feeder_solve_counts_by_team = {
+        record["user"]: record["count"]
+        for record in (
+            Solve.objects.filter(
+                puzzle__puzzle_type=PuzzleType.FEEDER,
+                is_secret=True,
+            )
+            .values("user")
+            .annotate(count=Count("user"))
+        )
+    }
+
     # Get intermediate guesses for teams and past testers
     intermediate_guesses = Guess.objects.filter(
         puzzle=secret_meta, evaluation=GuessEvaluation.INTERMEDIATE
@@ -273,6 +287,7 @@ def side_quest_dashboard_view(request):
             (
                 SideQuestDashboardEntry(
                     team=team,
+                    feeder_solve_count=feeder_solve_counts_by_team.get(team.id, 0),
                     intermediate_guesses=intermediate_guesses_by_team[team.id],
                     intermediate_guesses_count=len(intermediate_guesses_by_team[team.id]),
                     latest_guess_timestamp=latest_guess_timestamp_by_team.get(team.id, None),
@@ -290,6 +305,9 @@ def side_quest_dashboard_view(request):
         )
         context[f"{context_key}_entries"] = entries
 
+    context["total_secret_feeders"] = Puzzle.objects.filter(
+        puzzle_type=PuzzleType.FEEDER, secret_answer__gt=""
+    ).count()
     context["total_intermediate_answers"] = secret_meta.intermediate_answers.count()
 
     return render(request, "organizer_side_quest_dashboard.html", context)
