@@ -136,6 +136,7 @@ class Puzzle(models.Model):
         "guess_limit_hours",
         "canned_hints_available_at",
         "solution_pdf_url",
+        "secret_solution_pdf_url",
         "order_by",
         "created_at",
         "updated_at",
@@ -152,6 +153,7 @@ class Puzzle(models.Model):
 
     pdf_url = models.URLField()
     solution_pdf_url = models.URLField(blank=True)
+    secret_solution_pdf_url = models.URLField(blank=True)
 
     canned_hints_available_at = models.DateTimeField(null=True, blank=True)
 

@@ -36,6 +36,7 @@ class PuzzleFactory(factory.django.DjangoModelFactory):
     answer = factory.LazyFunction(answer_text_factory)
     pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
     solution_pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
+    secret_solution_pdf_url = factory.fuzzy.FuzzyChoice(MOCK_PUZZLES)
 
     @factory.post_generation
     def intermediate_answers(self, create, extracted, **kwargs):
