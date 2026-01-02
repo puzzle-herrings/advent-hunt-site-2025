@@ -18,7 +18,7 @@
       {% include "partials/messages.html" %}
       {% include "partials/puzzle_state_notifications.html" %}
       <h1 class="title is-1 block">Solution: {{ puzzle.title }}</h1>
-      <a class="button is-link block" href={{ puzzle.get_absolute_url }}>Back to puzzle</a>
+      <a class="button is-link block" href="{{ puzzle.get_absolute_url }}">Back to puzzle</a>
       <div
         {# djlint:off #}
           x-data="{
@@ -31,22 +31,23 @@
           }"
         {# djlint:on #}
         >
-        <div class="tabs is-centered is-toggle is-fullwidth is-medium">
+        <div class="solution-picker tabs is-centered is-boxed  is-medium">
           <ul>
-            <li>
-              <a @click="showSecretSolution=false; window.location.replace('#'); history.replaceState(null, null, window.location.href.slice(0, -1));"
-                 :class="{'is-active': !showSecretSolution }">✅ Solution</a>
+            <li :class="{'is-active': !showSecretSolution }">
+              <a @click="showSecretSolution=false; window.location.replace('#'); history.replaceState(null, null, window.location.href.slice(0, -1));">✅ Solution</a>
             </li>
-            <li>
-              <a @click="showSecretSolution=true; history.replaceState(null, null, '#secret');"
-                 :class="{'is-active': showSecretSolution }">🔍 Secret Solution?</a>
+            <li :class="{'is-active': showSecretSolution }">
+              <a @click="showSecretSolution=true; history.replaceState(null, null, '#secret');">🔍 Secret Solution?</a>
             </li>
           </ul>
         </div>
         <div class="solution-content" x-show="!showSecretSolution">
-          <p class="block">
-            <strong>Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
-          </p>
+          <div class="container is-max-tablet is-flex is-justify-content-space-around is-align-items-center block">
+            <p>
+              <strong>Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
+            </p>
+            <p class="has-text-grey-dark">Solves: {{ puzzle_stats.num_solves }}</p>
+          </div>
           {% if not puzzle.solution_pdf_url %}
             <p class="block">Sorry, the solution for this puzzle isn't available yet.</p>
           {% else %}
@@ -118,9 +119,12 @@
           {% if not puzzle.secret_answer %}
             <p class="block">This puzzle does not have a secret answer.</p>
           {% else %}
-            <p class="block">
-              <strong>Secret Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
-            </p>
+            <div class="container is-max-tablet is-flex is-justify-content-space-around is-align-items-center block">
+              <p>
+                <strong>Secret Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.secret_answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
+              </p>
+              <p class="has-text-grey-dark">Secret Solves: {{ puzzle_stats.num_secret_solves }}</p>
+            </div>
             {% if not puzzle.secret_solution_pdf_url %}
               <p class="block">Sorry, the secret solution for this puzzle isn't available yet.</p>
             {% else %}

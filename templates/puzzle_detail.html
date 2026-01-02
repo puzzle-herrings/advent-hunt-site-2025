@@ -166,25 +166,25 @@
         {% endif %}
         <span>{{ puzzle.title }}</span>
       </h1>
-      <div class="block">
-        {% if is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
-        {% if is_solved and is_solved_secret %}<span class="mx-4">|</span>{% endif %}
-        {% if is_solved_secret %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
-      </div>
-      {# BEGIN SOLUTION AND SOLVE STATS #}
-      {% if hunt_state >= HuntState.ENDED %}
-        <div id="solution-and-stats"
-             class="is-flex is-justify-content-space-around is-align-items-center block">
-          <p>
-            <a href="{{ puzzle.get_solution_absolute_url }}"
-               class="button is-primary">View solution</a>
-          </p>
-          <p class="has-text-grey-dark">
-            Solves: {{ puzzle_stats.num_solves }}&nbsp;&nbsp;|&nbsp;&nbsp;Incorrect guesses: {{ puzzle_stats.num_incorrect_guesses }}
-          </p>
+      {% if hunt_state < HuntState.ENDED %}
+        {# BEGIN ANSWER BLOCK #}
+        <div class="block">
+          {% if is_solved %}✅ <span class="answer">{{ puzzle.answer }}</span>{% endif %}
+          {% if is_solved and is_solved_secret %}<span class="mx-4">|</span>{% endif %}
+          {% if is_solved_secret %}🔍 <span class="answer">{{ puzzle.secret_answer }}</span>{% endif %}
         </div>
+        {# END ANSWER BLOCK #}
+      {% else %}
+        {# BEGIN SOLUTION AND SOLVE STATS #}
+        <div id="solution-and-stats"
+             class="container is-max-tablet is-flex is-justify-content-space-around is-align-items-center block">
+          <p>
+            <a href="{{ puzzle.get_solution_absolute_url }}" class="button is-link">View solution</a>
+          </p>
+          <p class="has-text-grey-dark">Solves: {{ puzzle_stats.num_solves }}</p>
+        </div>
+        {# END SOLUTION AND SOLVE STATS #}
       {% endif %}
-      {# END SOLUTION AND SOLVE STATS #}
       {# BEGIN META NOTE #}
       {% if puzzle.is_meta or puzzle.is_secret_meta %}
         <p class="has-text-grey-dark block mb-6" id="meta-note">
