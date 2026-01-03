@@ -312,8 +312,10 @@ def puzzle_solution(request, slug: str):
         raise Http404
 
     puzzle = get_object_or_404(Puzzle, slug=slug)
+    puzzle_stats = puzzle_services.puzzle_stats_calculate([puzzle])[puzzle.id]
     context = {
         "puzzle": puzzle,
+        "puzzle_stats": puzzle_stats,
     }
     return TemplateResponse(request, "puzzle_solution.html", context)
 

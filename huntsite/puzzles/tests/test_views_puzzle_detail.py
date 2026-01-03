@@ -1630,7 +1630,6 @@ def test_puzzle_detail_hunt_ended(settings):
         assert response.status_code == 200
         assert puzzle.title in response.content.decode()
         assert "Solves: 1" in response.content.decode()
-        assert "Incorrect guesses: 3" in response.content.decode()
         assert puzzle.get_solution_absolute_url() in response.content.decode()
 
 
@@ -1674,7 +1673,6 @@ def test_puzzle_answer_checker_hunt_state(settings):
         assert response.status_code == 200
         assert puzzle.title in response.content.decode()
         assert "Solves: 0" in response.content.decode()
-        assert "Incorrect guesses: 1" in response.content.decode()
         assert puzzle.get_solution_absolute_url() in response.content.decode()
         assert "SERVERSIDE ANSWER CHECKER" not in response.content.decode()
         assert "CLIENTSIDE ANSWER CHECKER" in response.content.decode()
