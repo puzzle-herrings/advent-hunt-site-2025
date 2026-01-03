@@ -42,11 +42,13 @@
           </ul>
         </div>
         <div class="solution-content" x-show="!showSecretSolution">
-          <div class="container is-max-tablet is-flex is-justify-content-space-around is-align-items-center block">
-            <p>
-              <strong>Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
-            </p>
-            <p class="has-text-grey-dark">Solves: {{ puzzle_stats.num_solves }}</p>
+          <div class="columns block">
+            <div id="answer-key"
+                 class="answer-key column is-half has-text-weight-bold">
+              <span class="mr-2">Answer:</span>
+              <span class="answer spoiler fixed-width">{{ puzzle.answer }}</span>
+            </div>
+            <div id="solve-stats" class="column is-half has-text-grey-dark">Solves: {{ puzzle_stats.num_solves }}</div>
           </div>
           {% if not puzzle.solution_pdf_url %}
             <p class="block">Sorry, the solution for this puzzle isn't available yet.</p>
@@ -119,11 +121,15 @@
           {% if not puzzle.secret_answer %}
             <p class="block">This puzzle does not have a secret answer.</p>
           {% else %}
-            <div class="container is-max-tablet is-flex is-justify-content-space-around is-align-items-center block">
-              <p>
-                <strong>Secret Answer:&nbsp;&nbsp;<span class="answer spoiler">&nbsp;&nbsp;&nbsp;&nbsp;{{ puzzle.secret_answer }}&nbsp;&nbsp;&nbsp;&nbsp;</span></strong>
-              </p>
-              <p class="has-text-grey-dark">Secret Solves: {{ puzzle_stats.num_secret_solves }}</p>
+            <div class="columns block">
+              <div id="secret-answer-key"
+                   class="answer-key column is-half has-text-weight-bold">
+                <span class="mr-2">Secret Answer:</span>
+                <span class="answer spoiler fixed-width">{{ puzzle.secret_answer }}</span>
+              </div>
+              <div id="solve-stats" class="column is-half has-text-grey-dark">
+                Secret Solves: {{ puzzle_stats.num_secret_solves }}
+              </div>
             </div>
             {% if not puzzle.secret_solution_pdf_url %}
               <p class="block">Sorry, the secret solution for this puzzle isn't available yet.</p>
