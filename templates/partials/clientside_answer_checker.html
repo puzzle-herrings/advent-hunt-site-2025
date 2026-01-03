@@ -90,7 +90,7 @@
     <p id="evaluation-message"
        class="block"
        x-show="current_message"
-       x-text="current_message"></p>
+       x-html="current_message"></p>
     {% load static %}
     <div id="past-guesses"
          class="guess-list-container block"
@@ -168,7 +168,7 @@
     [evaluations.CORRECT]: "Correct! 🎉",
     [evaluations.INCORRECT]: "Incorrect.",
     [evaluations.INTERMEDIATE]: "You got an intermediate answer!",
-    [evaluations.SECRET]: "You found a secret answer!",
+    [evaluations.SECRET]: "🔍 You found a secret answer!",
   }
   evaluation_labels = {
     [evaluations.CORRECT]: "Correct",
@@ -188,12 +188,24 @@
   function normalizeAnswer(input) {
     return cleanAnswer(input).replace(/\s+/g, '');
   }
-  const decodedAnswer = normalizeAnswer(atob(answerData.answer));
-  const decodedSecretAnswer = answerData.secret_answer ? normalizeAnswer(atob(answerData.secret_answer)) : null;
+  const textDecoder = new TextDecoder();
+  function decodeBase64(value) {
+    if (!value) {
+      return '';
+    }
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return textDecoder.decode(bytes);
+  }
+  const decodedAnswer = normalizeAnswer(decodeBase64(answerData.answer));
+  const decodedSecretAnswer = answerData.secret_answer ? normalizeAnswer(decodeBase64(answerData.secret_answer)) : null;
   const decodedIntermediateAnswers = answerData.intermediate_answers.map((entry) => ({
-    value: normalizeAnswer(atob(entry.answer)),
-    message: atob(entry.message),
-    label: atob(entry.label),
+    value: normalizeAnswer(decodeBase64(entry.answer)),
+    message: decodeBase64(entry.message),
+    label: decodeBase64(entry.label),
   }));
   function checkAnswer(cleaned_guess) {
     const normalizedGuess = normalizeAnswer(cleaned_guess);
