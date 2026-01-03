@@ -1,10 +1,11 @@
 from django.conf import settings
-from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.views.decorators.http import require_safe
 
 from huntsite.content import models
+from huntsite.core.enums import HuntState
+from huntsite.core.utils import login_required_before_hunt_ended
 from huntsite.puzzles import models as puzzle_models
 from huntsite.users.utils import is_organizer
 
@@ -52,10 +53,14 @@ def updates_page(request):
     return TemplateResponse(request, "updates.html", context)
 
 
-@login_required
+@login_required_before_hunt_ended
 def victory_page(request):
     """View to display the victory page."""
-    if not request.user.puzzle_state.has_supermeta_solved and not is_organizer(request.user):
+    if not (
+        request.hunt_state >= HuntState.ENDED
+        or request.user.puzzle_state.has_supermeta_solved
+        or is_organizer(request.user)
+    ):
         raise Http404
     story_content = models.StoryContent.get_solo()
     context = {
@@ -67,11 +72,13 @@ def victory_page(request):
     return TemplateResponse(request, "victory.html", context)
 
 
-@login_required
+@login_required_before_hunt_ended
 def secret_victory_page(request):
     """View to display the secret victory page."""
-    if not request.user.puzzle_state.has_supermeta_secret_solved and not is_organizer(
-        request.user
+    if not (
+        request.hunt_state >= HuntState.ENDED
+        or request.user.puzzle_state.has_supermeta_secret_solved
+        or is_organizer(request.user)
     ):
         raise Http404
     story_content = models.StoryContent.get_solo()

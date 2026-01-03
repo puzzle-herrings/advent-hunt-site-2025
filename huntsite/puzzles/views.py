@@ -274,7 +274,8 @@ def puzzle_past_guesses_partial(request, slug: str):
 def puzzle_detail_clientside(request, slug: str):
     """Puzzle detail view with clientside answer checker, for after hunt has ended."""
 
-    queryset = Puzzle.objects.filter_visible_for(request.user, as_of=request.effective_now)
+    # Allow all users to see all puzzles after hunt ended
+    queryset = Puzzle.objects.all()
 
     if request.method == "GET":
         queryset = (

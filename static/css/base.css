@@ -405,19 +405,42 @@ footer.footer {
 /* Spoiler tag */
 
 .spoiler {
-    color: var(--bulma-strong-color);
+    position: relative;
+}
+.spoiler > * {
+    visibility: hidden;
+    transition: visibility 0s;
+}
+.spoiler::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
     background-color: var(--bulma-strong-color);
+    transition: opacity 0s;
 }
 
-.spoiler:hover {
-    color: inherit;
-    background-color: var(--sky-blue);
+.spoiler:hover > *, .spoiler:focus > *,
+.spoiler:focus-visible > *, .spoiler:active > * {
+    visibility: visible;
+}
+.spoiler:hover::after, .spoiler:focus::after,
+.spoiler:focus-visible::after, .spoiler:active::after {
+    opacity: 0;
+    pointer-events: none;
 }
 
-.spoiler.scheme-background:hover {
-    color: inherit;
-    background-color: var(--bulma-scheme-main);
+/* With hover delay */
+
+.spoiler.delay:hover > * {
+    transition-delay: 0.2s;
 }
+
+.spoiler.delay:hover::after {
+    transition-delay: 0.2s;
+}
+
+/* Spoiler table cell */
 
 th.spoiler-cell, td.spoiler-cell {
     position: relative;
@@ -437,8 +460,11 @@ th.spoiler-cell::after, td.spoiler-cell::after {
     z-index: 1000;
 }
 
-th.spoiler-cell:hover::after, td.spoiler-cell:hover::after {
-    opacity: 0;
+th.spoiler-cell:hover::after, th.spoiler-cell:focus::after,
+th.spoiler-cell:focus-visible::after, th.spoiler-cell:active::after,
+td.spoiler-cell:hover::after, td.spoiler-cell:focus::after,
+td.spoiler-cell:focus-visible::after, td.spoiler-cell:active::after {
+    display: none;
 }
 
 /* Buttons */
