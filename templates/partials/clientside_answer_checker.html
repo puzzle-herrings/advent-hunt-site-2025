@@ -4,6 +4,26 @@
   x-data="{
     past_guesses: $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
     current_message: '',
+    page_size: 10,
+    current_page: 1,
+    get total_pages() {
+      return Math.max(1, Math.ceil(this.past_guesses.length / this.page_size));
+    },
+    get paginated_guesses() {
+      const start = (this.current_page - 1) * this.page_size;
+      return this.past_guesses.slice(start, start + this.page_size);
+    },
+    get filler_rows() {
+      if (this.total_pages === 1) {
+        return [];
+      }
+      const visible = this.paginated_guesses.length;
+      const count = visible < this.page_size ? this.page_size - visible : 0;
+      return Array.from({ length: count });
+    },
+    goToPage(page) {
+      this.current_page = Math.min(Math.max(1, page), this.total_pages);
+    },
     handleSubmit(event) {
       if (!event.target.guess.value.trim()) {
         this.current_message = 'Guesses should not be empty.';
@@ -19,6 +39,7 @@
       this.past_guesses.unshift(result);
       this.current_message = result.message;
       event.target.reset();
+      this.goToPage(1);
     },
     clearPastGuesses() {
       if (!window.confirm('Clear your saved guesses for this puzzle?')) {
@@ -26,6 +47,7 @@
       }
       this.past_guesses = [];
       this.current_message = '';
+      this.current_page = 1;
     },
   }"
   {# djlint: on #}
@@ -68,7 +90,8 @@
         </tr>
       </thead>
       <tbody>
-        <template x-for="guess in past_guesses" :key="guess.timestamp">
+        {# Past guesses#}
+        <template x-for="guess in paginated_guesses" :key="guess.timestamp">
           <tr class="guess-list-row">
             <td align="left">
               <span class="answer ml-0 mr-0" x-text="guess.guess"></span>
@@ -80,9 +103,37 @@
             </td>
           </tr>
         </template>
+        {# Filler rows to maintain table height #}
+        <template x-if="total_pages > 1">
+          <template x-for="(_, index) in filler_rows"
+                    :key="`filler-${current_page}-${index}`">
+            <tr class="guess-list-row filler">
+              <td colspan="3">
+                <span class="filler-content">&nbsp;</span>
+              </td>
+            </tr>
+          </template>
+        </template>
       </tbody>
     </table>
-    <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 block">
+    <template x-if="total_pages > 1">
+      <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2">
+        <p class="pagination-info is-size-7 has-text-grey mr-4">
+          Page <span x-text="current_page"></span> of <span x-text="total_pages"></span>
+        </p>
+        <nav class="pagination is-small is-flex is-align-items-center mb-0 mr-3"
+             role="navigation"
+             aria-label="pagination">
+          <button class="pagination-previous"
+                  :disabled="current_page === 1"
+                  @click="goToPage(current_page - 1)">Previous</button>
+          <button class="pagination-next"
+                  :disabled="current_page === total_pages"
+                  @click="goToPage(current_page + 1)">Next</button>
+        </nav>
+      </div>
+    </template>
+    <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 mt-4">
       <span class="mr-2"><i class="bi bi-info-circle"></i></span>
       <p>
         Your guess history is saved in your browser's local storage.
