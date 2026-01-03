@@ -3,9 +3,13 @@
   {# djlint: off #}
   x-data="{
     past_guesses: $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
+    show_results: false,
     current_message: '',
     page_size: 10,
     current_page: 1,
+    init() {
+      this.show_results = this.past_guesses.length > 0;
+    },
     get total_pages() {
       return Math.max(1, Math.ceil(this.past_guesses.length / this.page_size));
     },
@@ -27,18 +31,22 @@
     handleSubmit(event) {
       if (!event.target.guess.value.trim()) {
         this.current_message = 'Guesses should not be empty.';
-        event.target.reset();
+        this.show_results = true;
+        event.target.reset(); // Reset form, no useful data
         return;
       }
       const cleaned_guess = cleanAnswer(event.target.guess.value);
       if (!cleaned_guess.trim()) {
         this.current_message = 'Guesses should be alphabetic characters. Non-alphabetic characters (e.g., numbers, punctuation) are ignored.';
+        this.show_results = true;
+        // Don't reset form
         return;
       }
       const result = checkAnswer(cleaned_guess);
       this.past_guesses.unshift(result);
       this.current_message = result.message;
-      event.target.reset();
+      this.show_results = true;
+      event.target.reset(); // Reset form for success
       this.goToPage(1);
     },
     clearPastGuesses() {
@@ -48,6 +56,7 @@
       this.past_guesses = [];
       this.current_message = '';
       this.current_page = 1;
+      this.show_results = false;
     },
   }"
   {# djlint: on #}
@@ -75,13 +84,17 @@
   </div>
   <div id="guesses-results"
        class="block"
-       :class="{ 'is-hidden': past_guesses.length === 0 }">
+       :class="{ 'is-hidden': !show_results }"
+       x-cloak
+       x-show="show_results">
     <p id="evaluation-message"
        class="block"
        x-show="current_message"
        x-text="current_message"></p>
     {% load static %}
-    <div id="past-guesses" class="guess-list-container block">
+    <div id="past-guesses"
+         class="guess-list-container block"
+         x-show="past_guesses.length > 0">
       <table id="guess-list-table" class="guess-list-table table">
         <thead>
           <tr>
@@ -135,13 +148,13 @@
           </nav>
         </div>
       </template>
-    </div>
-    <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 block">
-      <span class="mr-2"><i class="bi bi-info-circle"></i></span>
-      <p class="has-text-left">
-        Your guess history is saved in your browser's local storage.
-        Click <a href="#" @click.prevent="clearPastGuesses()">here</a> to clear it.
-      </p>
+      <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 mt-5">
+        <span class="mr-2"><i class="bi bi-info-circle"></i></span>
+        <p class="has-text-left">
+          Your guess history is saved in your browser's local storage.
+          Click <a href="#" @click.prevent="clearPastGuesses()">here</a> to clear it.
+        </p>
+      </div>
     </div>
   </div>
   <script>
