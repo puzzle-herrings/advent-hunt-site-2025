@@ -424,12 +424,21 @@ footer.footer {
 }
 .spoiler:hover::after, .spoiler:focus::after,
 .spoiler:focus-visible::after, .spoiler:active::after {
-    display: none;
+    opacity: 0;
+    pointer-events: none;
 }
 
-.spoiler.delay:hover {
+/* With hover delay */
+
+.spoiler.delay:hover > * {
     transition-delay: 0.2s;
 }
+
+.spoiler.delay:hover::after {
+    transition-delay: 0.2s;
+}
+
+/* Spoiler table cell */
 
 th.spoiler-cell, td.spoiler-cell {
     position: relative;
