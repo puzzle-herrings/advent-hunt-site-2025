@@ -1,49 +1,99 @@
 <!--CLIENTSIDE ANSWER CHECKER-->
-<div id="guess-form-container" class="block">
-  <form id="guess-form">
-    <div class="field is-grouped is-align-items-center">
-      <div class="control">
-        <input type="text"
-               name="guess"
-               class="input"
-               maxlength="128"
-               required=""
-               id="id_guess">
+<div class="block"
+  {# djlint: off #}
+  x-data="{
+    past_guesses: $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
+    current_message: '',
+    handleSubmit(event) {
+      if (!event.target.guess.value.trim()) {
+        this.current_message = 'Guesses should not be empty.';
+        event.target.reset();
+        return;
+      }
+      const cleaned_guess = cleanAnswer(event.target.guess.value);
+      if (!cleaned_guess.trim()) {
+        this.current_message = 'Guesses should be alphabetic characters. Non-alphabetic characters (e.g., numbers, punctuation) are ignored.';
+        return;
+      }
+      const result = checkAnswer(cleaned_guess);
+      this.past_guesses.unshift(result);
+      this.current_message = result.message;
+      event.target.reset();
+    },
+    clearPastGuesses() {
+      if (!window.confirm('Clear your saved guesses for this puzzle?')) {
+        return;
+      }
+      this.past_guesses = [];
+      this.current_message = '';
+    },
+  }"
+  {# djlint: on #}
+  >
+  <div id="guess-form-container" class="block">
+    <form id="guess-form" @submit.prevent="handleSubmit">
+      <div class="field is-grouped is-align-items-center">
+        <div class="control">
+          <input type="text"
+                 name="guess"
+                 class="input"
+                 maxlength="128"
+                 required=""
+                 id="id_guess">
+        </div>
+        <div class="control">
+          <input type="submit"
+                 name="submit"
+                 value="Submit"
+                 class="button is-primary"
+                 id="submit-id-submit">
+        </div>
       </div>
-      <div class="control">
-        <input type="submit"
-               name="submit"
-               value="Submit"
-               class="button is-primary"
-               id="submit-id-submit">
-      </div>
+    </form>
+  </div>
+  <div id="guesses-results"
+       class="block"
+       :class="{ 'is-hidden': past_guesses.length === 0 }">
+    <p id="evaluation-message"
+       class="block"
+       x-show="current_message"
+       x-text="current_message"></p>
+    {% load static %}
+    <table id="guess-list-table" class="guess-list-table table">
+      <thead>
+        <tr>
+          <th scope="col" align="left">Guess</th>
+          <th scope="col" align="center">Evaluation</th>
+          <th scope="col" align="center">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <template x-for="guess in past_guesses" :key="guess.timestamp">
+          <tr class="guess-list-row">
+            <td align="left">
+              <span class="answer ml-0 mr-0" x-text="guess.guess"></span>
+            </td>
+            <td align="center"
+                x-text="guess.label ?? evaluation_labels[guess.evaluation]"></td>
+            <td align="right" class="nowrap">
+              <span x-text="window.formatLocalTime ? window.formatLocalTime(guess.timestamp, { seconds: true }) : guess.timestamp"></span>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+    <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 block">
+      <span class="mr-2"><i class="bi bi-info-circle"></i></span>
+      <p>
+        Your guess history is saved in your browser's local storage.
+        Click <a href="#" @click.prevent="clearPastGuesses()">here</a> to clear it.
+      </p>
     </div>
-  </form>
-</div>
-<div id="guesses-results" class="block is-hidden">
-  <p id="evaluation-message" class="block"></p>
-  <p class="has-text-grey is-size-7 block">
-    <i class="bi bi-info-circle"></i> Your guess history is not saved and will be lost if you reload or navigate away.
-  </p>
-  {% load static %}
-  <table id="guess-list-table" class="guess-list-table table">
-    <thead>
-      <tr>
-        <th scope="col" align="left">Guess</th>
-        <th scope="col" align="center">Evaluation</th>
-        <th scope="col" align="center">Time</th>
-      </tr>
-    </thead>
-    {# djlint:off H020 #}
-    <tbody>
-    </tbody>
-    {# djlint:on #}
-  </table>
-</div>
-<script>
+  </div>
+  <script>
   evaluations = {
     CORRECT: "correct",
-    KEEP_GOING: "keep_going",
+    INTERMEDIATE: "intermediate",
     INCORRECT: "incorrect",
     SECRET: "secret"
   }
@@ -53,7 +103,7 @@
     [evaluations.INTERMEDIATE]: "You got an intermediate answer!",
     [evaluations.SECRET]: "You found a secret answer!",
   }
-  evaluation_displays = {
+  evaluation_labels = {
     [evaluations.CORRECT]: "Correct",
     [evaluations.INCORRECT]: "Incorrect",
     [evaluations.INTERMEDIATE]: "Intermediate answer",
@@ -78,58 +128,35 @@
     message: atob(entry.message),
     label: atob(entry.label),
   }));
-  function checkAnswer(guess) {
-    const normalizedGuess = normalizeAnswer(guess);
+  function checkAnswer(cleaned_guess) {
+    const normalizedGuess = normalizeAnswer(cleaned_guess);
+    const result = {
+      guess: cleaned_guess,
+      timestamp: new Date().toISOString(),
+    };
     if (normalizedGuess === decodedAnswer) {
-      return { evaluation: evaluations.CORRECT };
+      result.evaluation = evaluations.CORRECT;
+      result.message = evaluation_messages[evaluations.CORRECT];
+      result.label = evaluation_labels[evaluations.CORRECT];
+      return result;
     }
     if (decodedSecretAnswer && normalizedGuess === decodedSecretAnswer) {
-      return { evaluation: evaluations.SECRET };
+      result.evaluation = evaluations.SECRET;
+      result.message = evaluation_messages[evaluations.SECRET];
+      result.label = evaluation_labels[evaluations.SECRET];
+      return result;
     }
     const intermediate = decodedIntermediateAnswers.find((ia) => ia.value === normalizedGuess);
     if (intermediate) {
-      return {
-        evaluation: evaluations.INTERMEDIATE,
-        message: intermediate.message,
-        label: intermediate.label,
-      };
+      result.evaluation = evaluations.INTERMEDIATE;
+      result.message = intermediate.message.trim() || evaluation_messages[evaluations.INTERMEDIATE];
+      result.label = intermediate.label.trim() || evaluation_labels[evaluations.INTERMEDIATE];
+      return result;
     }
-    return { evaluation: evaluations.INCORRECT };
+    result.evaluation = evaluations.INCORRECT;
+    result.message = evaluation_messages[evaluations.INCORRECT];
+    result.label = evaluation_labels[evaluations.INCORRECT];
+    return result;
   }
-  document.getElementById("guess-form").addEventListener("submit", function (event) {
-    event.preventDefault(); // Prevent the default form submission
-    const form = event.target;
-    const formData = new FormData(form);
-    const guess_text = formData.get("guess");
-    const evaluation = checkAnswer(guess_text);
-    // Unhide evaluation and guess list
-    document.getElementById("guesses-results").classList.remove("is-hidden");
-    // Update evaluation message
-    document.getElementById("evaluation-message").textContent = evaluation_messages[evaluation];
-    // Add row to guesses table
-    const newRow = document.getElementById("guess-list-table").tBodies[0].insertRow(0);
-    newRow.classList.add("guess-list-row");
-    const guessCell = newRow.insertCell();
-    const guessSpan = document.createElement("span");
-    guessSpan.textContent = cleanAnswer(guess_text);
-    guessSpan.classList.add("answer");
-    guessSpan.classList.add("ml-0");
-    guessSpan.classList.add("mr-0");
-    guessCell.appendChild(guessSpan);
-    guessCell.setAttribute("scope", "col");
-    guessCell.setAttribute("align", "left");
-    const evaluationCell = newRow.insertCell();
-    evaluationCell.textContent = evaluation_displays[evaluation];
-    evaluationCell.setAttribute("scope", "col");
-    evaluationCell.setAttribute("align", "center");
-    const timeCell = newRow.insertCell();
-    try {
-      timeCell.textContent = window.formatLocalTime(new Date().toISOString(), { seconds: true });
-    } catch (e) {
-      timeCell.textContent = new Date().toISOString();
-    }
-    evaluationCell.setAttribute("scope", "col");
-    evaluationCell.setAttribute("align", "center");
-    this.reset();
-  })
-</script>
+  </script>
+</div>
