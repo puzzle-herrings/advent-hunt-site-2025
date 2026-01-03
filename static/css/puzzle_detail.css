@@ -122,7 +122,7 @@ td.nowrap {
 }
 
 .solution-picker.tabs.is-boxed li a {
-    color: hsl(0, 0%, 29%)
+    color: hsl(0, 0%, 29%);
 }
 
 .solution-picker.tabs.is-boxed li.is-active a {
