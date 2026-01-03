@@ -211,7 +211,11 @@ def test_updates_navbar(client):
     assert soup.find(id="navbar-updates")
 
 
-def test_victory_page(client):
+def test_victory_page(client, settings):
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timedelta(days=3)
+
     # Redirects to login for anonymous users
     response = client.get(reverse("victory"))
     assert response.status_code == 302
@@ -238,7 +242,28 @@ def test_victory_page(client):
     assert "Congratulations" in response.content.decode()
 
 
-def test_secret_victory_page(client):
+def test_victory_page_hunt_ended(client, settings):
+    ## Hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timedelta(days=1)
+
+    # Everyone can view victory page after hunt ended
+    response = client.get(reverse("victory"))
+    assert response.status_code == 200
+    assert "Congratulations" in response.content.decode()
+
+    team = UserFactory()
+    client.force_login(team)
+    response = client.get(reverse("victory"))
+    assert response.status_code == 200
+    assert "Congratulations" in response.content.decode()
+
+
+def test_secret_victory_page(client, settings):
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timedelta(days=3)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timedelta(days=3)
+
     # Redirects to login for anonymous users
     response = client.get(reverse("secret_victory"))
     assert response.status_code == 302
@@ -261,6 +286,23 @@ def test_secret_victory_page(client):
     # Organizer can see automatically
     organizer = UserFactory(is_organizer=True)
     client.force_login(organizer)
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 200
+    assert "Secret Ending" in response.content.decode()
+
+
+def test_secret_victory_page_hunt_ended(client, settings):
+    ## Hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timedelta(days=1)
+
+    # Everyone can view secret victory page after hunt ended
+    response = client.get(reverse("secret_victory"))
+    assert response.status_code == 200
+    assert "Secret Ending" in response.content.decode()
+
+    team = UserFactory()
+    client.force_login(team)
     response = client.get(reverse("secret_victory"))
     assert response.status_code == 200
     assert "Secret Ending" in response.content.decode()
