@@ -99,11 +99,12 @@
               </td>
               <td align="center"
                   x-text="guess.label ?? evaluation_labels[guess.evaluation]"></td>
-              <td align="right" class="nowrap">
-                <span x-text="window.formatLocalTime ? window.formatLocalTime(guess.timestamp, { seconds: true }) : guess.timestamp"></span>
-              </td>
-            </tr>
-          </template>
+            <td align="right" class="nowrap">
+              <time class="timestamp"
+                    x-text="window.formatLocalTime ? window.formatLocalTime(guess.timestamp, { seconds: true }) : guess.timestamp"></time>
+            </td>
+         </tr>
+       </template>
           {# Filler rows to maintain table height #}
           <template x-if="total_pages > 1">
             <template x-for="(_, index) in filler_rows"
