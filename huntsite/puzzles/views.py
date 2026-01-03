@@ -1,5 +1,7 @@
 import base64
+from dataclasses import asdict, dataclass
 import json
+from typing import Self
 
 from django.conf import settings
 from django.contrib import messages
@@ -271,6 +273,50 @@ def puzzle_past_guesses_partial(request, slug: str):
     return render(request, "puzzle_detail.html#past_guesses", context)
 
 
+@dataclass
+class ClientSideAnswerData:
+    answer: str
+    secret_answer: str | None = None
+    intermediate_answers: tuple[str] = tuple()
+
+    def from_puzzle(puzzle: Puzzle) -> Self:
+        return ClientSideAnswerData(
+            answer=puzzle.answer,
+            secret_answer=puzzle.secret_answer,
+            intermediate_answers=tuple(
+                ClientSideIntermediateAnswer(
+                    answer=ia.answer,
+                    message=ia.message,
+                    label=ia.label,
+                )
+                for ia in puzzle.intermediate_answers.all()
+            ),
+        )
+
+    @staticmethod
+    def _encode(value: str) -> str:
+        return base64.b64encode(value.encode()).decode()
+
+    def dumps(self) -> str:
+        return json.dumps(
+            {
+                "answer": self._encode(self.answer),
+                "secret_answer": self._encode(self.secret_answer),
+                "intermediate_answers": [
+                    {k: self._encode(v) for k, v in asdict(intermediate).items()}
+                    for intermediate in self.intermediate_answers
+                ],
+            }
+        )
+
+
+@dataclass
+class ClientSideIntermediateAnswer:
+    answer: str
+    message: str
+    label: str
+
+
 def puzzle_detail_clientside(request, slug: str):
     """Puzzle detail view with clientside answer checker, for after hunt has ended."""
 
@@ -289,16 +335,10 @@ def puzzle_detail_clientside(request, slug: str):
         puzzle = get_object_or_404(queryset, slug=slug)
         puzzle_stats = puzzle_services.puzzle_stats_calculate([puzzle])[puzzle.id]
         # Base64-encode the answers so they're not in plaintext in the HTML source
-        answer_data = {
-            "answer": base64.b64encode(puzzle.answer.encode()).decode(),
-            "keep_goings": [
-                base64.b64encode(ans.answer.encode()).decode()
-                for ans in puzzle.intermediate_answers.all()
-            ],
-        }
+        answer_data = ClientSideAnswerData.from_puzzle(puzzle)
         context = {
             "puzzle": puzzle,
-            "answer_data": json.dumps(answer_data),
+            "answer_data": answer_data.dumps(),
             "puzzle_stats": puzzle_stats,
         }
         return TemplateResponse(request, "puzzle_detail.html", context)

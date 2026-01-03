@@ -44,17 +44,20 @@
   evaluations = {
     CORRECT: "correct",
     KEEP_GOING: "keep_going",
-    INCORRECT: "incorrect"
+    INCORRECT: "incorrect",
+    SECRET: "secret"
   }
   evaluation_messages = {
     [evaluations.CORRECT]: "Correct! 🎉",
     [evaluations.INCORRECT]: "Incorrect.",
-    [evaluations.KEEP_GOING]: "You got an intermediate phrase! Keep going for the final answer."
+    [evaluations.INTERMEDIATE]: "You got an intermediate answer!",
+    [evaluations.SECRET]: "You found a secret answer!",
   }
   evaluation_displays = {
     [evaluations.CORRECT]: "Correct",
     [evaluations.INCORRECT]: "Incorrect",
-    [evaluations.KEEP_GOING]: "Keep going!"
+    [evaluations.INTERMEDIATE]: "Intermediate answer",
+    [evaluations.SECRET]: "Secret answer",
   }
   const answerData = {{ answer_data|safe }};
   function cleanAnswer(input) {
@@ -68,17 +71,30 @@
   function normalizeAnswer(input) {
     return cleanAnswer(input).replace(/\s+/g, '');
   }
+  const decodedAnswer = normalizeAnswer(atob(answerData.answer));
+  const decodedSecretAnswer = answerData.secret_answer ? normalizeAnswer(atob(answerData.secret_answer)) : null;
+  const decodedIntermediateAnswers = answerData.intermediate_answers.map((entry) => ({
+    value: normalizeAnswer(atob(entry.answer)),
+    message: atob(entry.message),
+    label: atob(entry.label),
+  }));
   function checkAnswer(guess) {
     const normalizedGuess = normalizeAnswer(guess);
-    const normalizedAnswer = normalizeAnswer(atob(answerData.answer));
-    const normalizedKeepGoings = answerData.keep_goings.map(atob).map(normalizeAnswer);
-    if (normalizedGuess === normalizedAnswer) {
-      return evaluations.CORRECT
-    } else if (normalizedKeepGoings.includes(normalizedGuess)) {
-      return evaluations.KEEP_GOING
-    } else {
-      return evaluations.INCORRECT
+    if (normalizedGuess === decodedAnswer) {
+      return { evaluation: evaluations.CORRECT };
     }
+    if (decodedSecretAnswer && normalizedGuess === decodedSecretAnswer) {
+      return { evaluation: evaluations.SECRET };
+    }
+    const intermediate = decodedIntermediateAnswers.find((ia) => ia.value === normalizedGuess);
+    if (intermediate) {
+      return {
+        evaluation: evaluations.INTERMEDIATE,
+        message: intermediate.message,
+        label: intermediate.label,
+      };
+    }
+    return { evaluation: evaluations.INCORRECT };
   }
   document.getElementById("guess-form").addEventListener("submit", function (event) {
     event.preventDefault(); // Prevent the default form submission
