@@ -102,6 +102,19 @@ def test_puzzle_detail_feeder_visibility_supertester(client):
     assert puzzle.title in response.content.decode()
 
 
+def test_puzzle_detail_feeder_visibility_hunt_ended(client, settings):
+    """Puzzle detail page for feeder should be visible to everyone after hunt ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=5))
+
+    # Anonymous user can see puzzle after hunt ended
+    response = client.get(puzzle.get_absolute_url())
+    assert response.status_code == 200
+    assert puzzle.title in response.content.decode()
+
+
 def test_puzzle_detail_meta_visibility(client, settings):
     """Puzzle detail page for meta should only be visible if hunt state is LIVE."""
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
@@ -165,6 +178,19 @@ def test_puzzle_detail_meta_visibility_supertester(client, settings):
     assert meta.title in response.content.decode()
 
 
+def test_puzzle_detail_meta_visibility_hunt_ended(client, settings):
+    """Puzzle detail page for meta should be visible to everyone after hunt ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    meta = MetaPuzzleFactory()
+
+    # Anonymous user can see meta puzzle after hunt ended
+    response = client.get(meta.get_absolute_url())
+    assert response.status_code == 200
+    assert meta.title in response.content.decode()
+
+
 def test_puzzle_detail_secret_meta_visibility(client):
     """Puzzle detail page for secret meta should only be visible if user has unlocked it."""
     secret_meta = SecretMetaPuzzleFactory()
@@ -211,6 +237,19 @@ def test_puzzle_detail_secret_meta_visibility_supertester(client):
     supertester = UserFactory(is_supertester=True)
     client.force_login(supertester)
 
+    response = client.get(secret_meta.get_absolute_url())
+    assert response.status_code == 200
+    assert secret_meta.title in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_visibility_hunt_ended(client, settings):
+    """Puzzle detail page for secret meta should be visible to everyone after hunt ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    secret_meta = SecretMetaPuzzleFactory()
+
+    # Anonymous user can see secret meta puzzle after hunt ended
     response = client.get(secret_meta.get_absolute_url())
     assert response.status_code == 200
     assert secret_meta.title in response.content.decode()
@@ -289,6 +328,19 @@ def test_puzzle_detail_supermeta_visibility_supertester(client):
     supertester = UserFactory(is_supertester=True)
     client.force_login(supertester)
 
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    assert supermeta.title in response.content.decode()
+
+
+def test_puzzle_detail_supermeta_visibility_hunt_ended(client, settings):
+    """Puzzle detail page for supermeta should be visible to everyone after hunt ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    supermeta = SuperMetaPuzzleFactory()
+
+    # Anonymous user can see supermeta puzzle after hunt ended
     response = client.get(supermeta.get_absolute_url())
     assert response.status_code == 200
     assert supermeta.title in response.content.decode()
@@ -1605,8 +1657,7 @@ def test_puzzle_guess_submit_exception(client, monkeypatch):
 
 
 def test_puzzle_detail_hunt_ended(settings):
-    """After hunt is ended, puzzle detail view shows solves, incorrect guesses, and solution link
-    to all users."""
+    """After hunt is ended, puzzle detail view shows solves and solution link to all users."""
     # Set up puzzle
     puzzle = FeederPuzzleFactory(available_at=timezone.now() - timezone.timedelta(days=1))
     # Set up users
@@ -1631,6 +1682,36 @@ def test_puzzle_detail_hunt_ended(settings):
         assert puzzle.title in response.content.decode()
         assert "Solves: 1" in response.content.decode()
         assert puzzle.get_solution_absolute_url() in response.content.decode()
+
+
+def test_puzzle_detail_hunt_ended_story_content(client, settings):
+    """After hunt is ended, puzzle detail view shows post-story content to all users."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    meta = MetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory()
+    supermeta = SuperMetaPuzzleFactory()
+
+    for puzzle in (meta, secret_meta):
+        response = client.get(puzzle.get_absolute_url())
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content, "html.parser")
+        story_content = soup.find(id="story")
+        assert (
+            "<!--STORY SECTION: POST STORY CONTENT | META | POST-HUNT-->" in story_content.decode()
+        )
+        assert "Spoiler warning" in story_content.decode()
+
+    # Supermeta
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    story_content = soup.find(id="story")
+    assert (
+        "<!--STORY SECTION: POST STORY CONTENT | SUPERMETA | POST-HUNT-->"
+        in story_content.decode()
+    )
+    assert "Spoiler warning" in story_content.decode()
 
 
 def test_puzzle_answer_checker_hunt_state(settings):
