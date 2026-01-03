@@ -41,16 +41,10 @@
         <div class="solution-picker tabs is-centered is-boxed  is-medium">
           <ul>
             <li :class="{'is-active': !showSecretSolution }">
-              <a href="#"
-                 role="tab"
-                 aria-controls="solution-tab"
-                 @click.prevent="showSecretSolution=false">✅ Solution</a>
+              <a href="#" @click.prevent="showSecretSolution=false">✅ Solution</a>
             </li>
             <li :class="{'is-active': showSecretSolution }">
-              <a href="#"
-                 role="tab"
-                 aria-controls="secret-solution-tab"
-                 @click.prevent="showSecretSolution=true">🔍 Secret Solution?</a>
+              <a href="#" @click.prevent="showSecretSolution=true">🔍 Secret Solution?</a>
             </li>
           </ul>
         </div>
