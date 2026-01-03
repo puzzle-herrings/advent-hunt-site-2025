@@ -123,13 +123,13 @@ td.nowrap {
 
 .solution-picker.tabs.is-boxed li a {
     color: hsl(0, 0%, 29%);
+    border-bottom-width: 3px !important;
 }
 
 .solution-picker.tabs.is-boxed li.is-active a {
     background-color: transparent;
     border-color: hsl(0, 0%, 48%);
     border-bottom-color: var(--bulma-body-background-color) !important;
-    border-bottom-width: 3px !important;
     color: var(--night);
     font-weight: 700;
 }
