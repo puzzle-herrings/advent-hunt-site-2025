@@ -81,61 +81,63 @@
        x-show="current_message"
        x-text="current_message"></p>
     {% load static %}
-    <table id="guess-list-table" class="guess-list-table table">
-      <thead>
-        <tr>
-          <th scope="col" align="left">Guess</th>
-          <th scope="col" align="center">Evaluation</th>
-          <th scope="col" align="center">Time</th>
-        </tr>
-      </thead>
-      <tbody>
-        {# Past guesses#}
-        <template x-for="guess in paginated_guesses" :key="guess.timestamp">
-          <tr class="guess-list-row">
-            <td align="left">
-              <span class="answer ml-0 mr-0" x-text="guess.guess"></span>
-            </td>
-            <td align="center"
-                x-text="guess.label ?? evaluation_labels[guess.evaluation]"></td>
-            <td align="right" class="nowrap">
-              <span x-text="window.formatLocalTime ? window.formatLocalTime(guess.timestamp, { seconds: true }) : guess.timestamp"></span>
-            </td>
+    <div id="past-guesses" class="guess-list-container block">
+      <table id="guess-list-table" class="guess-list-table table">
+        <thead>
+          <tr>
+            <th scope="col" align="left">Guess</th>
+            <th scope="col" align="center">Evaluation</th>
+            <th scope="col" align="center">Time</th>
           </tr>
-        </template>
-        {# Filler rows to maintain table height #}
-        <template x-if="total_pages > 1">
-          <template x-for="(_, index) in filler_rows"
-                    :key="`filler-${current_page}-${index}`">
-            <tr class="guess-list-row filler">
-              <td colspan="3">
-                <span class="filler-content">&nbsp;</span>
+        </thead>
+        <tbody>
+          {# Past guesses #}
+          <template x-for="guess in paginated_guesses" :key="guess.timestamp">
+            <tr class="guess-list-row">
+              <td align="left">
+                <span class="answer ml-0 mr-0" x-text="guess.guess"></span>
+              </td>
+              <td align="center"
+                  x-text="guess.label ?? evaluation_labels[guess.evaluation]"></td>
+              <td align="right" class="nowrap">
+                <span x-text="window.formatLocalTime ? window.formatLocalTime(guess.timestamp, { seconds: true }) : guess.timestamp"></span>
               </td>
             </tr>
           </template>
-        </template>
-      </tbody>
-    </table>
-    <template x-if="total_pages > 1">
-      <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2">
-        <p class="pagination-info is-size-7 has-text-grey mr-4">
-          Page <span x-text="current_page"></span> of <span x-text="total_pages"></span>
-        </p>
-        <nav class="pagination is-small is-flex is-align-items-center mb-0 mr-3"
-             role="navigation"
-             aria-label="pagination">
-          <button class="pagination-previous"
-                  :disabled="current_page === 1"
-                  @click="goToPage(current_page - 1)">Previous</button>
-          <button class="pagination-next"
-                  :disabled="current_page === total_pages"
-                  @click="goToPage(current_page + 1)">Next</button>
-        </nav>
-      </div>
-    </template>
-    <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 mt-4">
+          {# Filler rows to maintain table height #}
+          <template x-if="total_pages > 1">
+            <template x-for="(_, index) in filler_rows"
+                      :key="`filler-${current_page}-${index}`">
+              <tr class="guess-list-row filler">
+                <td colspan="3">
+                  <span class="filler-content">&nbsp;</span>
+                </td>
+              </tr>
+            </template>
+          </template>
+        </tbody>
+      </table>
+      <template x-if="total_pages > 1">
+        <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2">
+          <p class="pagination-info is-size-7 has-text-grey mr-4">
+            Page <span x-text="current_page"></span> of <span x-text="total_pages"></span>
+          </p>
+          <nav class="pagination is-small is-flex is-align-items-center mb-0 mr-3"
+               role="navigation"
+               aria-label="pagination">
+            <button class="pagination-previous"
+                    :disabled="current_page === 1"
+                    @click="goToPage(current_page - 1)">Previous</button>
+            <button class="pagination-next"
+                    :disabled="current_page === total_pages"
+                    @click="goToPage(current_page + 1)">Next</button>
+          </nav>
+        </div>
+      </template>
+    </div>
+    <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 block">
       <span class="mr-2"><i class="bi bi-info-circle"></i></span>
-      <p>
+      <p class="has-text-left">
         Your guess history is saved in your browser's local storage.
         Click <a href="#" @click.prevent="clearPastGuesses()">here</a> to clear it.
       </p>
