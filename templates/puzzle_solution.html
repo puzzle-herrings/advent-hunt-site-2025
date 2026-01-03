@@ -22,22 +22,35 @@
       <div
         {# djlint:off #}
           x-data="{
-            showSecretSolution: false,
+            showSecretSolution: window.location.hash === '#secret',
             isIOS: (() => {
               const ua = navigator.userAgent || '';
               const touch = (navigator.maxTouchPoints || 0) > 1;
               return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && touch);
             })()
           }"
+          x-init="$watch('showSecretSolution', value => {
+            if (value) {
+              history.replaceState(null, '', '#secret');
+            } else {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          })"
         {# djlint:on #}
         >
         <div class="solution-picker tabs is-centered is-boxed  is-medium">
           <ul>
             <li :class="{'is-active': !showSecretSolution }">
-              <a @click="showSecretSolution=false; window.location.replace('#'); history.replaceState(null, null, window.location.href.slice(0, -1));">✅ Solution</a>
+              <a href="#"
+                 role="tab"
+                 aria-controls="solution-tab"
+                 @click.prevent="showSecretSolution=false">✅ Solution</a>
             </li>
             <li :class="{'is-active': showSecretSolution }">
-              <a @click="showSecretSolution=true; history.replaceState(null, null, '#secret');">🔍 Secret Solution?</a>
+              <a href="#"
+                 role="tab"
+                 aria-controls="secret-solution-tab"
+                 @click.prevent="showSecretSolution=true">🔍 Secret Solution?</a>
             </li>
           </ul>
         </div>
