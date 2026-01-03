@@ -214,7 +214,7 @@
                 <tr data-user-id="{{ entry.team.id }}">
                   <td class="team-name">
                     {% if not entry.team.was_tester or request.hunt_state >= HuntState.ENDED or not entry.tested_supermeta %}
-                      {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state %}
+                      {% include "partials/achievements.html" with this_user_puzzle_state=entry.team.puzzle_state tooltip_direction="up-left" %}
                     {% endif %}
                     {% if entry.team.id == request.user.id %}
                       <a data-tts
