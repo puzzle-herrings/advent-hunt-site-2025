@@ -364,10 +364,10 @@
                 {% for canned_hint in puzzle.canned_hints.all %}
                   <tr>
                     <td align="left">
-                      <span class="spoiler scheme-background">{{ canned_hint.render_keywords }}</span>
+                      <span class="spoiler">{{ canned_hint.render_keywords }}</span>
                     </td>
                     <td align="left">
-                      <span class="spoiler scheme-background">{{ canned_hint.render_text }}</span>
+                      <span class="spoiler">{{ canned_hint.render_text }}</span>
                     </td>
                   </tr>
                 {% endfor %}
