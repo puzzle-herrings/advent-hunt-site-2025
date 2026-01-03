@@ -279,10 +279,11 @@ class ClientSideAnswerData:
     secret_answer: str | None = None
     intermediate_answers: tuple[str] = tuple()
 
-    def from_puzzle(puzzle: Puzzle) -> Self:
-        return ClientSideAnswerData(
+    @classmethod
+    def from_puzzle(cls, puzzle: Puzzle) -> Self:
+        return cls(
             answer=puzzle.answer,
-            secret_answer=puzzle.secret_answer,
+            secret_answer=puzzle.secret_answer if puzzle.secret_answer else None,
             intermediate_answers=tuple(
                 ClientSideIntermediateAnswer(
                     answer=ia.answer,
@@ -301,7 +302,7 @@ class ClientSideAnswerData:
         return json.dumps(
             {
                 "answer": self._encode(self.answer),
-                "secret_answer": self._encode(self.secret_answer),
+                "secret_answer": self._encode(self.secret_answer) if self.secret_answer else None,
                 "intermediate_answers": [
                     {k: self._encode(v) for k, v in asdict(intermediate).items()}
                     for intermediate in self.intermediate_answers
