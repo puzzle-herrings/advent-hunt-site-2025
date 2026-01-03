@@ -406,6 +406,7 @@ footer.footer {
 
 .spoiler {
     position: relative;
+    display: inline-block;
 }
 .spoiler > * {
     visibility: hidden;
