@@ -1,28 +1,16 @@
-from string import ascii_uppercase
-
 from bs4 import BeautifulSoup
 from django.test import Client
-from django.urls import reverse
-from django.utils import dateformat, timezone
+from django.utils import timezone
 import pytest
-from pytest_django.asserts import assertRedirects, assertTemplateNotUsed
 
-from huntsite.core.sessions import set_time_travel_at
 from huntsite.puzzles.factories import (
-    CannedHintFactory,
-    ErratumFactory,
     FeederPuzzleFactory,
     MetaPuzzleFactory,
     SecretMetaPuzzleFactory,
     SuperMetaPuzzleFactory,
 )
-from huntsite.puzzles.models import Guess
 from huntsite.puzzles.services import (
-    SECRET_META_UNLOCK_SOLVE_COUNT,
-    SUPERMETA_UNLOCK_META_SOLVE_COUNT,
-    guess_list_for_puzzle_and_user,
     guess_submit,
-    secret_meta_mark_solved,
     secret_meta_unlock,
     supermeta_unlock,
 )
