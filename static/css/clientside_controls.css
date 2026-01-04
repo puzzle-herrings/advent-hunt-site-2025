@@ -1,3 +1,4 @@
 .clear-storage-button {
     min-width: 6rem;
+    margin-top: -2px; /* align better with other columns */
 }
