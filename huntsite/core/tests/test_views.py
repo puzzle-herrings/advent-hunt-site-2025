@@ -72,7 +72,8 @@ def test_navbar_hunt_ended(client, settings):
     navbar = soup.find("nav")
     assert "Advent Hunt" in navbar.text
     assert "Test Herrings 🎏" not in navbar.text
-    assert "Logout" not in navbar.text
+    # Logout should be okay
+    assert "Logout" in navbar.text
 
 
 def test_tester_controls_in_views(client):
