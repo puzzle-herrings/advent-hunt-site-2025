@@ -22,11 +22,15 @@ from huntsite.users.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_navbar_secret_content_link(client):
+def test_navbar_secret_content_link(client, settings):
     """Secret content page link in navbar appears under expected conditions."""
     puzzle = FeederPuzzleFactory(
         available_at=timezone.now() - timezone.timedelta(days=1), secret_answer="SECRET ANSWER"
     )
+
+    # Hunt is live
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=1)
 
     response = client.get(reverse("home"))
     assert response.status_code == 200
@@ -46,6 +50,28 @@ def test_navbar_secret_content_link(client):
     guess_submit(puzzle, user, "SECRET ANSWER")
     user.puzzle_state.refresh_from_db()
     assert user.puzzle_state.has_discovered_secrets
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    link = soup.find("a", id="nav-secret-content")
+    assert link
+
+
+def test_navbar_secret_content_link_hunt_ended(client, settings):
+    """Secret content page link in navbar appears after hunt ended."""
+    # Hunt is ended
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    link = soup.find("a", id="nav-secret-content")
+    assert link
+
+    # User who is logged in should also see it
+    user = UserFactory()
+    client.force_login(user)
     response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")

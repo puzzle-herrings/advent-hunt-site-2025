@@ -51,7 +51,7 @@
         <a class="navbar-item" href="{% url 'home' %}">Home</a>
         <a class="navbar-item" href="{% url 'puzzle_list' %}">Puzzles</a>
         <a class="navbar-item" href="{% url 'team_list' %}">Teams</a>
-        {% if user_puzzle_state and user_puzzle_state.has_discovered_secrets %}
+        {% if user_puzzle_state and user_puzzle_state.has_discovered_secrets or hunt_state >= HuntState.ENDED %}
           <a class="navbar-item"
              id="nav-secret-content"
              href="{% url 'secret_content' %}">🔍 Secret?</a>
