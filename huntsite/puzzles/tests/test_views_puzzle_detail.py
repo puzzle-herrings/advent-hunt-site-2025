@@ -610,7 +610,10 @@ def test_puzzle_detail_meta_note_displayed(client, settings):
 def test_puzzle_detail_secret_meta_post_flavortext(client):
     """Secret meta post-story content is shown only after solving the secret meta."""
     supermeta = SuperMetaPuzzleFactory()
-    secret_meta = SecretMetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory(
+        answer="SECRET META ANSWER", post_story_content="This is post-story content."
+    )
+    # SecretMetaPuzzleFactory auto-prepends the answer to post_story_content.
 
     user = UserFactory()
     client.force_login(user)
@@ -621,6 +624,8 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find(id="secret-meta-post-flavortext")
+    assert secret_meta.answer not in response.content.decode()
+    assert "This is post-story content." not in response.content.decode()
 
     # Now after solving secret meta
     guess_submit(puzzle=secret_meta, user=user, guess_text=secret_meta.answer)
@@ -629,6 +634,8 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     soup = BeautifulSoup(response.content, "html.parser")
     post_story_div = soup.find(id="secret-meta-post-flavortext")
     assert post_story_div
+    assert secret_meta.answer in post_story_div.decode_contents()
+    assert "This is post-story content." in post_story_div.decode_contents()
 
     # Solving supermeta should not remove it
     guess_submit(puzzle=supermeta, user=user, guess_text=supermeta.answer)
@@ -637,6 +644,8 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     soup = BeautifulSoup(response.content, "html.parser")
     post_story_div = soup.find(id="secret-meta-post-flavortext")
     assert post_story_div
+    assert secret_meta.answer in post_story_div.decode_contents()
+    assert "This is post-story content." in post_story_div.decode_contents()
 
     # Solving supermeta secret should remove it
     guess_submit(puzzle=supermeta, user=user, guess_text=supermeta.secret_answer)
@@ -645,6 +654,31 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     soup = BeautifulSoup(response.content, "html.parser")
     post_story_div = soup.find(id="secret-meta-post-flavortext")
     assert not post_story_div
+    assert secret_meta.answer not in response.content.decode()
+    assert "This is post-story content." not in response.content.decode()
+
+
+def test_puzzle_detail_secret_meta_post_flavortext_hunt_ended(client, settings):
+    """Secret meta post-story content is shown after hunt ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    supermeta = SuperMetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory(
+        answer="SECRET META ANSWER", post_story_content="This is post-story content."
+    )
+    # SecretMetaPuzzleFactory auto-prepends the answer to post_story_content.
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
+    assert post_story_div
+    assert "Spoiler warning" in post_story_div.text
+    assert secret_meta.title in post_story_div.decode_contents()
+    assert secret_meta.get_absolute_url() in post_story_div.decode_contents()
+    assert "SECRET META ANSWER" in post_story_div.decode_contents()
+    assert "This is post-story content." in post_story_div.decode_contents()
 
 
 def test_puzzle_detail_supermeta_victory_banners(client):

@@ -83,7 +83,10 @@ class MetaPuzzleFactory(PuzzleFactory):
             return
         self.post_story_content = " ".join(
             (
-                f"It turns out you just need some **{self.answer}** to solve the puzzle!".strip(),
+                (
+                    f'It turns out you just need some <span class="answer">{self.answer}</span> '
+                    "to solve the puzzle!"
+                ).strip(),
                 self.post_story_content,
             )
         )
@@ -103,7 +106,10 @@ class SecretMetaPuzzleFactory(PuzzleFactory):
             return
         self.post_story_content = " ".join(
             (
-                f"It turns out you just need some **{self.answer}** to solve the puzzle!".strip(),
+                (
+                    f'It turns out you just need some <span class="answer">{self.answer}</span> '
+                    "to solve the puzzle!"
+                ).strip(),
                 self.post_story_content,
             )
         )
