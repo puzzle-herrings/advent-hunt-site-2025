@@ -752,3 +752,14 @@ def _secret_content_post_hunt(request):
         "past_tester_leaderboard_data_dict": past_tester_leaderboard_data_dict,
     }
     return TemplateResponse(request, "secret_content_post_hunt.html", context)
+
+
+def clientside_controls(request):
+    """View to manage all clientside answer checker data."""
+    if request.hunt_state < HuntState.ENDED:
+        raise Http404
+    puzzles = puzzle_models.Puzzle.objects.all()
+    context = {
+        "puzzles": puzzles,
+    }
+    return TemplateResponse(request, "clientside_controls.html", context)

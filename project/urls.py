@@ -8,13 +8,18 @@ from huntsite.puzzles.urls import (
     puzzles_urlpatterns,
     unlock_urlpatterns,
 )
-from huntsite.teams.urls import secret_urlpatterns, teams_urlpatterns
+from huntsite.teams.urls import (
+    clientside_controls_urlpatterns,
+    secret_urlpatterns,
+    teams_urlpatterns,
+)
 
 urlpatterns = (
     [
         path("", include("huntsite.content.urls")),
         path("teams/", include(teams_urlpatterns)),
         path("secret/", include(secret_urlpatterns)),
+        path("controls/", include(clientside_controls_urlpatterns)),
         path("organizers/", include("huntsite.organizers.urls")),
         path("accounts/", include("huntsite.users.urls")),
         path("puzzles/", include(puzzles_urlpatterns)),

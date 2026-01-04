@@ -2,6 +2,10 @@
 <div class="block"
   {# djlint: off #}
   x-data="{
+    is_solved: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:clientside_is_solved'),
+    {% if puzzle.secret_answer %}
+    is_secret_solved: $persist(false).as('puzzle_detail:{{ puzzle.slug }}:clientside_is_secret_solved'),
+    {% endif %}
     past_guesses: $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
     show_results: false,
     {% if post_story_content %}
@@ -72,6 +76,14 @@
         this.show_supermeta_secret_solved_message = true;
       }
       {% endif %}
+      if (result.evaluation === evaluations.CORRECT) {
+        this.is_solved = true;
+      }
+      {% if puzzle.secret_answer %}
+      if (result.evaluation === evaluations.SECRET) {
+        this.is_secret_solved = true;
+      }
+      {% endif %}
       event.target.reset(); // Reset form for success
       this.goToPage(1);
     },
@@ -80,6 +92,10 @@
         return;
       }
       this.past_guesses = [];
+      this.is_solved = false;
+      {% if puzzle.secret_answer %}
+      this.is_secret_solved = false;
+      {% endif %}
       this.current_message = '';
       {% if post_story_content %}
       this.show_post_story_content = false;

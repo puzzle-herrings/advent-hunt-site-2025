@@ -10,3 +10,7 @@ teams_urlpatterns = [
 secret_urlpatterns = [
     path("", views.secret_content, name="secret_content"),
 ]
+
+clientside_controls_urlpatterns = [
+    path("", views.clientside_controls, name="clientside_controls"),
+]

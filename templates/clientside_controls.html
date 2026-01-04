@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}
+  Answer Checker Controls | {{ META_TITLE }}
+{% endblock title %}
+{# djlint:off #}
+  {% block og_title %}Answer Checker Controls | {{ META_TITLE }}{% endblock og_title %}
+{# djlint:on #}
+{% block content %}
+  <div
+    {# djlint: off #}
+      x-data="{
+        past_guesses: {
+          {% for puzzle in puzzles %}
+            '{{ puzzle.natural_key_slug }}': $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
+          {% endfor %}
+        },
+        solves: {
+          {% for puzzle in puzzles %}
+            '{{ puzzle.natural_key_slug }}': $persist(false).as('puzzle_detail:{{ puzzle.slug }}:clientside_is_solved'),
+          {% endfor %}
+        },
+        secret_solves: {
+          {% for puzzle in puzzles %}
+            {% if puzzle.secret_answer %}
+              '{{ puzzle.natural_key_slug }}': $persist(false).as('puzzle_detail:{{ puzzle.slug }}:clientside_is_secret_solved'),
+            {% endif %}
+          {% endfor %}
+        },
+        clearPuzzleStorage(natural_key_slug) {
+          this.past_guesses[natural_key_slug] = [];
+          this.solves[natural_key_slug] = false;
+          this.secret_solves[natural_key_slug] = false;
+        },
+        clearAllStorage() {
+          {% for puzzle in puzzles %}
+            this.past_guesses['{{ puzzle.natural_key_slug }}'] = [];
+            this.solves['{{ puzzle.natural_key_slug }}'] = false;
+            this.secret_solves['{{ puzzle.natural_key_slug }}'] = false;
+          {% endfor %}
+        }
+      }"
+    {# djlint: on #}
+    >
+    <h1 class="title is-1 block">Answer Checker Controls</h1>
+    <p class="block">
+      The archival version of the hunt website stores all answer checker history in your local browser storage.
+      This page shows your solves and allows you to clear guess data.
+    </p>
+    <p class="block">
+      <button id="clear-all-storage-button"
+              class="button is-danger"
+              @click="clearAllStorage()">Clear guesses for all puzzles</button>
+    </p>
+    <div class="puzzle-list-container">
+      <table id="puzzle-list" class="table block">
+        <tbody>
+          {% for puzzle in puzzles %}
+            <tr id="list-row-{{ puzzle.natural_key_slug }}"
+                x-show="past_guesses['{{ puzzle.natural_key_slug }}'].length > 0"
+                x-cloak>
+              <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
+              <td class="puzzle-name">
+                <a class="is-flex" href="{{ puzzle.get_absolute_url }}" rel="nofollow">
+                  {% if puzzle.is_meta %}<span class="tag meta-tag is-success mr-2"><b>Meta</b></span>{% endif %}
+                  {% if puzzle.is_secret_meta %}<span class="tag meta-tag is-success mr-2"><b>Secret</b></span>{% endif %}
+                  {% if puzzle.is_supermeta %}<span class="tag meta-tag is-success mr-2"><b>Finale</b></span>{% endif %}
+                  <span>
+                    {% if puzzle.is_meta or puzzle.is_secret_meta or puzzle.is_supermeta %}
+                      <strong>{{ puzzle.title }}</strong>
+                    {% else %}
+                      {{ puzzle.title }}
+                    {% endif %}
+                  </span>
+                </a>
+              </td>
+              <td>
+                <div x-show="solves['{{ puzzle.natural_key_slug }}']" x-cloak>
+                  <div class="is-flex">
+                    <span class="mr-2">✅</span>
+                    <p>
+                      <span class="answer ml-0 mr-0">{{ puzzle.answer }}</span>
+                    </p>
+                  </div>
+                </div>
+              </td>
+              <td>
+                {% if puzzle.secret_answer %}
+                  <div x-show="secret_solves['{{ puzzle.natural_key_slug }}']" x-cloak>
+                    <div class="is-flex">
+                      <span class="mr-2">🔍</span>
+                      <p>
+                        <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
+                      </p>
+                    </div>
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <button id="clear-storage-{{ puzzle.natural_key_slug }}-button"
+                        class="button is-danger is-small clear-storage-button"
+                        @click="clearPuzzleStorage('{{ puzzle.natural_key_slug }}')">Clear guesses</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock content %}
