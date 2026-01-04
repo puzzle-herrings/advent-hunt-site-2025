@@ -1,60 +1,236 @@
 <!--CLIENTSIDE ANSWER CHECKER-->
-<div id="guess-form-container" class="block">
-  <form id="guess-form">
-    <div class="field is-grouped is-align-items-center">
-      <div class="control">
-        <input type="text"
-               name="guess"
-               class="input"
-               maxlength="128"
-               required=""
-               id="id_guess">
+<div class="block"
+  {# djlint: off #}
+  x-data="{
+    past_guesses: $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
+    show_results: false,
+    {% if post_story_content %}
+    show_post_story_content: false,
+    {% endif %}
+    {% if puzzle.is_supermeta %}
+    show_supermeta_solved_message: false,
+    show_supermeta_secret_solved_message: false,
+    {% endif %}
+    current_message: '',
+    page_size: 10,
+    current_page: 1,
+    init() {
+      this.show_results = this.past_guesses.length > 0;
+    },
+    get total_pages() {
+      return Math.max(1, Math.ceil(this.past_guesses.length / this.page_size));
+    },
+    get paginated_guesses() {
+      const start = (this.current_page - 1) * this.page_size;
+      return this.past_guesses.slice(start, start + this.page_size);
+    },
+    get filler_rows() {
+      if (this.total_pages === 1) {
+        return [];
+      }
+      const visible = this.paginated_guesses.length;
+      const count = visible < this.page_size ? this.page_size - visible : 0;
+      return Array.from({ length: count });
+    },
+    goToPage(page) {
+      this.current_page = Math.min(Math.max(1, page), this.total_pages);
+    },
+    handleSubmit(event) {
+      {% if post_story_content %}
+      this.show_post_story_content = false;
+      {% endif %}
+      {% if puzzle.is_supermeta %}
+      this.show_supermeta_solved_message = false;
+      this.show_supermeta_secret_solved_message = false;
+      {% endif %}
+      if (!event.target.guess.value.trim()) {
+        this.current_message = 'Guesses should not be empty.';
+        this.show_results = true;
+        event.target.reset(); // Reset form, no useful data
+        return;
+      }
+      const cleaned_guess = cleanAnswer(event.target.guess.value);
+      if (!cleaned_guess.trim()) {
+        this.current_message = 'Guesses should be alphabetic characters. Non-alphabetic characters (e.g., numbers, punctuation) are ignored.';
+        this.show_results = true;
+        // Don't reset form
+        return;
+      }
+      const result = checkAnswer(cleaned_guess);
+      this.past_guesses.unshift(result);
+      this.current_message = result.message;
+      this.show_results = true;
+      {% if post_story_content %}
+      if (result.evaluation === evaluations.CORRECT) {
+        this.show_post_story_content = true;
+      }
+      {% endif %}
+      {% if puzzle.is_supermeta %}
+      if (result.evaluation === evaluations.CORRECT) {
+        this.show_supermeta_solved_message = true;
+      } else if (result.evaluation === evaluations.SECRET) {
+        this.show_supermeta_secret_solved_message = true;
+      }
+      {% endif %}
+      event.target.reset(); // Reset form for success
+      this.goToPage(1);
+    },
+    clearPastGuesses() {
+      if (!window.confirm('Clear your saved guesses for this puzzle?')) {
+        return;
+      }
+      this.past_guesses = [];
+      this.current_message = '';
+      {% if post_story_content %}
+      this.show_post_story_content = false;
+      {% endif %}
+      {% if puzzle.is_supermeta %}
+      this.show_supermeta_solved_message = false;
+      this.show_supermeta_secret_solved_message = false;
+      {% endif %}
+      this.current_page = 1;
+      this.show_results = false;
+    },
+  }"
+  {# djlint: on #}
+  >
+  <div id="guess-form-container" class="block">
+    <form id="guess-form" @submit.prevent="handleSubmit">
+      <div class="field is-grouped is-align-items-center">
+        <div class="control">
+          <input type="text"
+                 name="guess"
+                 class="input"
+                 maxlength="128"
+                 required=""
+                 id="id_guess">
+        </div>
+        <div class="control">
+          <input type="submit"
+                 name="submit"
+                 value="Submit"
+                 class="button is-primary"
+                 id="submit-id-submit">
+        </div>
       </div>
-      <div class="control">
-        <input type="submit"
-               name="submit"
-               value="Submit"
-               class="button is-primary"
-               id="submit-id-submit">
+    </form>
+  </div>
+  <div id="guesses-results"
+       class="block"
+       :class="{ 'is-hidden': !show_results }"
+       x-cloak
+       x-show="show_results">
+    <p id="evaluation-message"
+       class="block"
+       x-show="current_message"
+       x-html="current_message"></p>
+    {% if post_story_content %}
+      <template x-if="show_post_story_content">
+        <div id="evaluation-post-story" class="content block">{{ post_story_content }}</div>
+      </template>
+    {% endif %}
+    {% if puzzle.is_supermeta %}
+      <template x-if="show_supermeta_solved_message">
+        <p id="supermeta-solved-message" class="block mb-6">
+          <strong>
+            🎊 Congratulations on solving the finale puzzle! View the
+            <a href="{% url 'victory' %}">ending</a>.
+          </strong>
+        </p>
+      </template>
+      <template x-if="show_supermeta_secret_solved_message">
+        <p id="supermeta-secret-solved-message" class="block mb-6">
+          <strong>
+            ⭐ Congratulations on finding the secret answer! View the
+            <a href="{% url 'secret_victory' %}">secret ending</a>.
+          </strong>
+        </p>
+      </template>
+    {% endif %}
+    {% load static %}
+    <div id="past-guesses"
+         class="guess-list-container block"
+         x-show="past_guesses.length > 0">
+      <table id="guess-list-table" class="guess-list-table table">
+        <thead>
+          <tr>
+            <th scope="col" align="left">Guess</th>
+            <th scope="col" align="center">Evaluation</th>
+            <th scope="col" align="center">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {# Past guesses #}
+          <template x-for="guess in paginated_guesses" :key="guess.timestamp">
+            <tr class="guess-list-row">
+              <td align="left">
+                <span class="answer ml-0 mr-0" x-text="guess.guess"></span>
+              </td>
+              <td align="center"
+                  x-text="guess.label ?? evaluation_labels[guess.evaluation]"></td>
+              <td align="right" class="nowrap">
+                <time class="timestamp"
+                      x-text="window.formatLocalTime ? window.formatLocalTime(guess.timestamp, { seconds: true }) : guess.timestamp"></time>
+              </td>
+            </tr>
+          </template>
+          {# Filler rows to maintain table height #}
+          <template x-if="total_pages > 1">
+            <template x-for="(_, index) in filler_rows"
+                      :key="`filler-${current_page}-${index}`">
+              <tr class="guess-list-row filler">
+                <td colspan="3">
+                  <span class="filler-content">&nbsp;</span>
+                </td>
+              </tr>
+            </template>
+          </template>
+        </tbody>
+      </table>
+      <template x-if="total_pages > 1">
+        <div class="pagination-container is-flex is-justify-content-flex-end is-align-items-center mt-2">
+          <p class="pagination-info is-size-7 has-text-grey mr-4">
+            Page <span x-text="current_page"></span> of <span x-text="total_pages"></span>
+          </p>
+          <nav class="pagination is-small is-flex is-align-items-center mb-0 mr-3"
+               role="navigation"
+               aria-label="pagination">
+            <button class="pagination-previous"
+                    :disabled="current_page === 1"
+                    @click="goToPage(current_page - 1)">Previous</button>
+            <button class="pagination-next"
+                    :disabled="current_page === total_pages"
+                    @click="goToPage(current_page + 1)">Next</button>
+          </nav>
+        </div>
+      </template>
+      <div class="is-flex is-flex-wrap-nowrap has-text-grey is-justify-content-center is-size-7 mt-5">
+        <span class="mr-2"><i class="bi bi-info-circle"></i></span>
+        <p class="has-text-left">
+          Your guess history is saved in your browser's local storage.
+          Click <a href="#" @click.prevent="clearPastGuesses()">here</a> to clear it.
+        </p>
       </div>
     </div>
-  </form>
-</div>
-<div id="guesses-results" class="block is-hidden">
-  <p id="evaluation-message" class="block"></p>
-  <p class="has-text-grey is-size-7 block">
-    <i class="bi bi-info-circle"></i> Your guess history is not saved and will be lost if you reload or navigate away.
-  </p>
-  {% load static %}
-  <table id="guess-list-table" class="guess-list-table table">
-    <thead>
-      <tr>
-        <th scope="col" align="left">Guess</th>
-        <th scope="col" align="center">Evaluation</th>
-        <th scope="col" align="center">Time</th>
-      </tr>
-    </thead>
-    {# djlint:off H020 #}
-    <tbody>
-    </tbody>
-    {# djlint:on #}
-  </table>
-</div>
-<script>
+  </div>
+  <script>
   evaluations = {
     CORRECT: "correct",
-    KEEP_GOING: "keep_going",
-    INCORRECT: "incorrect"
+    INTERMEDIATE: "intermediate",
+    INCORRECT: "incorrect",
+    SECRET: "secret"
   }
   evaluation_messages = {
     [evaluations.CORRECT]: "Correct! 🎉",
     [evaluations.INCORRECT]: "Incorrect.",
-    [evaluations.KEEP_GOING]: "You got an intermediate phrase! Keep going for the final answer."
+    [evaluations.INTERMEDIATE]: "You got an intermediate answer!",
+    [evaluations.SECRET]: "🔍 You found a secret answer!",
   }
-  evaluation_displays = {
+  evaluation_labels = {
     [evaluations.CORRECT]: "Correct",
     [evaluations.INCORRECT]: "Incorrect",
-    [evaluations.KEEP_GOING]: "Keep going!"
+    [evaluations.INTERMEDIATE]: "Intermediate answer",
+    [evaluations.SECRET]: "Secret answer",
   }
   const answerData = {{ answer_data|safe }};
   function cleanAnswer(input) {
@@ -68,52 +244,54 @@
   function normalizeAnswer(input) {
     return cleanAnswer(input).replace(/\s+/g, '');
   }
-  function checkAnswer(guess) {
-    const normalizedGuess = normalizeAnswer(guess);
-    const normalizedAnswer = normalizeAnswer(atob(answerData.answer));
-    const normalizedKeepGoings = answerData.keep_goings.map(atob).map(normalizeAnswer);
-    if (normalizedGuess === normalizedAnswer) {
-      return evaluations.CORRECT
-    } else if (normalizedKeepGoings.includes(normalizedGuess)) {
-      return evaluations.KEEP_GOING
-    } else {
-      return evaluations.INCORRECT
+  const textDecoder = new TextDecoder();
+  function decodeBase64(value) {
+    if (!value) {
+      return '';
     }
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return textDecoder.decode(bytes);
   }
-  document.getElementById("guess-form").addEventListener("submit", function (event) {
-    event.preventDefault(); // Prevent the default form submission
-    const form = event.target;
-    const formData = new FormData(form);
-    const guess_text = formData.get("guess");
-    const evaluation = checkAnswer(guess_text);
-    // Unhide evaluation and guess list
-    document.getElementById("guesses-results").classList.remove("is-hidden");
-    // Update evaluation message
-    document.getElementById("evaluation-message").textContent = evaluation_messages[evaluation];
-    // Add row to guesses table
-    const newRow = document.getElementById("guess-list-table").tBodies[0].insertRow(0);
-    newRow.classList.add("guess-list-row");
-    const guessCell = newRow.insertCell();
-    const guessSpan = document.createElement("span");
-    guessSpan.textContent = cleanAnswer(guess_text);
-    guessSpan.classList.add("answer");
-    guessSpan.classList.add("ml-0");
-    guessSpan.classList.add("mr-0");
-    guessCell.appendChild(guessSpan);
-    guessCell.setAttribute("scope", "col");
-    guessCell.setAttribute("align", "left");
-    const evaluationCell = newRow.insertCell();
-    evaluationCell.textContent = evaluation_displays[evaluation];
-    evaluationCell.setAttribute("scope", "col");
-    evaluationCell.setAttribute("align", "center");
-    const timeCell = newRow.insertCell();
-    try {
-      timeCell.textContent = window.formatLocalTime(new Date().toISOString(), { seconds: true });
-    } catch (e) {
-      timeCell.textContent = new Date().toISOString();
+  const decodedAnswer = normalizeAnswer(decodeBase64(answerData.answer));
+  const decodedSecretAnswer = answerData.secret_answer ? normalizeAnswer(decodeBase64(answerData.secret_answer)) : null;
+  const decodedIntermediateAnswers = answerData.intermediate_answers.map((entry) => ({
+    value: normalizeAnswer(decodeBase64(entry.answer)),
+    message: decodeBase64(entry.message),
+    label: decodeBase64(entry.label),
+  }));
+  function checkAnswer(cleaned_guess) {
+    const normalizedGuess = normalizeAnswer(cleaned_guess);
+    const result = {
+      guess: cleaned_guess,
+      timestamp: new Date().toISOString(),
+    };
+    if (normalizedGuess === decodedAnswer) {
+      result.evaluation = evaluations.CORRECT;
+      result.message = evaluation_messages[evaluations.CORRECT];
+      result.label = evaluation_labels[evaluations.CORRECT];
+      return result;
     }
-    evaluationCell.setAttribute("scope", "col");
-    evaluationCell.setAttribute("align", "center");
-    this.reset();
-  })
-</script>
+    if (decodedSecretAnswer && normalizedGuess === decodedSecretAnswer) {
+      result.evaluation = evaluations.SECRET;
+      result.message = evaluation_messages[evaluations.SECRET];
+      result.label = evaluation_labels[evaluations.SECRET];
+      return result;
+    }
+    const intermediate = decodedIntermediateAnswers.find((ia) => ia.value === normalizedGuess);
+    if (intermediate) {
+      result.evaluation = evaluations.INTERMEDIATE;
+      result.message = intermediate.message.trim() || evaluation_messages[evaluations.INTERMEDIATE];
+      result.label = intermediate.label.trim() || evaluation_labels[evaluations.INTERMEDIATE];
+      return result;
+    }
+    result.evaluation = evaluations.INCORRECT;
+    result.message = evaluation_messages[evaluations.INCORRECT];
+    result.label = evaluation_labels[evaluations.INCORRECT];
+    return result;
+  }
+  </script>
+</div>
