@@ -67,6 +67,8 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
         "guess_limit_count",
         "guess_limit_hours",
         "pdf_filename",
+        "solution_pdf_filename",
+        "secret_solution_pdf_filename",
     )
     list_display_links = ("title_nobreak",)
     ordering = ("order_by",)
@@ -139,6 +141,20 @@ class PuzzleAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     def pdf_filename(self, obj):
         # Parse obj.pdf_url to get path
         path = PurePosixPath(urlsplit(obj.pdf_url).path)
+        return f'<span style="white-space: nowrap;">{path.name}</span>'
+
+    @admin.display(description="Solution PDF Filename")
+    @mark_safe
+    def solution_pdf_filename(self, obj):
+        # Parse obj.solution_pdf_url to get path
+        path = PurePosixPath(urlsplit(obj.solution_pdf_url).path)
+        return f'<span style="white-space: nowrap;">{path.name}</span>'
+
+    @admin.display(description="Secret Solution PDF Filename")
+    @mark_safe
+    def secret_solution_pdf_filename(self, obj):
+        # Parse obj.secret_solution_pdf_url to get path
+        path = PurePosixPath(urlsplit(obj.secret_solution_pdf_url).path)
         return f'<span style="white-space: nowrap;">{path.name}</span>'
 
     def get_fieldsets(self, request, obj=None):
