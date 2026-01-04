@@ -754,6 +754,7 @@ def _secret_content_post_hunt(request):
     return TemplateResponse(request, "secret_content_post_hunt.html", context)
 
 
+@require_safe
 def clientside_controls(request):
     """View to manage all clientside answer checker data."""
     if request.hunt_state < HuntState.ENDED:
