@@ -76,6 +76,9 @@
               @click="clearAllStorage()">Clear guesses for all puzzles</button>
     </p>
     <div class="puzzle-list-container">
+      <div x-show="!Object.values(row_visible).some(Boolean)"
+           class="block"
+           x-cloak>You have no guesses for any puzzles.</div>
       <table id="puzzle-list" class="table block">
         <tbody>
           {% for puzzle in puzzles %}
