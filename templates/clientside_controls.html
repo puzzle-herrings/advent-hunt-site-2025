@@ -33,6 +33,9 @@
           this.secret_solves[natural_key_slug] = false;
         },
         clearAllStorage() {
+          if (!window.confirm('Clear your saved guesses for all puzzles?')) {
+            return;
+          }
           {% for puzzle in puzzles %}
             this.past_guesses['{{ puzzle.natural_key_slug }}'] = [];
             this.solves['{{ puzzle.natural_key_slug }}'] = false;
@@ -45,7 +48,7 @@
     <h1 class="title is-1 block">Answer Checker Controls</h1>
     <p class="block">
       The archival version of the hunt website stores all answer checker history in your local browser storage.
-      This page shows your solves and allows you to clear guess data.
+      This page shows puzzles with any guesses and allows you to clear stored guess data.
     </p>
     <p class="block">
       <button id="clear-all-storage-button"
