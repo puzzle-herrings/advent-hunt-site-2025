@@ -647,6 +647,22 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     assert not post_story_div
 
 
+def test_puzzle_detail_secret_meta_post_flavortext_hunt_ended(client, settings):
+    """Secret meta post-story content is shown after hunt ended."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    supermeta = SuperMetaPuzzleFactory()
+    _ = SecretMetaPuzzleFactory()
+
+    response = client.get(supermeta.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    post_story_div = soup.find(id="secret-meta-post-flavortext")
+    assert post_story_div
+    assert "Spoiler warning" in post_story_div.text
+
+
 def test_puzzle_detail_supermeta_victory_banners(client):
     """Supermeta victory banners display correctly based on solve state."""
     supermeta = SuperMetaPuzzleFactory()

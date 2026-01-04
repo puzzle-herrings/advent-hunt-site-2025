@@ -344,6 +344,16 @@ def puzzle_detail_clientside(request, slug: str):
         }
         if puzzle.is_meta or puzzle.is_secret_meta:
             context["post_story_content"] = puzzle.render_post_story_content()
+        if puzzle.is_supermeta:
+            try:
+                context["secret_meta_puzzle"] = Puzzle.objects.get(
+                    puzzle_type=PuzzleType.SECRET_META
+                )
+            except Puzzle.DoesNotExist:
+                logger.exception(
+                    "Supermeta puzzle view attempted, but no secret meta puzzle exists.",
+                    event="secret_meta_missing",
+                )
         return TemplateResponse(request, "puzzle_detail.html", context)
 
     elif request.method == "POST":

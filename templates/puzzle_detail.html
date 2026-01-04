@@ -215,11 +215,31 @@
       {# END SECRET DISCORD SERVER NOTE #}
       <div class="block mb-6">
         {# BEGIN SECRET META SOLVED FLAVORTEXT #}
-        {% if puzzle.is_supermeta and request.user.puzzle_state.has_secret_meta_solved and not request.user.puzzle_state.has_supermeta_secret_solved %}
-          <div id="secret-meta-post-flavortext"
-               class="notification is-link has-text-left block">
-            {{ secret_meta_puzzle.render_post_story_content }}
-          </div>
+        {% if puzzle.is_supermeta %}
+          {% if request.user.puzzle_state.has_secret_meta_solved and not request.user.puzzle_state.has_supermeta_secret_solved and hunt_state < HuntState.ENDED %}
+            <div id="secret-meta-post-flavortext"
+                 class="notification is-link has-text-left block">
+              {{ secret_meta_puzzle.render_post_story_content }}
+            </div>
+          {% elif hunt_state >= HuntState.ENDED %}
+            <div id="secret-meta-post-flavortext"
+                 class="notification is-link has-text-left block">
+              <div class="is-flex is-flex-wrap-nowrap is-size-7">
+                <span class="mr-2"><i class="bi bi-exclamation-triangle"></i></span>
+                <p>
+                  Spoiler warning: The following note was shown to teams who solved
+                  <span class="spoiler">the secret metapuzzle,
+                    <a href="{{ secret_meta_puzzle.get_absolute_url }}">{{ secret_meta_puzzle.symbol }} {{ secret_meta_puzzle.title }}</a>
+                  </span>, and includes its answer.
+                </p>
+              </div>
+              <div class="spoiler delay mt-2"
+                   x-data
+                   x-init="$nextTick(() => $el.querySelector('.answer')?.classList.add('spoiler'))">
+                {{ secret_meta_puzzle.render_post_story_content }}
+              </div>
+            </div>
+          {% endif %}
         {% endif %}
         {# END SECRET META SOLVED FLAVORTEXT #}
         {# BEGIN VICTORY MESSAGES #}
@@ -364,10 +384,10 @@
                 {% for canned_hint in puzzle.canned_hints.all %}
                   <tr>
                     <td align="left">
-                      <span class="spoiler">{{ canned_hint.render_keywords }}</span>
+                      <div class="spoiler">{{ canned_hint.render_keywords }}</div>
                     </td>
                     <td align="left">
-                      <span class="spoiler">{{ canned_hint.render_text }}</span>
+                      <div class="spoiler">{{ canned_hint.render_text }}</div>
                     </td>
                   </tr>
                 {% endfor %}
