@@ -341,6 +341,7 @@ def puzzle_detail_clientside(request, slug: str):
             "puzzle": puzzle,
             "answer_data": answer_data.dumps(),
             "puzzle_stats": puzzle_stats,
+            "post_story_content": puzzle.render_post_story_content(),
         }
         return TemplateResponse(request, "puzzle_detail.html", context)
 
