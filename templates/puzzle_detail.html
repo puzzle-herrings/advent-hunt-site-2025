@@ -243,7 +243,7 @@
         {% endif %}
         {# END SECRET META SOLVED FLAVORTEXT #}
         {# BEGIN VICTORY MESSAGES #}
-        {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_solved %}
+        {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_solved and hunt_state < HuntState.ENDED %}
           {# Hide if associated puzzle state notification is visible. #}
           <div id="victory-banner"
                class="notification is-link has-text-centered block"
@@ -254,7 +254,7 @@
             <a href="{% url 'victory' %}">ending</a>.
           </div>
         {% endif %}
-        {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_secret_solved %}
+        {% if puzzle.is_supermeta and request.user.puzzle_state.has_supermeta_secret_solved and hunt_state < HuntState.ENDED %}
           {# Hide if associated puzzle state notification is visible. #}
           <div id="secret-victory-banner"
                class="notification is-link has-text-centered block"
