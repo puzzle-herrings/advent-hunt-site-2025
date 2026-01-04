@@ -4,7 +4,13 @@
   x-data="{
     past_guesses: $persist([]).as('puzzle_detail:{{ puzzle.slug }}:clientside_past_guesses'),
     show_results: false,
+    {% if post_story_content %}
     show_post_story_content: false,
+    {% endif %}
+    {% if puzzle.is_supermeta %}
+    show_supermeta_solved_message: false,
+    show_supermeta_secret_solved_message: false,
+    {% endif %}
     current_message: '',
     page_size: 10,
     current_page: 1,
@@ -30,7 +36,13 @@
       this.current_page = Math.min(Math.max(1, page), this.total_pages);
     },
     handleSubmit(event) {
+      {% if post_story_content %}
       this.show_post_story_content = false;
+      {% endif %}
+      {% if puzzle.is_supermeta %}
+      this.show_supermeta_solved_message = false;
+      this.show_supermeta_secret_solved_message = false;
+      {% endif %}
       if (!event.target.guess.value.trim()) {
         this.current_message = 'Guesses should not be empty.';
         this.show_results = true;
@@ -53,6 +65,13 @@
         this.show_post_story_content = true;
       }
       {% endif %}
+      {% if puzzle.is_supermeta %}
+      if (result.evaluation === evaluations.CORRECT) {
+        this.show_supermeta_solved_message = true;
+      } else if (result.evaluation === evaluations.SECRET) {
+        this.show_supermeta_secret_solved_message = true;
+      }
+      {% endif %}
       event.target.reset(); // Reset form for success
       this.goToPage(1);
     },
@@ -62,7 +81,13 @@
       }
       this.past_guesses = [];
       this.current_message = '';
+      {% if post_story_content %}
       this.show_post_story_content = false;
+      {% endif %}
+      {% if puzzle.is_supermeta %}
+      this.show_supermeta_solved_message = false;
+      this.show_supermeta_secret_solved_message = false;
+      {% endif %}
       this.current_page = 1;
       this.show_results = false;
     },
@@ -102,6 +127,24 @@
     {% if post_story_content %}
       <template x-if="show_post_story_content">
         <div id="evaluation-post-story" class="content block">{{ post_story_content }}</div>
+      </template>
+    {% endif %}
+    {% if puzzle.is_supermeta %}
+      <template x-if="show_supermeta_solved_message">
+        <p id="supermeta-solved-message" class="block mb-6">
+          <strong>
+            🎊 Congratulations on solving the finale puzzle! View the
+            <a href="{% url 'victory' %}">ending</a>.
+          </strong>
+        </p>
+      </template>
+      <template x-if="show_supermeta_secret_solved_message">
+        <p id="supermeta-secret-solved-message" class="block mb-6">
+          <strong>
+            ⭐ Congratulations on finding the secret answer! View the
+            <a href="{% url 'secret_victory' %}">secret ending</a>.
+          </strong>
+        </p>
       </template>
     {% endif %}
     {% load static %}
