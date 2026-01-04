@@ -6,6 +6,9 @@
 {# djlint:off #}
   {% block og_title %}Answer Checker Controls | {{ META_TITLE }}{% endblock og_title %}
 {# djlint:on #}
+{% block header_extra %}
+  <link rel="stylesheet" href="{% static 'css/clientside_controls.css' %}">
+{% endblock header_extra %}
 {% block content %}
   <div
     {# djlint: off #}
@@ -32,6 +35,11 @@
             '{{ puzzle.natural_key_slug }}': false,
           {% endfor %}
         },
+        puzzle_cleared: {
+          {% for puzzle in puzzles %}
+            '{{ puzzle.natural_key_slug }}': false,
+          {% endfor %}
+        },
         init() {
           {% for puzzle in puzzles %}
             this.row_visible['{{ puzzle.natural_key_slug }}'] = this.past_guesses['{{ puzzle.natural_key_slug }}'].length > 0;
@@ -41,6 +49,7 @@
           this.past_guesses[natural_key_slug] = [];
           this.solves[natural_key_slug] = false;
           this.secret_solves[natural_key_slug] = false;
+          this.puzzle_cleared[natural_key_slug] = true;
         },
         clearAllStorage() {
           if (!window.confirm('Clear your saved guesses for all puzzles?')) {
@@ -50,7 +59,7 @@
             this.past_guesses['{{ puzzle.natural_key_slug }}'] = [];
             this.solves['{{ puzzle.natural_key_slug }}'] = false;
             this.secret_solves['{{ puzzle.natural_key_slug }}'] = false;
-            this.row_visible['{{ puzzle.natural_key_slug }}'] = false;
+            this.puzzle_cleared['{{ puzzle.natural_key_slug }}'] = true;
           {% endfor %}
         }
       }"
@@ -112,8 +121,16 @@
               </td>
               <td>
                 <button id="clear-storage-{{ puzzle.natural_key_slug }}-button"
-                        class="button is-danger is-small clear-storage-button"
-                        @click="clearPuzzleStorage('{{ puzzle.natural_key_slug }}')">Clear guesses</button>
+                  class="button is-small clear-storage-button"
+                  {# djlint: off #}
+                  :class="{
+                    'is-danger': !puzzle_cleared['{{ puzzle.natural_key_slug }}'],
+                    'is-info': puzzle_cleared['{{ puzzle.natural_key_slug }}'],
+                  }"
+                  {# djlint: on #}
+                  :disabled="puzzle_cleared['{{ puzzle.natural_key_slug }}']"
+                  @click="clearPuzzleStorage('{{ puzzle.natural_key_slug }}')"
+                  x-text="puzzle_cleared['{{ puzzle.natural_key_slug }}'] ? 'Cleared' : 'Clear guesses'"></button>
               </td>
             </tr>
           {% endfor %}
