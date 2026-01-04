@@ -405,39 +405,37 @@ footer.footer {
 /* Spoiler tag */
 
 .spoiler {
-    position: relative;
-    display: inline-block;
+  background: var(--bulma-strong-color);
+  color: transparent;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: color 0s, background-color 0s;
 }
+
 .spoiler > * {
     visibility: hidden;
     transition: visibility 0s;
 }
-.spoiler::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1000;
-    background-color: var(--bulma-strong-color);
-    transition: opacity 0s;
+
+.spoiler:hover,
+.spoiler:focus,
+.spoiler:focus-visible,
+.spoiler:active {
+    color: inherit;
+    background: transparent;
 }
 
-.spoiler:hover > *, .spoiler:focus > *,
-.spoiler:focus-visible > *, .spoiler:active > * {
+.spoiler:hover > *,
+.spoiler:focus > *,
+.spoiler:focus-visible > *,
+.spoiler:active > * {
     visibility: visible;
-}
-.spoiler:hover::after, .spoiler:focus::after,
-.spoiler:focus-visible::after, .spoiler:active::after {
-    opacity: 0;
-    pointer-events: none;
 }
 
 /* With hover delay */
 
+.spoiler.delay:hover,
 .spoiler.delay:hover > * {
-    transition-delay: 0.2s;
-}
-
-.spoiler.delay:hover::after {
     transition-delay: 0.2s;
 }
 
