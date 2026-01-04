@@ -610,7 +610,7 @@ def test_puzzle_detail_meta_note_displayed(client, settings):
 def test_puzzle_detail_secret_meta_post_flavortext(client):
     """Secret meta post-story content is shown only after solving the secret meta."""
     supermeta = SuperMetaPuzzleFactory()
-    secret_meta = SecretMetaPuzzleFactory()
+    secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
 
     user = UserFactory()
     client.force_login(user)
@@ -621,6 +621,7 @@ def test_puzzle_detail_secret_meta_post_flavortext(client):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find(id="secret-meta-post-flavortext")
+    assert secret_meta.answer not in response.content.decode()
 
     # Now after solving secret meta
     guess_submit(puzzle=secret_meta, user=user, guess_text=secret_meta.answer)
