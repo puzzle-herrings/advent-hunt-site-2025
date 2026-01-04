@@ -27,6 +27,16 @@
             {% endif %}
           {% endfor %}
         },
+        row_visible: {
+          {% for puzzle in puzzles %}
+            '{{ puzzle.natural_key_slug }}': false,
+          {% endfor %}
+        },
+        init() {
+          {% for puzzle in puzzles %}
+            this.row_visible['{{ puzzle.natural_key_slug }}'] = this.past_guesses['{{ puzzle.natural_key_slug }}'].length > 0;
+          {% endfor %}
+        },
         clearPuzzleStorage(natural_key_slug) {
           this.past_guesses[natural_key_slug] = [];
           this.solves[natural_key_slug] = false;
@@ -40,6 +50,7 @@
             this.past_guesses['{{ puzzle.natural_key_slug }}'] = [];
             this.solves['{{ puzzle.natural_key_slug }}'] = false;
             this.secret_solves['{{ puzzle.natural_key_slug }}'] = false;
+            this.row_visible['{{ puzzle.natural_key_slug }}'] = false;
           {% endfor %}
         }
       }"
@@ -60,7 +71,7 @@
         <tbody>
           {% for puzzle in puzzles %}
             <tr id="list-row-{{ puzzle.natural_key_slug }}"
-                x-show="past_guesses['{{ puzzle.natural_key_slug }}'].length > 0"
+                x-show="row_visible['{{ puzzle.natural_key_slug }}']"
                 x-cloak>
               <td scope="row" class="has-text-right">{{ puzzle.symbol }}</td>
               <td class="puzzle-name">
@@ -78,24 +89,24 @@
                 </a>
               </td>
               <td>
-                <div x-show="solves['{{ puzzle.natural_key_slug }}']" x-cloak>
-                  <div class="is-flex">
-                    <span class="mr-2">✅</span>
-                    <p>
-                      <span class="answer ml-0 mr-0">{{ puzzle.answer }}</span>
-                    </p>
-                  </div>
+                <div class="is-flex hidden"
+                     x-cloak
+                     :class="{ hidden: !solves['{{ puzzle.natural_key_slug }}'] }">
+                  <span class="mr-2">✅</span>
+                  <p>
+                    <span class="answer ml-0 mr-0">{{ puzzle.answer }}</span>
+                  </p>
                 </div>
               </td>
               <td>
                 {% if puzzle.secret_answer %}
-                  <div x-show="secret_solves['{{ puzzle.natural_key_slug }}']" x-cloak>
-                    <div class="is-flex">
-                      <span class="mr-2">🔍</span>
-                      <p>
-                        <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
-                      </p>
-                    </div>
+                  <div class="is-flex hidden"
+                       x-cloak
+                       :class="{ hidden: !secret_solves['{{ puzzle.natural_key_slug }}'] }">
+                    <span class="mr-2">🔍</span>
+                    <p>
+                      <span class="answer ml-0 mr-0">{{ puzzle.secret_answer }}</span>
+                    </p>
                   </div>
                 {% endif %}
               </td>
