@@ -274,10 +274,17 @@ def puzzle_past_guesses_partial(request, slug: str):
 
 
 @dataclass
+class ClientSideIntermediateAnswer:
+    answer: str
+    message: str
+    label: str
+
+
+@dataclass
 class ClientSideAnswerData:
     answer: str
     secret_answer: str | None = None
-    intermediate_answers: tuple[str] = tuple()
+    intermediate_answers: tuple[ClientSideIntermediateAnswer, ...] = tuple()
 
     @classmethod
     def from_puzzle(cls, puzzle: Puzzle) -> Self:
@@ -309,13 +316,6 @@ class ClientSideAnswerData:
                 ],
             }
         )
-
-
-@dataclass
-class ClientSideIntermediateAnswer:
-    answer: str
-    message: str
-    label: str
 
 
 def puzzle_detail_clientside(request, slug: str):
