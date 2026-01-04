@@ -681,7 +681,7 @@ def test_puzzle_detail_secret_meta_post_flavortext_hunt_ended(client, settings):
     assert "This is post-story content." in post_story_div.decode_contents()
 
 
-def test_puzzle_detail_supermeta_victory_banners(client):
+def test_puzzle_detail_supermeta_victory_banners(client, settings):
     """Supermeta victory banners display correctly based on solve state."""
     supermeta = SuperMetaPuzzleFactory()
 
@@ -716,6 +716,15 @@ def test_puzzle_detail_supermeta_victory_banners(client):
     # Some other puzzle should not have either
     feeder = FeederPuzzleFactory()
     response = client.get(feeder.get_absolute_url())
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert not soup.find(id="victory-banner")
+    assert not soup.find(id="secret-victory-banner")
+
+    # Post hunt, neither banner should appear
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=5)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+    response = client.get(supermeta.get_absolute_url())
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert not soup.find(id="victory-banner")
