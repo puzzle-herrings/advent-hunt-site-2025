@@ -74,18 +74,19 @@
         {% if hunt_state >= HuntState.ENDED %}
           <a class="navbar-item" href="{% url 'clientside_controls' %}"><i class="bi bi-gear-fill"></i> Controls</a>
         {% endif %}
-        {% if user.is_authenticated %}
-          <a class="navbar-item" href="{% url 'team_detail' user.id %}">{{ user.team_name|truncatechars:36 }}</a>
-          <div class="navbar-item">
-            <button type="submit" form="logout-form">Logout</button>
-          </div>
-        {% else %}
-          {% if hunt_state < HuntState.ENDED %}
+        {% if hunt_state < HuntState.ENDED %}
+          {% if user.is_authenticated %}
+            <a class="navbar-item" href="{% url 'team_detail' user.id %}">{{ user.team_name|truncatechars:36 }}</a>
+          {% else %}
             <a class="navbar-item" href="{% url 'account_login' %}">Login</a>
             <a class="navbar-item" href="{% url 'account_signup' %}">Register</a>
           {% endif %}
         {% endif %}
+        {% if user.is_authenticated %}
+          <div class="navbar-item">
+            <button type="submit" form="logout-form">Logout</button>
+          </div>
+        {% endif %}
       </div>
     </div>
-  </div>
-</nav>
+  </nav>
