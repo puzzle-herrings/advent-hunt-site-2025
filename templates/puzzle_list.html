@@ -321,7 +321,7 @@
                     </td>
                     {% if hunt_state >= HuntState.ENDED %}
                       {% with stats=puzzle_stats_by_id|dictget:puzzle.id %}
-                        <td align="right" class="has-text-grey">{{ stats.num_solves }} solves</td>
+                        <td align="right" class="has-text-grey-dark">{{ stats.num_solves }} solves</td>
                       {% endwith %}
                     {% else %}
                       <td>
