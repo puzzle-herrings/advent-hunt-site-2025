@@ -12,6 +12,13 @@
   <link href="https://cdn.jsdelivr.net/npm/@zkreations/tooltips@4/tooltips.min.css"
         rel="stylesheet" />
   <link href="{% static 'css/tooltips-override.css' %}" rel="stylesheet" />
+  {% if hunt_state >= HuntState.ENDED %}
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bulma-switch-control@1.2.2/css/main.min.css"
+          integrity="sha256-qY8oS44uwjdo/BblVuK4gGsOV8ggx/O4uyMzxtQiG/E="
+          crossorigin="anonymous">
+    <link href="{% static 'css/toggle_switch.css' %}" rel="stylesheet" />
+  {% endif %}
 {% endblock header_extra %}
 {% block content %}
   {% if is_self %}
@@ -60,11 +67,34 @@
     {% endif %}
   {% endif %}
   {% if solves %}
-    <div class="solves-section block">
+    <div class="solves-section block"
+      {# djlint: off #}
+      {% if hunt_state >= HuntState.ENDED %}
+        x-data="{ useSpoilerTags: $persist(true).as('team_detail:useSpoilerTags') }"
+      {% endif %}
+      {# djlint: on #}
+      >
       <h2 class="title is-2 block">Solves</h2>
       <p class="block">
         <strong>Total:</strong> {{ solves|length }}
       </p>
+      {% if hunt_state >= HuntState.ENDED %}
+        <div class="block">
+          <div class="is-flex is-align-items-start">
+            <div class="mr-4">Toggle spoiler tags for secret content:</div>
+            <div class="field toggle-switch">
+              <label class="switch is-rounded"
+                     x-data="{ ready: false }"
+                     x-init="$nextTick(() => { ready = true })">
+                <input type="checkbox"
+                       x-model="useSpoilerTags"
+                       aria-label="Enable or disable spoiler tags for secret content in solves list">
+                <span class="check not-ready" :class="{ 'not-ready': !ready }"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      {% endif %}
       {% if team.was_tester %}
         <p class="has-text-grey block">
           <i class="bi bi-cloud"></i> indicates that this team testsolved an earlier version of the puzzle.
@@ -91,7 +121,28 @@
                   <span>✅</span>
                 {% endif %}
               </td>
-              <td class="puzzle-symbol {% if solve.puzzle.is_feeder %}has-text-right{% else %}has-text-centered{% endif %}">
+              <td
+                {# djlint: off #}
+                class="
+                  puzzle-symbol
+                  {% if solve.puzzle.is_feeder %}
+                    has-text-right
+                  {% else %}
+                  has-text-centered
+                  {% endif %}
+                  {% if hunt_state >= HuntState.ENDED %}
+                    {% if solve.is_secret or solve.puzzle.is_secret_meta %}
+                      spoiler-cell
+                    {% endif %}
+                  {% endif %}
+                "
+                {% if hunt_state >= HuntState.ENDED %}
+                  {% if solve.is_secret or solve.puzzle.is_secret_meta %}
+                    :class="{ 'spoiler-cell': useSpoilerTags }"
+                  {% endif %}
+                {% endif %}
+                {# djlint: on #}
+                >
                 {% if is_self or hunt_state >= HuntState.ENDED %}
                   {{ solve.puzzle.symbol }}
                 {% elif solve.puzzle.is_meta %}
@@ -104,7 +155,21 @@
                   {{ solve.puzzle.symbol }}
                 {% endif %}
               </td>
-              <td class="puzzle-title">
+              <td
+                {# djlint: off #}
+                class="
+                  puzzle-title
+                  {% if hunt_state >= HuntState.ENDED %}
+                    {% if solve.is_secret or solve.puzzle.is_secret_meta %}spoiler-cell{% endif %}
+                  {% endif %}
+                "
+                {% if hunt_state >= HuntState.ENDED %}
+                  {% if solve.is_secret or solve.puzzle.is_secret_meta %}
+                    :class="{ 'spoiler-cell': useSpoilerTags }"
+                  {% endif %}
+                {% endif %}
+                {# djlint: on #}
+                >
                 {% if is_self or hunt_state >= HuntState.ENDED %}
                   <a href="{{ solve.puzzle.get_absolute_url }}">{{ solve.puzzle.title }}</a>
                 {% elif solve.puzzle.is_meta %}
