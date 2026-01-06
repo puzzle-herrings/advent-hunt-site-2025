@@ -71,6 +71,9 @@ def team_detail(request, pk: int):
     # Viewing self, include all
     if request.user == team:
         pass
+    # Post-hunt, include all
+    elif request.hunt_state >= HuntState.ENDED:
+        pass
     # If anonymous or user hasn't discovered secrets, exclude secret solves
     elif not request.user.is_authenticated or not request.user.puzzle_state.has_discovered_secrets:
         solves = solves.exclude(is_secret=True).exclude(
