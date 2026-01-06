@@ -237,8 +237,12 @@ def team_list(request):
                 -1 if entry.team == request.user else random.random(),
             )
         else:
-            # Stable sort so we can randomize clientside
-            return entry.team.id
+            return (
+                # First sort by rank key
+                entry.key,
+                # Then stably sort by team ID. We'll randomize ties clientside.
+                entry.team.id,
+            )
 
     leaderboard_data = sorted(
         (
