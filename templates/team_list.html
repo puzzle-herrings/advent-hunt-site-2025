@@ -97,9 +97,28 @@
               {% endif %}
             </tr>
           </thead>
-          <tbody>
+          <tbody
+            {% if hunt_state >= HuntState.ENDED %}
+              x-data
+              {# djlint: off #}
+              x-init="
+                const rows = [...$el.querySelectorAll('tr')].map(tr => ({
+                  tr,
+                  rank: Number(tr.dataset.userRank),
+                  tie: Math.random(),
+                }));
+
+                rows.sort((a, b) =>
+                  (a.rank - b.rank) || (a.tie - b.tie)
+                );
+
+                rows.forEach(({ tr }) => $el.appendChild(tr));
+              "
+              {# djlint: on #}
+            {% endif %}
+            >
             {% for entry in leaderboard_data %}
-              <tr data-user-id="{{ entry.team.id }}">
+              <tr data-user-id="{{ entry.team.id }}" data-user-rank="{{ entry.rank }}">
                 <td class="has-text-right">
                   {% if entry.rank %}
                     {{ entry.rank }}

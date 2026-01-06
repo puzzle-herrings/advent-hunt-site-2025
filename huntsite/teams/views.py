@@ -151,16 +151,23 @@ class PastTesterLeaderboardEntry(NamedTuple):
 def team_list(request):
     """View to display a list of all teams."""
 
-    teams = User.objects.filter_participants_or_user(request.user).with_puzzle_state().all()
+    if request.hunt_state < HuntState.ENDED:
+        teams = User.objects.filter_participants_or_user(request.user).with_puzzle_state().all()
 
-    teams_count = teams.count()
-    if request.user.is_authenticated and not request.user.is_participant:
-        teams_count -= 1  # Exclude self from count if not participant
+        teams_count = teams.count()
+        if request.user.is_authenticated and not request.user.is_participant:
+            teams_count -= 1  # Exclude self from count if not participant
 
-    # Users to include in solve query
-    include_users = Q(user__is_participant=True)  # Is a participant
-    if request.user.is_authenticated:
-        include_users |= Q(user=request.user)  # or is current user
+        # Users to include in solve query
+        include_users = Q(user__is_participant=True)  # Is a participant
+        if request.user.is_authenticated:
+            include_users |= Q(user=request.user)  # or is current user
+    else:
+        # Don't need logic for including self if not a participant
+        teams = User.objects.filter_participants().with_puzzle_state().all()
+        teams_count = teams.count()
+        # Users to include in solve query
+        include_users = Q(user__is_participant=True)  # Is a participant
 
     solve_rows = (
         puzzle_models.Solve.objects.filter(include_users)
@@ -221,6 +228,22 @@ def team_list(request):
         else None,
     )
 
+    def _sort_key(entry: LeaderboardEntry):
+        if request.hunt_state < HuntState.ENDED:
+            return (
+                # First sort by rank key
+                entry.key,
+                # Then sort randomly, but put self at top
+                -1 if entry.team == request.user else random.random(),
+            )
+        else:
+            return (
+                # First sort by rank key
+                entry.key,
+                # Then stably sort by team ID. We'll randomize ties clientside.
+                entry.team.id,
+            )
+
     leaderboard_data = sorted(
         (
             LeaderboardEntry(
@@ -233,12 +256,7 @@ def team_list(request):
             )
             for team in teams
         ),
-        key=lambda entry: (
-            # First sort by rank key
-            entry.key,
-            # Then sort randomly, but put self at top
-            -1 if entry.team == request.user else random.random(),
-        ),
+        key=_sort_key,
     )
 
     ## Past Tester leaderboard
