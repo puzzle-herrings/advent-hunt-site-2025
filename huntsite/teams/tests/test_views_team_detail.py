@@ -359,6 +359,44 @@ def test_team_detail_view_secret_solves(client):
     assert soup.find(id=f"solve-secret-{supermeta.natural_key_slug}")
 
 
+def test_team_detail_view_secret_solves_post_hunt(client, settings):
+    """Post-hunt, all secret solves should be visible and spoiler-tagged."""
+    settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=2)
+    settings.HUNT_IS_ENDED_DATETIME = timezone.now() - timezone.timedelta(days=1)
+
+    puzzle1 = FeederPuzzleFactory(answer="ANSWER A", secret_answer="SECRET ANSWER")
+    puzzle2 = FeederPuzzleFactory(answer="ANSWER B")
+    puzzle3 = FeederPuzzleFactory(answer="ANSWER C", secret_answer="ANOTHER SECRET ANSWER")
+    meta = MetaPuzzleFactory(answer="META ANSWER")
+    secret_meta = SecretMetaPuzzleFactory(answer="SECRET META ANSWER")
+    supermeta = SuperMetaPuzzleFactory(answer="SUPER ANSWER", secret_answer="SUPER SECRET ANSWER")
+
+    team = UserFactory(team_name="Team Inspected")
+
+    # Team Inspected has solved everything
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, secret_meta, supermeta):
+        guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.answer)
+        if puzzle.secret_answer:
+            guess_submit(puzzle=puzzle, user=team, guess_text=puzzle.secret_answer)
+
+    # Anonymous inspects Team Inspected
+    response = client.get(reverse("team_detail", args=[team.pk]))
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # Normal solves show up
+    for puzzle in (puzzle1, puzzle2, puzzle3, meta, supermeta):
+        assert soup.find(id=f"solve-{puzzle.natural_key_slug}")
+    # Secret solves show up with spoiler tag
+    for puzzle in (puzzle1, puzzle3, supermeta):
+        secret_row = soup.find(id=f"solve-secret-{puzzle.natural_key_slug}")
+        assert secret_row
+        assert "spoiler-cell" in secret_row.decode_contents()
+    # Secret meta shows up with spoiler tag
+    secret_meta_row = soup.find(id=f"solve-{secret_meta.natural_key_slug}")
+    assert secret_meta_row
+    assert "spoiler-cell" in secret_meta_row.decode_contents()
+
+
 def test_team_detail_view_feeder_solves(settings):
     """Test that feeder solves are shown spoiler-free appropriately based on available date for
     viewer."""
