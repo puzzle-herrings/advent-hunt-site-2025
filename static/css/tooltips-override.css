@@ -5,4 +5,5 @@
   max-width: min(18rem, 100vw - 2rem);
   overflow-wrap: break-word;
   box-sizing: border-box;
+  z-index: 2000;
 }
