@@ -55,7 +55,7 @@ def test_home_page_story_content(client, settings):
 
 
 def test_home_page_splash_image(client, settings):
-    """Splash image changes based on hunt state."""
+    """Splash image changes based on hunt state, with a plane toggle once live."""
     # Prehunt
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() + timezone.timedelta(days=1)
     settings.HUNT_IS_ENDED_DATETIME = timezone.now() + timezone.timedelta(days=2)
@@ -63,9 +63,11 @@ def test_home_page_splash_image(client, settings):
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.select_one(".splash-mask.prehunt")
+    assert soup.select_one(".splash-mask.prehunt img").get("loading") is None
     assert soup.select_one(".snowflakes.drifting")
     assert not soup.select_one(".splash-mask.live")
     assert not soup.select_one(".snowflakes.falling")
+    assert not soup.select_one(".splash-toggle")
 
     # Hunt live
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=1)
@@ -73,10 +75,14 @@ def test_home_page_splash_image(client, settings):
     response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.select_one(".splash-mask.prehunt")
-    assert not soup.select_one(".snowflakes.drifting")
-    assert soup.select_one(".splash-mask.live")
-    assert soup.select_one(".snowflakes.falling")
+    assert soup.select_one(".splash-frame .splash-mask.live.home-splash-penguins")
+    assert soup.select_one(".home-splash-penguins .snowflakes.falling")
+    assert soup.select_one(".splash-frame .home-splash-plane .splash-mask.prehunt")
+    assert soup.select_one(".home-splash-plane .splash-mask.prehunt img")["loading"] == "lazy"
+    assert soup.select_one(".home-splash-plane .snowflakes.drifting")
+    buttons = soup.select(".splash-frame .splash-toggle button")
+    assert [b["aria-label"] for b in buttons] == ["Penguins", "Plane"]
+    assert all(b.select_one("svg") for b in buttons)
 
     # Hunt ended
     settings.HUNT_IS_LIVE_DATETIME = timezone.now() - timezone.timedelta(days=3)
@@ -84,10 +90,14 @@ def test_home_page_splash_image(client, settings):
     response = client.get(reverse("home"))
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert not soup.select_one(".splash-mask.prehunt")
-    assert not soup.select_one(".snowflakes.drifting")
-    assert soup.select_one(".splash-mask.live")
-    assert soup.select_one(".snowflakes.falling")
+    assert soup.select_one(".splash-frame .splash-mask.live.home-splash-penguins")
+    assert soup.select_one(".home-splash-penguins .snowflakes.falling")
+    assert soup.select_one(".splash-frame .home-splash-plane .splash-mask.prehunt")
+    assert soup.select_one(".home-splash-plane .splash-mask.prehunt img")["loading"] == "lazy"
+    assert soup.select_one(".home-splash-plane .snowflakes.drifting")
+    buttons = soup.select(".splash-frame .splash-toggle button")
+    assert [b["aria-label"] for b in buttons] == ["Penguins", "Plane"]
+    assert all(b.select_one("svg") for b in buttons)
 
 
 def test_about_page(client):
