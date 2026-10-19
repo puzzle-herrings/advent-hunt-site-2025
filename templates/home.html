@@ -224,8 +224,8 @@
               </div>
               <div class="splash-toggle" role="group" aria-label="Splash art" x-cloak>
                 <button type="button"
-                        :class="{ 'is-selected': splash === 'penguins' }"
-                        :aria-pressed="splash === 'penguins'"
+                        :class="{ 'is-selected': splash !== 'plane' }"
+                        :aria-pressed="splash !== 'plane'"
                         @click="splash = 'penguins'"
                         aria-label="Penguins"
                         title="Penguins">{% include "partials/svgs/penguin.svg" %}</button>
