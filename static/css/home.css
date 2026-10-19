@@ -20,6 +20,69 @@ h1.home-title span.small {
     font-size: 61.8%;
 }
 
+/* Splash toggle */
+
+html:not([data-home-splash="plane"]) .home-splash-plane,
+html[data-home-splash="plane"] .home-splash-penguins {
+    display: none !important;
+}
+
+.splash-frame {
+    position: relative;
+    width: 100%;
+    max-width: calc(600px * 1.618);
+}
+
+.splash-toggle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid rgb(255 255 255 / 0.4);
+    border-radius: 9999px;
+}
+
+.splash-toggle button {
+    display: flex;
+    padding: 6px;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s, background-color 0.15s;
+}
+
+.splash-toggle button:hover {
+    opacity: 0.9;
+}
+
+.splash-toggle button.is-selected {
+    opacity: 1;
+    background-color: rgb(255 255 255 / 0.18);
+}
+
+.splash-toggle button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.splash-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 768px) {
+    .splash-toggle {
+        position: static;
+        width: fit-content;
+        margin: 0.5rem 0 0 auto;
+    }
+}
+
 /* Prehunt Splash */
 
 div.splash-mask.prehunt{
@@ -447,6 +510,7 @@ section.in-front {
     right: 48px;
     height: 30px;
     opacity: 0.5;
+    pointer-events: none;
 }
 
 @keyframes jumpInfinite {
