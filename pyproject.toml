@@ -61,13 +61,6 @@ demo = [
 ]
 
 [tool.uv]
-exclude-newer = "1 week"
-exclude-newer-package = {
-  brotli = false,       # added 2026-10-24
-  brotlicffi = false,   # added 2026-10-24
-  certifi = false,      # added 2026-10-24
-  pip = false,          # added 2026-10-24
-}
 constraint-dependencies = [
   # CVE-2026-111497
   "brotli>=1.2.1",
@@ -76,6 +69,13 @@ constraint-dependencies = [
   "certifi>=2026.10.19",
   "pip>=26.2.2",
 ]
+exclude-newer = "1 week"
+
+[tool.uv.exclude-newer-package]
+brotli = false      # added 2026-10-24
+brotlicffi = false  # added 2026-10-24
+certifi = false     # added 2026-10-24
+pip = false         # added 2026-10-24
 
 ## TOOLS
 
