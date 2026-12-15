@@ -38,7 +38,6 @@ dependencies = [
 dev = [
   { include-group = "demo" },
   "beautifulsoup4",
-  "cloudpathlib[s3]",
   "coverage",
   "django-debug-toolbar",
   "djlint",
@@ -50,9 +49,7 @@ dev = [
   "pytest-django",
   "pytest-mock",
   "ruff",
-  "typer",
   "webcolors",
-  "xxhash",
 ]
 demo = [
   "factory-boy",
