@@ -24,6 +24,17 @@ lightbox.addFilter("clickedIndex", (clickedIndex, e) => {
   return links.indexOf(group.querySelector("a[data-pswp-width]"));
 });
 
+// Open the image's AVIF from data-avif if the browser chose AVIF for the thumbnails it has loaded.
+const canShowAvif = () =>
+  [...document.querySelectorAll(".wrapup-gallery picture img, .wrapup-lightbox picture img")].some((img) =>
+    new URL(img.currentSrc || "about:blank").pathname.endsWith(".avif"),
+  );
+lightbox.addFilter("itemData", (itemData) => {
+  const avif = itemData.element?.dataset.avif;
+  if (avif && canShowAvif()) itemData.src = avif;
+  return itemData;
+});
+
 lightbox.on("uiRegister", () => {
   lightbox.pswp.ui.registerElement({
     name: "wrapup-caption",
