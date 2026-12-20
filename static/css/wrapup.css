@@ -108,6 +108,7 @@
 
 /* Spoiler tags beside a heading sit on its baseline; raise them so the pill looks centered on the lowercase letters. */
 .content h2 > .tag,
-.content h3 > .tag {
+.content h3 > .tag,
+.content h4 > .tag {
     transform: translateY(-2px);
 }
