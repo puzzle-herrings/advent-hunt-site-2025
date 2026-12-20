@@ -93,3 +93,10 @@
     color: #fff;
     text-align: center;
 }
+
+/* Images that are legible at their size in wider pages open in the viewer only on narrow screens. */
+@media (min-width: 812px) {
+    .wrapup-lightbox-narrow a {
+        pointer-events: none;
+    }
+}
