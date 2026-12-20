@@ -1,33 +1,78 @@
 .wrapup-gallery {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.25rem 2rem;
-    margin-block: 1.5rem;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1.5rem 2.5rem;
+    margin-block: 2rem;
 }
 
 .content .wrapup-gallery .gallery-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     margin: 0;
 }
 
-.wrapup-gallery .gallery-thumbs {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.4rem;
+.wrapup-gallery .gallery-stack {
+    position: relative;
+    margin: 6px 10px;
 }
 
-.wrapup-gallery .gallery-thumbs a {
+.wrapup-gallery .gallery-stack a {
     display: block;
 }
 
-.wrapup-gallery .gallery-thumbs img {
+.wrapup-gallery .gallery-stack img {
     display: block;
     height: 120px;
     width: auto;
+    box-shadow: 0 1px 4px rgba(18, 18, 18, 0.35);
+}
+
+.wrapup-gallery .stack-top {
+    position: relative;
+    z-index: 2;
+}
+
+.wrapup-gallery .stack-back {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.2s ease;
+}
+
+.wrapup-gallery .stack-back img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wrapup-gallery .stack-back-1 {
+    z-index: 1;
+    transform: rotate(-6deg) translate(-6px, 2px);
+}
+
+.wrapup-gallery .stack-back-2 {
+    z-index: 0;
+    transform: rotate(5deg) translate(7px, 3px);
+}
+
+.wrapup-gallery .gallery-stack:hover .stack-back-1,
+.wrapup-gallery .gallery-stack:focus-within .stack-back-1 {
+    transform: rotate(-10deg) translate(-16px, 3px);
+}
+
+.wrapup-gallery .gallery-stack:hover .stack-back-2,
+.wrapup-gallery .gallery-stack:focus-within .stack-back-2 {
+    transform: rotate(9deg) translate(17px, 4px);
+}
+
+.wrapup-gallery .stack-hidden {
+    display: none !important;
 }
 
 .wrapup-gallery figcaption {
-    margin-top: 0.4rem;
+    margin-top: 0.5rem;
 }
 
 .pswp__wrapup-caption {
