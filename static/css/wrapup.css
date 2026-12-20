@@ -73,6 +73,12 @@
 
 .wrapup-gallery figcaption {
     margin-top: 0.5rem;
+    text-align: center;
+}
+
+.wrapup-gallery .gallery-count {
+    font-size: 0.85em;
+    opacity: 0.8;
 }
 
 .pswp__wrapup-caption {
