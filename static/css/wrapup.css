@@ -1,0 +1,44 @@
+.wrapup-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+    margin-block: 1.5rem;
+}
+
+.content .wrapup-gallery .gallery-group {
+    margin: 0;
+}
+
+.wrapup-gallery .gallery-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.wrapup-gallery .gallery-thumbs a {
+    display: block;
+}
+
+.wrapup-gallery .gallery-thumbs img {
+    display: block;
+    height: 120px;
+    width: auto;
+}
+
+.wrapup-gallery figcaption {
+    margin-top: 0.4rem;
+}
+
+.pswp__wrapup-caption {
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    max-width: calc(100% - 2rem);
+    padding: 0.3rem 0.8rem;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    text-align: center;
+}

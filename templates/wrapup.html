@@ -1,10 +1,30 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}
   Wrap-up | {{ META_TITLE }}
 {% endblock title %}
 {# djlint:off #}
   {% block og_title %}Wrap-up | {{ META_TITLE }}{% endblock og_title %}
 {# djlint:on #}
+{% block header_extra %}
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/photoswipe/5.4.4/photoswipe.min.css"
+        integrity="sha512-LFWtdAXHQuwUGH9cImO9blA3a3GfQNkpF2uRlhaOpSbDevNyK1rmAjs13mtpjvWyi+flP7zYWboqY+8Mkd42xA=="
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="{% static 'css/wrapup.css' %}">
+  <script defer
+          src="https://cdnjs.cloudflare.com/ajax/libs/photoswipe/5.4.4/umd/photoswipe.umd.min.js"
+          integrity="sha512-BXwwGU7zCXVgpT2jpXnTbioT9q1Byf7NEXVxovTZPlNvelL2I/4LjOaoiB2a19L+g5za8RbkoJFH4fMPQcjFFw=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+  <script defer
+          src="https://cdnjs.cloudflare.com/ajax/libs/photoswipe/5.4.4/umd/photoswipe-lightbox.umd.min.js"
+          integrity="sha512-D16CBrIrVF48W0Ou0ca3D65JFo/HaEAjTugBXeWS/JH+1KNu54ZOtHPccxJ7PQ44rTItUT6DSI6xNL+U34SuuQ=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer"></script>
+  <script defer src="{% static 'js/wrapup_gallery.js' %}"></script>
+{% endblock header_extra %}
 {% block content %}
   <h1 class="title is-1 block">Wrap-up</h1>
   <div class="content block">{{ entry.render_content }}</div>
