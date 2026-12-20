@@ -3,6 +3,13 @@ const lightbox = new PhotoSwipeLightbox({
   children: "a[data-pswp-width]",
   pswpModule: PhotoSwipe,
   showHideAnimationType: "fade",
+  bgOpacity: 0.95,
+  // Keep the toolbar and caption off the image, except on short screens like a phone held sideways.
+  paddingFn: (viewportSize) => {
+    const vertical = viewportSize.y >= 600;
+    const side = viewportSize.x >= 768 ? 24 : 0;
+    return { top: vertical ? 60 : 0, bottom: vertical ? 64 : 0, left: side, right: side };
+  },
 });
 
 // Each group shows one stack; open it at the group's first image so its sketches play forward.
