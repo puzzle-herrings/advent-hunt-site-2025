@@ -19,7 +19,7 @@ const lightbox = new PhotoSwipeLightbox({
 // Each group shows one stack; open it at the group's first image so its sketches play forward.
 lightbox.addFilter("clickedIndex", (clickedIndex, e) => {
   const group = e.target.closest(".gallery-group");
-  if (!group) return clickedIndex;
+  if (clickedIndex < 0 || !group) return clickedIndex;
   const links = [...group.closest(".wrapup-gallery").querySelectorAll("a[data-pswp-width]")];
   return links.indexOf(group.querySelector("a[data-pswp-width]"));
 });
