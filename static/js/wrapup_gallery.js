@@ -4,6 +4,9 @@ const lightbox = new PhotoSwipeLightbox({
   pswpModule: PhotoSwipe,
   showHideAnimationType: "fade",
   bgOpacity: 0.95,
+  // Images opened below their full size carry data-zoom, the zoom level that shows them at full size.
+  secondaryZoomLevel: (zoomLevel) =>
+    Number(zoomLevel.itemData.element?.dataset.zoom) || Math.min(1, zoomLevel.fit * 3),
   // Keep the toolbar and caption off the image, except on short screens like a phone held sideways.
   paddingFn: (viewportSize) => {
     const vertical = viewportSize.y >= 600;
