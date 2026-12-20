@@ -1,3 +1,8 @@
+/* Break words too long for the line, like run-together answer guesses, instead of widening the page. */
+.content {
+    overflow-wrap: break-word;
+}
+
 .wrapup-gallery {
     display: flex;
     flex-wrap: wrap;
