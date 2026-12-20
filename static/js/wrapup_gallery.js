@@ -1,5 +1,6 @@
+// Each matching element gets its own viewer.
 const lightbox = new PhotoSwipeLightbox({
-  gallery: ".wrapup-gallery",
+  gallery: ".wrapup-gallery, .wrapup-lightbox",
   children: "a[data-pswp-width]",
   pswpModule: PhotoSwipe,
   showHideAnimationType: "fade",
@@ -19,7 +20,7 @@ const lightbox = new PhotoSwipeLightbox({
 lightbox.addFilter("clickedIndex", (clickedIndex, e) => {
   const group = e.target.closest(".gallery-group");
   if (!group) return clickedIndex;
-  const links = [...document.querySelectorAll(".wrapup-gallery a[data-pswp-width]")];
+  const links = [...group.closest(".wrapup-gallery").querySelectorAll("a[data-pswp-width]")];
   return links.indexOf(group.querySelector("a[data-pswp-width]"));
 });
 
@@ -29,7 +30,7 @@ lightbox.on("uiRegister", () => {
     appendTo: "root",
     onInit: (el, pswp) => {
       pswp.on("change", () => {
-        el.textContent = pswp.currSlide.data.element?.dataset.caption ?? "";
+        el.textContent = pswp.currSlide?.data.element?.dataset.caption ?? "";
       });
     },
   });
