@@ -63,11 +63,3 @@ demo-data *args:
 
 seed-puzzles:
     uv run manage.py seed_puzzles
-
-# Locust load testing - browsing
-locust-browsing:
-    uv run locust -f scripts/locustfile.py --tags browsing
-
-# Locust load testing - solving
-locust-solving:
-    uv run locust -f scripts/locustfile.py --tags solving

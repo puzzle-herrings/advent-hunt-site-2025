@@ -43,7 +43,6 @@ dev = [
   "djlint",
   "fonttools[woff]",
   "ipython",
-  "locust",
   "logfire[sqlite3]",
   "metadata_parser",
   "pytest-django",
