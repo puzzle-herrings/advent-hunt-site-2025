@@ -101,19 +101,20 @@
 
 /* Sketch Serif */
 @font-face {
-    font-family: "Sketch Serif";
-    src: url("../fonts/sketchserif/SketchSerif-latin.woff2") format("woff2"),
-         url("../fonts/sketchserif/SketchSerif-latin.woff") format("woff");
-    unicode-range: U+0020-007F, U+2019;
+    font-family: 'Sketch Serif';
+    src: url('../fonts/sketchserif/SketchSerif.woff2') format('woff2'),
+         url('../fonts/sketchserif/SketchSerif.woff') format('woff');
     font-weight: 400; /* normal */
     font-style: normal;
     font-display: swap;
 }
 
+/* Declared after the full font so it takes precedence for characters in its unicode-range */
 @font-face {
-    font-family: 'Sketch Serif';
-    src: url('../fonts/sketchserif/SketchSerif.woff2') format('woff2'),
-         url('../fonts/sketchserif/SketchSerif.woff') format('woff');
+    font-family: "Sketch Serif";
+    src: url("../fonts/sketchserif/SketchSerif-latin.woff2") format("woff2"),
+         url("../fonts/sketchserif/SketchSerif-latin.woff") format("woff");
+    unicode-range: U+0020-007F, U+2019;
     font-weight: 400; /* normal */
     font-style: normal;
     font-display: swap;
