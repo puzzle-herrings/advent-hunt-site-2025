@@ -204,7 +204,6 @@ samp {
     --black: hsl(var(--black-h), var(--black-s), var(--black-l));
 
     --rosy-brown: hsla(10, 47%, 72%, 1);
-    --teal: hsla(190, 47%, 36%, 1);
 
     /* persian-orange: #d5915d */
     --persian-orange-h: 26deg;
@@ -254,6 +253,9 @@ samp {
     --dark-cerulean-l: 27%;
     --dark-cerulean-l-invert: 93%;
     --dark-cerulean: hsl(var(--dark-cerulean-h), var(--dark-cerulean-s), var(--dark-cerulean-l));
+
+    /* --dark-cerulean, darkened for contrast on --rosy-brown */
+    --dark-cerulean-dark: hsl(var(--dark-cerulean-h), var(--dark-cerulean-s), 21%);
 
     /* gold: #FFD700 */
     --gold-h: 51deg;
@@ -386,7 +388,7 @@ footer.footer {
 }
 
 .notification.announcement_message a:not(.button):not(.dropdown-item) {
-    color: var(--teal)
+    color: var(--dark-cerulean-dark);
 }
 
 /* allauth form validation errors */
