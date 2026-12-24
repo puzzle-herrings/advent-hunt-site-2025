@@ -179,3 +179,12 @@ There are the following roles implemented. These are controlled by flags on the 
     * Can view organizer dashboard
 * Staff - `is_staff` (default Django role)
     * Can view admin dashboard
+
+## Licensing
+
+- **Source code:** [MIT License](./LICENSE).
+- **Artwork** in `static/images/`: © the artists, all rights reserved. See [`static/images/LICENSE`](./static/images/LICENSE).
+- **Written content**, including story and site copy: © 2024–2025 Peppermint Herrings, all rights reserved.
+- **Third-party fonts, icons, and code:** under their own licenses. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+
+If you reuse the code, please replace the artwork and written content with your own.
