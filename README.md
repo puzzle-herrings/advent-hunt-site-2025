@@ -4,6 +4,8 @@ This is the Django web application that runs the puzzle hunt website used for th
 
 For the 2024 hunt website, see [puzzle-herrings/advent-hunt-site](https://github.com/puzzle-herrings/advent-hunt-site).
 
+For more about how the site was built, see the blog post [Advent Hunt 2025 Tech Notes](https://www.jayqi.com/blog/advent-hunt-2025-tech-notes/).
+
 Developed on and deployed on Python 3.13.7.
 
 ## Development
