@@ -60,7 +60,7 @@ class UserAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
 class TeamProfileAdmin(UneditableAsReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("user", "team_name")
     list_select_related = ("user",)
-    search_fields = ("user", "user__team_name")
+    search_fields = ("user__username", "user__email", "user__team_name")
     ordering = ("-created_at",)
 
     @admin.display(description="Team Name")
